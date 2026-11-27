@@ -11,7 +11,11 @@ use App\Http\Requests\UpdateDokumenRequest;
 use App\Http\Requests\UpdateJadwalRequest;
 use App\Http\Requests\UpdatePengajuanRequest;
 use App\Http\Requests\UpdateSkripsiRequest;
+use App\Models\Dosen;
 use App\Models\Jadwal;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class PengajuanController extends Controller
@@ -19,19 +23,45 @@ class PengajuanController extends Controller
     /**
      * Display a listing of the resource.
      */
+    public function pending(){
+        $pengajuan = Pengajuan::select('lokasi_ruangan', 'waktu_mulai', 'tanggal')->where('status_pengajuan', 'pending')->get();
+        if(Auth::user()->role == 'admin'){
+            return view('admin.pengajuan', compact('pengajuan'));
+        }
+
+        return view('mahasiswa.pengajuan', compact('pengajuan'));
+    }
     public function index()
     {
-        $pengajuan = Pengajuan::all();
 
-        return view('admin.pengajuan', compact('pengajuan'));
     }
 
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
-        return view('create.pengajuan');
+        if($request->routeIs('pendaftaran.sidang.form')){
+           $data = Jadwal::with('pengajuan')
+                ->whereHas('pengajuan', function ($query) {
+                    $query->where('jenis_pengajuan', 'sidang skripsi');
+                })
+                ->get();
+
+            $isFullBatch = $data->count() >= 30;
+
+
+            $data->transform(function ($jadwal) use ($isFullBatch) {
+                if ($isFullBatch && $jadwal->waktu_mulai) {
+                        $jadwal->waktu_mulai = Carbon::parse($jadwal->waktu_mulai)
+                            ->addDay()
+                            ->format('H:i:s');
+                    }
+                    return $jadwal;
+                });
+            return view('mahasiswa.pendaftaran-sidang');
+        }
+        return view('mahasiswa.pengajuan');
     }
 
     /**
@@ -60,7 +90,9 @@ class PengajuanController extends Controller
 
                 return app($controllerClass)->store($subRequest);
             });
-        }
+        }elseif($validated['jenis_pengajuan'] == 'bimbingan' ||
+        $validated['jenis_pengajuan'] == 'sidang skripsi' ||
+        $validated['jenis_pengajuan'] == 'seminar proposal'){
 
         return DB::transaction(function () use ($request, $validated) {
         $pengajuan = Pengajuan::create($validated);
@@ -76,6 +108,10 @@ class PengajuanController extends Controller
 
         return $jadwalController->store($jadwalRequest);
         });
+        }
+
+        Pengajuan::create($validated);
+        return redirect()->route('dashboard');
     }
 
     /**
@@ -119,7 +155,9 @@ class PengajuanController extends Controller
             return app($controllerClass)->update($subRequest, $secParameter);
 
             });
-        }
+        }elseif($validated['jenis_pengajuan'] == 'bimbingan' ||
+        $validated['jenis_pengajuan'] == 'sidang skripsi' ||
+        $validated['jenis_pengajuan'] == 'seminar proposal'){
 
         return DB::transaction(function()use($validated, $request, $pengajuan){
         $pengajuan->update($validated);
@@ -136,6 +174,16 @@ class PengajuanController extends Controller
         $jadwalController = app(JadwalController::class);
         return $jadwalController->update($jadwalRequest, $jadwal);
         });
+        }elseif($validated['jenis_pengajuan'] == 'dosen pembimbing'){
+            if($validated['status_pengajuan'] == 'approved'){
+                Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->increment('kuota_bimbingan');
+            }
+        Pengajuan::update($validated);
+        return redirect()->back()->with('200', 'pengajuan berhasil di update!');
+        }
+    return redirect()->back()->with('400', 'pengajuan gagal di update');
+
+
     }
 
     /**

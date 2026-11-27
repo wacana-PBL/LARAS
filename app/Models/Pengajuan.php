@@ -14,20 +14,26 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'jenis_pengajuan',
     'id_mahasiswa',
     'tahun_ajaran',
-    'usulan_dosen_pembimbing'])]
+    ])]
 class Pengajuan extends Model
 {
     /** @use HasFactory<\Database\Factories\PengajuanFactory> */
     use HasFactory;
 
-
-        public function Detail_penilaian()
+protected function casts(): array
     {
-        return $this->hasOne(Detail_Penilaian::class, 'id_pengajuan', 'id');
+        return [
+            'usulan_dosen_pembimbing' => 'array',
+        ];
     }
-    public function Plotting_Dosen_Pengajuan()
+
+    public function Detail_penilaian(): HasMany
     {
-        return $this->hasOne(Plotting_Dosen_Pengajuan::class, 'id_pengajuan', 'id');
+        return $this->hasMany(Detail_Penilaian::class, 'id_pengajuan', 'id');
+    }
+    public function Plotting_Dosen_Pengajuan(): HasMany
+    {
+        return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_pengajuan', 'id');
     }
     public function Konsultasi()
     {

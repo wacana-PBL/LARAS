@@ -2,29 +2,31 @@
 
 namespace App\Models;
 
+use Database\Factories\DetailPenilaianFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_penilaian', 'id_pengajuan', 'nilai_skor', 'catatan_revisi', 'jenis_penilaian', 'id_dosen'])]
+#[Fillable(['id_penilaian', 'nilai_skor', 'status_kelulusan', 'catatan_revisi', 'jenis_penilaian', 'id_dosen'])]
 
 class Detail_Penilaian extends Model
 {
-    /** @use HasFactory<\Database\Factories\DetailPenilaianFactory> */
+    /** @use HasFactory<DetailPenilaianFactory> */
     use HasFactory;
 
-    public function Dosen()
+    public function dosen(): BelongsTo
     {
-        return $this->hasOne(Dosen::class, 'id', 'id_dosen');
+        return $this->belongsTo(Dosen::class, 'id_dosen', 'id');
     }
 
-    public function Pengajuan()
+    public function pengajuan(): BelongsTo
     {
-        return $this->belongsTo(Pengajuan::class, 'id', 'id_pengajuan');
+        return $this->belongsTo(Pengajuan::class, 'id_pengajuan', 'id');
     }
 
-    public function Penilaian()
+    public function penilaian(): BelongsTo
     {
-        return $this->hasOne(Penilaian::class, 'id', 'id_penilaian');
+        return $this->belongsTo(Penilaian::class, 'id_penilaian', 'id');
     }
 }

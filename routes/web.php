@@ -1,5 +1,4 @@
 <?php
-
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\MahasiswaController;
@@ -9,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 Route::redirect('/', 'login');
 Route::middleware('auth')->group(function (){
+    //dashboard
     Route::get('/dashboard', function (Request $request) {
         return match ($request->user()->role) {
             'admin' => redirect()->route('admin.dashboard'),
@@ -26,8 +26,11 @@ Route::middleware('auth')->group(function (){
         ->name('mahasiswa.')
         ->group(function (){
             Route::get('/dashboard', [MahasiswaController::class, 'index'])->name('dashboard');
-            Route::get('/pengajuan/jadwal', [JadwalController::class, 'create'])->name('pengajuan.jadwal');
-            Route::post('/create/pengajuan/jadwal', [JadwalController::class, 'store'])->name('create.pengajuan.jadwal');
+            Route::get('/pengajuan/pembimbing', [PengajuanController::class, 'create'])->name('pengajuan.pembimbing');
+            Route::post('/create/pengajuan/pembimbing', [PengajuanController::class, 'store'])->name('create.pengajuan.pembimbing');
+            Route::post('/create/pengajuan/jadwal', [PengajuanController::class, 'store'])->name('create.pengajuan.jadwal');
+            Route::get('/edit/pengajuan/jadwal', [PengajuanController::class, 'edit'])->name('edit.pengajuan.jadwal');
+            Route::put('/update/pengajuan/jadwal', [PengajuanController::class, 'update'])->name('update.pengajuan.jadwal');
 
         });
     Route::middleware('Role:dosen')
@@ -36,19 +39,21 @@ Route::middleware('auth')->group(function (){
         ->controller(DosenController::class)
         ->group(function (){
             Route::get('/dashboard', 'index')->name('dashboard');
+            Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
         });
     Route::middleware('Role:admin')
         ->prefix('admin')
         ->name('admin.')
         ->group(function (){
             Route::get('/dashboard', [ProfileController::class, 'index'])->name('dashboard');
+            Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
 
             //Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
             Route::get('/jadwal/{tanggal}', [JadwalController::class, 'show'])->name('jadwal.bulan');
-            Route::get('/pengajuan/antrean', [PengajuanController::class, 'show'])->name('pengajuan.antrean');
+            Route::get('/pengajuan/antrean', [PengajuanController::class, 'pending'])->name('pengajuan.antrean');
             Route::get('/create/jadwal/form',[JadwalController::class,'create'])->name('create.jadwal.form');
-            Route::post('/store/jadwal',[PengajuanController::class,'store'])->name('store.jadwal');
+            Route::post('/store/jadwal',[JadwalController::class,'store'])->name('store.jadwal');
             Route::get('/edit/jadwal/{jadwal}', [JadwalController::class, 'edit'])->name('edit.jadwal');
             Route::put('/update/jadwal/{jadwal}', [JadwalController::class, 'update'])->name('update.jadwal');
             Route::delete('/delete/jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('delete.jadwal');
@@ -81,4 +86,14 @@ Route::prefix('dosen')->name('dosen.')->group(function () {
     Route::get('/profil', fn() => view('dosen.profil'))->name('profil');
 });
 
-//require __DIR__.'/auth.php';
+Route::prefix('mahasiswa')->group(function(){
+    Route::get('/jadwal', fn()=> view('mahasiswa.jadwal'))->name('jadwal');
+    Route::get('/pengajuan', fn()=> view('mahasiswa.pengajuan'))->name('pengajuan');
+    Route::get('/bimbingan', fn()=> view('mahasiswa.bimbingan'))->name('bimbingan');
+    Route::get('/pendaftaran/sempro', fn()=> view('mahasiswa.pendaftaran-sempro'))->name('pendaftaran.sempro');
+    Route::get('/pendaftaran/skripsi', fn()=> view('mahasiswa.pendaftaran-skripsi'))->name('pendaftaran.skripsi');
+    Route::get('/profile', fn()=> view('mahasiswa.profile'))->name('profile');
+    Route::get('/pengajuan/jadwal', [JadwalController::class, 'create'])->name('pengajuan.jadwal');
+});
+
+require __DIR__.'/auth.php';

@@ -20,7 +20,7 @@ class JadwalController extends Controller
     public function index()
     {
         $jadwals = jadwal::with (['Pengajuan', 'Dosen'])->get();
-        return view ('jadwal.index', compact ('jadwals'));
+        return view ('admin.jadwal', compact ('jadwals'));
     }
 
     /**
@@ -28,7 +28,7 @@ class JadwalController extends Controller
      */
     public function create()
     {
-        return view('jadwal.create');
+        return view('mahasiswa.pengajuan');
     }
 
     /**
@@ -63,7 +63,7 @@ class JadwalController extends Controller
         $route = match (Auth::user()->role) {
             'admin'     => 'admin.dashboard',
             'mahasiswa' => 'mahasiswa.dashboard',
-            default     => 'login',
+            'dosen'     => 'dosen.dashboard',
 };
 
         return redirect()->route($route)->with('success', 'Jadwal berhasil ditambahkan.');
@@ -102,9 +102,13 @@ class JadwalController extends Controller
 
         }
 
+        $route = match (Auth::user()->role) {
+            'admin'     => 'admin.jadwal',
+            'mahasiswa' => 'mahasiswa.jadwal',
+            'dosen'     => 'dosen.jadwal',
+};
 
-
-    return view('admin.jadwal', compact($jadwals));
+        return redirect()->route($route, compact('jadwals'))->with('success', 'Jadwal berhasil ditampilkan.');
     }
 
     /**
@@ -114,7 +118,13 @@ class JadwalController extends Controller
     {
         $request->validated();
         $jadwal = Jadwal::with('pengajuan')->findOrFail($jadwal->id);
-        return view('jadwal.edit', compact('jadwal'));
+                $route = match (Auth::user()->role) {
+            'admin'     => 'admin.dashboard',
+            'mahasiswa' => 'mahasiswa.dashboard',
+            'dosen'     => 'dosen.dashboard',
+};
+
+        return redirect()->route($route)->with('success', 'Jadwal berhasil ditambahkan.');
     }
 
     /**
@@ -124,7 +134,12 @@ class JadwalController extends Controller
     {
         $validated = $request->validated();
         $jadwal->update($validated);
-        return redirect()->route('jadwal.index')->with('success', 'Jadwal berhasil diperbarui.');
+                $route = match (Auth::user()->role) {
+            'admin'     => 'admin.jadwal',
+            'mahasiswa' => 'mahasiswa.jadwal',
+};
+
+        return redirect()->route($route)->with('success', 'Jadwal berhasil diupdate.');
     }
 
     /**
@@ -136,6 +151,6 @@ class JadwalController extends Controller
         $jadwal->delete();
         $jadwal->pengajuan?->delete();
 
-        return redirect()->route('jadwal.index')->with('success', 'Jadwal berhasil dihapus.');
+        return redirect()->route('admin.jadwal')->with('success', 'Jadwal berhasil dihapus.');
     }
 }
