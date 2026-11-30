@@ -13,6 +13,13 @@ class Jadwal extends Model
     /** @use HasFactory<\Database\Factories\JadwalFactory> */
     use HasFactory;
 
+    protected function casts(): array
+    {
+        return [
+            'tanggal_jadwal' => 'date',
+        ];
+    }
+
     public function pengajuan(): BelongsTo
     {
         return $this->belongsTo(Pengajuan::class, 'id_pengajuan', 'id');
