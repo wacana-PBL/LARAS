@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['kuota_bimbingan', 'nama_dosen', 'nidn', 'id_pengguna'])]
+#[Fillable(['kuota_bimbingan', 'nama_dosen', 'nidn', 'id_pengguna', 'no_hp', 'alamat', 'keahlian'])]
 class Dosen extends Model
 {
     /** @use HasFactory<\Database\Factories\DosenFactory> */
