@@ -10,6 +10,7 @@ use App\Http\Controllers\KonsultasiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 Route::redirect('/', 'login');
+
 Route::middleware('auth')->group(function (){
     Route::get('/dashboard', function (Request $request) {
         return match ($request->user()->role) {
@@ -48,6 +49,8 @@ Route::middleware('auth')->group(function (){
             Route::get('/pengajuan', fn () => view('dosen.pengajuan'))->name('pengajuan');
             Route::get('/jadwal', fn () => view('dosen.jadwal'))->name('jadwal');
             Route::get('/profil', fn () => view('dosen.profil'))->name('profil');
+            Route::get('/detail-penilaian', fn () => view('dosen.detail-penilaian'))->name('detail-penilaian');
+            Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
         });
     Route::middleware('Role:admin')
         ->prefix('admin')
@@ -89,4 +92,4 @@ Route::middleware('auth')->group(function (){
 
 
 
-//require __DIR__.'/auth.php';
+require __DIR__.'/auth.php';
