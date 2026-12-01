@@ -41,14 +41,14 @@ Route::middleware('auth')->group(function (){
         ->prefix('dosen')
         ->name('dosen.')
         ->group(function (){
-            Route::get('/dashboard', [DosenController::class, 'index'])->name('dashboard');
+            Route::get('/dashboard', [DosenController::class, 'dashboard'])->name('dashboard');
             Route::get('/bimbingan', [KonsultasiController::class, 'lecturerIndex'])->name('bimbingan');
             Route::patch('/logbook/{konsultasi}/review', [KonsultasiController::class, 'review'])->name('logbook.review');
             Route::patch('/logbook/{konsultasi}/presensi', [KonsultasiController::class, 'attendance'])->name('logbook.presensi');
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
             Route::get('/pengajuan', fn () => view('dosen.pengajuan'))->name('pengajuan');
             Route::get('/jadwal', fn () => view('dosen.jadwal'))->name('jadwal');
-            Route::get('/profil', fn () => view('dosen.profil'))->name('profil');
+            Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', fn () => view('dosen.detail-penilaian'))->name('detail-penilaian');
             Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
         });

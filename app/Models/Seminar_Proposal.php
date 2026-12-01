@@ -14,6 +14,13 @@ class Seminar_Proposal extends Model
     /** @use HasFactory<\Database\Factories\Seminar_ProposalFactory> */
     use HasFactory;
 
+    protected function casts(): array
+    {
+        return [
+            'tanggal_sidang' => 'date',
+        ];
+    }
+
     public function pengajuan(): BelongsTo
     {
         return $this->belongsTo(Pengajuan::class, 'id_pengajuan', 'id');

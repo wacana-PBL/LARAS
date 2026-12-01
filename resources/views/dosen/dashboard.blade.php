@@ -1,19 +1,3 @@
-@php
-    $metrics ??= [
-        ['label' => 'Total Anak Didik (Aktif)', 'value' => 12, 'note' => 'Perlu tindakan admin →', 'icon' => 'inbox'],
-        ['label' => 'Perlu ACC Bimbingan', 'value' => 12, 'note' => 'Data Sudah Diapprove →', 'icon' => 'schedule'],
-        ['label' => 'Disetujui Lanjut Sidang', 'value' => 12, 'note' => 'Data Sudah Diapprove →', 'icon' => null],
-    ];
-    $activities ??= [
-        ['name' => 'Asfar Azuria', 'project' => 'TI 2A • Sistem Manajemen Sidang Skripsi'],
-        ['name' => 'Asfar Azuria', 'milestone' => 'Seminar Proposal'],
-        ['name' => 'Nadia Putri', 'project' => 'TI 2B • Sistem Inventaris Laboratorium'],
-        ['name' => 'Bima Aditya', 'milestone' => 'Sidang Skripsi'],
-    ];
-    $pendingGrades ??= [
-        ['name' => 'Asfar Azuria', 'exam' => 'Sidang Skripsi (Kemarin)'],
-    ];
-@endphp
 <!doctype html>
 <html lang="id">
 

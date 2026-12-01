@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dosen;
+use App\Models\Konsultasi;
 use App\Http\Requests\StoreDosenRequest;
 use App\Http\Requests\UpdateDosenRequest;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DosenController extends Controller
 {
@@ -17,7 +20,93 @@ class DosenController extends Controller
     public function index()
     {
         $dosen = Dosen::with('user')->get();
-        return view('dosen.dashboard', compact('dosen'));
+
+        return view('dosen.dashboard', [
+            'dosen' => $dosen,
+            'metrics' => [
+                ['label' => 'Total Anak Didik (Aktif)', 'value' => 0, 'note' => 'Mahasiswa bimbingan aktif', 'icon' => 'inbox'],
+                ['label' => 'Perlu ACC Bimbingan', 'value' => 0, 'note' => 'Logbook menunggu review', 'icon' => 'schedule'],
+                ['label' => 'Disetujui Lanjut Sidang', 'value' => 0, 'note' => 'Pengajuan disetujui', 'icon' => null],
+            ],
+            'activities' => [],
+            'pendingGrades' => [],
+        ]);
+    }
+
+    /**
+     * Dashboard data for the authenticated lecturer.
+     */
+    public function dashboard(Request $request)
+    {
+        $dosen = $request->user()->dosen;
+
+        if (! $dosen) {
+            return view('dosen.dashboard', [
+                'dosen' => null,
+                'metrics' => [
+                    ['label' => 'Total Anak Didik (Aktif)', 'value' => 0, 'note' => 'Mahasiswa bimbingan aktif', 'icon' => 'inbox'],
+                    ['label' => 'Perlu ACC Bimbingan', 'value' => 0, 'note' => 'Logbook menunggu review', 'icon' => 'schedule'],
+                    ['label' => 'Disetujui Lanjut Sidang', 'value' => 0, 'note' => 'Pengajuan disetujui', 'icon' => null],
+                ],
+                'activities' => [],
+                'pendingGrades' => [],
+            ]);
+        }
+
+        $pembimbing = $dosen->plotting_dosen_pengajuan()
+            ->where('role', 'pembimbing')
+            ->where('status_plotting', 'diterima')
+            ->with('pengajuan.mahasiswa')
+            ->latest('id')
+            ->get();
+
+        $menungguAcc = Konsultasi::where('id_dosen', $dosen->id)
+            ->where('status_logbook', 'submitted')
+            ->where('status_approval', 'pending')
+            ->count();
+
+        $lanjutSidang = $pembimbing
+            ->filter(fn ($plot) => $plot->pengajuan?->status_pengajuan === 'approved')
+            ->count();
+
+        $metrics = [
+            ['label' => 'Total Anak Didik (Aktif)', 'value' => $pembimbing->count(), 'note' => 'Mahasiswa bimbingan aktif', 'icon' => 'inbox'],
+            ['label' => 'Perlu ACC Bimbingan', 'value' => $menungguAcc, 'note' => 'Logbook menunggu review', 'icon' => 'schedule'],
+            ['label' => 'Disetujui Lanjut Sidang', 'value' => $lanjutSidang, 'note' => 'Pengajuan disetujui', 'icon' => null],
+        ];
+
+        $activities = Konsultasi::with('pengajuan.mahasiswa')
+            ->where('id_dosen', $dosen->id)
+            ->latest('tanggal_konsultasi')
+            ->latest('id')
+            ->take(5)
+            ->get()
+            ->map(fn (Konsultasi $konsultasi) => [
+                'name' => $konsultasi->pengajuan?->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
+                'project' => Str::limit((string) $konsultasi->catatan_progress, 70),
+            ])
+            ->all();
+
+        $pendingGrades = $dosen->plotting_dosen_pengajuan()
+            ->where('role', 'like', 'penguji%')
+            ->where('status_plotting', '!=', 'ditolak')
+            ->whereHas('pengajuan', function ($query) {
+                $query->where(function ($query) {
+                    $query->whereHas('jadwal')
+                        ->orWhereHas('seminar_proposal')
+                        ->orWhereHas('skripsi');
+                });
+            })
+            ->whereDoesntHave('pengajuan.detail_penilaian', fn ($query) => $query->where('id_dosen', $dosen->id))
+            ->with('pengajuan.mahasiswa')
+            ->get()
+            ->map(fn ($plot) => [
+                'name' => $plot->pengajuan?->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
+                'exam' => Str::headline($plot->pengajuan?->jenis_pengajuan ?? 'Sidang').' ('.Str::headline($plot->role).')',
+            ])
+            ->all();
+
+        return view('dosen.dashboard', compact('dosen', 'metrics', 'activities', 'pendingGrades'));
     }
 
     /**

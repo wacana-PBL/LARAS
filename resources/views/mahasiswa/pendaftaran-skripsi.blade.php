@@ -40,7 +40,7 @@
 
     <x-notif-dialog id="notif-periksa-data" top="48" title="Periksa data pendaftaran" :actions="[
         ['label' => 'Tutup pemeriksaan', 'variant' => 'secondary', 'size' => 'sm'],
-        ['label' => 'Edit biodata', 'variant' => 'secondary', 'size' => 'sm', 'href' => route('profile')],
+        ['label' => 'Edit biodata', 'variant' => 'secondary', 'size' => 'sm', 'href' => route('profile.edit')],
         ['label' => 'Edit topik pengajuan', 'size' => 'lg', 'href' => route('pengajuan')],
     ]">
         <p class="m-0">Perbaiki identitas melalui halaman profil.</p>

@@ -18,14 +18,23 @@ class Navbar extends Component
             ['label' => 'Dashboard', 'href' => route('admin.dashboard')],
             ['label' => 'Verifikasi', 'href' => route('admin.verifikasi')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
-            ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
             ['label' => 'Manajemen Data', 'href' => route('admin.plotting')],
-        ] : [
-            ['label' => 'Dashboard', 'href' => route('dashboard')],
-            ['label' => 'Bimbingan', 'href' => route('bimbingan')],
-            ['label' => 'Pengajuan', 'href' => route('pengajuan')],
-            ['label' => 'Jadwal', 'href' => route('jadwal')],
-        ]);
+        ] : match (auth()->user()?->role) {
+            'dosen' => [
+                ['label' => 'Dashboard', 'href' => route('dosen.dashboard')],
+                ['label' => 'Bimbingan', 'href' => route('dosen.bimbingan')],
+                ['label' => 'Pengajuan', 'href' => route('dosen.pengajuan')],
+                ['label' => 'Jadwal', 'href' => route('dosen.jadwal')],
+                ['label' => 'Penilaian', 'href' => route('dosen.detail-penilaian')],
+            ],
+            'mahasiswa' => [
+                ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
+                ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
+            ],
+            default => [
+                ['label' => 'Dashboard', 'href' => route('dashboard')],
+            ],
+        });
 
         $this->items = array_map(fn (array $item) => [
             'label' => $item['label'],
