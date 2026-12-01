@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_penilaian', 'nilai_skor', 'status_kelulusan', 'catatan_revisi', 'jenis_penilaian', 'id_dosen'])]
+#[Fillable(['id_penilaian', 'nilai_skor', 'status_kelulusan', 'catatan_revisi', 'jenis_penilaian', 'id_dosen', 'id_mahasiswa'])]
 
 class Detail_Penilaian extends Model
 {

@@ -1,4 +1,7 @@
 <?php
+
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Dashboard;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\MahasiswaController;
@@ -25,7 +28,7 @@ Route::middleware('auth')->group(function (){
         ->prefix('mahasiswa')
         ->name('mahasiswa.')
         ->group(function (){
-            Route::get('/dashboard', [MahasiswaController::class, 'index'])->name('dashboard');
+
             Route::get('/pengajuan/pembimbing', [PengajuanController::class, 'create'])->name('pengajuan.pembimbing');
             Route::post('/create/pengajuan/pembimbing', [PengajuanController::class, 'store'])->name('create.pengajuan.pembimbing');
             Route::post('/create/pengajuan/jadwal', [PengajuanController::class, 'store'])->name('create.pengajuan.jadwal');
@@ -47,6 +50,12 @@ Route::middleware('auth')->group(function (){
         ->group(function (){
             Route::get('/dashboard', [ProfileController::class, 'index'])->name('dashboard');
             Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
+
+            //Account Routes
+            Route::get('/account', [AccountController::class, 'index'])->name('account');
+            Route::post('/store/account',[AccountController::class,'store'])->name('store.account');
+            Route::put('/update/account/{user}', [AccountController::class, 'update'])->name('update.account');
+            Route::delete('/delete/account/{user}', [AccountController::class, 'destroy'])->name('delete.account');
 
             //Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
@@ -87,6 +96,7 @@ Route::prefix('dosen')->name('dosen.')->group(function () {
 });
 
 Route::prefix('mahasiswa')->group(function(){
+    Route::get('/dashboard', fn()=>view('mahasiswa.dashboard'))->name('dashboard');
     Route::get('/jadwal', fn()=> view('mahasiswa.jadwal'))->name('jadwal');
     Route::get('/pengajuan', fn()=> view('mahasiswa.pengajuan'))->name('pengajuan');
     Route::get('/bimbingan', fn()=> view('mahasiswa.bimbingan'))->name('bimbingan');
