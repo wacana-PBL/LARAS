@@ -3,6 +3,8 @@
 @section('title', 'Review Logbook — LARAS')
 
 @section('content')
+<x-flash-toast validation-message="Periksa isian bimbingan." />
+
 <main class="min-h-screen bg-white px-6 py-8 font-sans text-ink md:px-14">
     <div class="mx-auto max-w-6xl">
         <header class="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -10,7 +12,6 @@
             <nav class="flex gap-5"><a href="{{ route('dosen.dashboard') }}">Dashboard</a><a class="font-semibold text-brand" href="{{ route('dosen.bimbingan') }}">Logbook Bimbingan</a></nav>
         </header>
         <section class="rounded-2xl bg-line p-6"><h1 class="text-2xl font-semibold">Review Logbook Mahasiswa</h1><p class="mt-2 text-sm">Periksa catatan, beri keputusan, dan catat presensi sesi bimbingan.</p></section>
-        @if (session('success'))<p class="mt-5 rounded-lg bg-green-50 p-4 text-green-800" role="status">{{ session('success') }}</p>@endif
         @if ($errors->any())<div class="mt-5 rounded-lg bg-red-50 p-4 text-red-800" role="alert"><ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
         <section class="mt-8 space-y-4">
             @forelse ($logbooks as $logbook)
