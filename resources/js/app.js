@@ -1,3 +1,10 @@
+document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
+    const close = toast.querySelector('[data-flash-toast-close]');
+
+    close.hidden = false;
+    close.addEventListener('click', () => toast.remove());
+});
+
 // Preferensi warna aksen: pilihan disimpan per perangkat, token brand digeser
 // lewat atribut data-accent di <html> (lihat resources/css/app.css).
 const ACCENT_KEY = 'laras:accent';
