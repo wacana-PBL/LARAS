@@ -7,6 +7,7 @@ use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RuanganController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 Route::redirect('/', 'login');
@@ -50,6 +51,14 @@ Route::middleware('auth')->group(function (){
         ->group(function (){
             Route::get('/dashboard', [ProfileController::class, 'index'])->name('dashboard');
             Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
+
+            //Ruangan Routes
+            Route::get('/ruangan', [RuanganController::class, 'index'])->name('ruangan');
+            Route::get('/create/ruangan/form',[RuanganController::class,'create'])->name('create.ruangan.form');
+            Route::post('/store/ruangan',[RuanganController::class,'store'])->name('store.ruangan');
+            Route::get('/edit/ruangan/{ruangan}', [RuanganController::class, 'show'])->name('edit.ruangan');
+            Route::put('/update/ruangan/{ruangan}', [RuanganController::class, 'update'])->name('update.ruangan');
+            Route::delete('/delete/ruangan/{ruangan}', [RuanganController::class, 'destroy'])->name('delete.ruangan');
 
             //Account Routes
             Route::get('/account', [AccountController::class, 'index'])->name('account');

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['kuota_bimbingan', 'nama_dosen', 'id_pengguna'])]
+#[Fillable(['kuota_bimbingan', 'nama_dosen', 'id_pengguna', 'role 1', 'role 2'])]
 class Dosen extends Model
 {
     /** @use HasFactory<DosenFactory> */
@@ -18,11 +18,6 @@ class Dosen extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_pengguna', 'id');
-    }
-
-    public function plotting_dosen_pengajuan(): HasMany
-    {
-        return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_dosen', 'id');
     }
 
     public function detailPenilaians(): HasMany

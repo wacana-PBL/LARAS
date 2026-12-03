@@ -17,6 +17,8 @@ return new class extends Migration
             $table->foreignId('id_pengguna')->constrained('users');
             $table->string('nama_dosen');
             $table->integer('kuota_bimbingan');
+            $table->enum('role_1', ['pembimbing', 'penguji'])->nullable();
+            $table->enum('role_2', ['pembimbing', 'penguji'])->nullable();
         });
     }
 

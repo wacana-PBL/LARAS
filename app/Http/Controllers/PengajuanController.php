@@ -177,14 +177,21 @@ class PengajuanController extends Controller
         });
         }elseif($validated['jenis_pengajuan'] == 'dosen pembimbing'){
             if($validated['status_pengajuan'] == 'approved'){
-                Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->increment('kuota_bimbingan');
+                Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->increment('kuota_bimbingan', 1, ['role_1' => 'pembimbing']);
             }
+        Pengajuan::update($validated);
+        return redirect()->back()->with('200', 'pengajuan berhasil di update!');
+        }elseif($validated['jenis_pengajuan'] == 'dosen penguji'){
+            if($validated['status_pengajuan'] == 'approved'){
+                Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->update( ['role_2' => 'Penguji']);
+
         Pengajuan::update($validated);
         return redirect()->back()->with('200', 'pengajuan berhasil di update!');
         }
     return redirect()->back()->with('400', 'pengajuan gagal di update');
 
 
+    }
     }
 
     /**
