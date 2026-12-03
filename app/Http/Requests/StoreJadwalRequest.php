@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Jadwal;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,7 @@ class StoreJadwalRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', $this->route('jadwal'));
+        return $this->user()->can('create', Jadwal::class);
     }
 
     /**
@@ -24,10 +25,12 @@ class StoreJadwalRequest extends FormRequest
     {
         return [
             'id_pengajuan' => 'required|exists:pengajuans,id',
-            'tanggal_jadwal' => 'required|date',
+            'tanggal_jadwal' => 'required|date_format:Y-m-d|after_or_equal:today',
             'waktu_mulai' => 'required|date_format:H:i',
             'waktu_selesai' => 'required|date_format:H:i|after:waktu_mulai',
-            'lokasi_jadwal' => 'required|string|max:255',
+            'lokasi_jadwal' => 'required_without:id_ruangan|nullable|string|max:255',
+            'id_ruangan' => 'nullable|integer|exists:ruangans,id',
+            'pembimbing_hadir' => 'sometimes|boolean',
             'id_dosen' => 'required|exists:dosens,id',
         ];
     }

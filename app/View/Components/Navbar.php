@@ -17,7 +17,7 @@ class Navbar extends Component
             ['label' => 'Dashboard', 'href' => route('admin.dashboard')],
             ['label' => 'Verifikasi', 'href' => route('admin.verifikasi')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
-            ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
+            ...(\Illuminate\Support\Facades\Route::has('admin.berita-acara') ? [['label' => 'Berita Acara', 'href' => route('admin.berita-acara')]] : []),
             ['label' => 'Manajemen Data', 'href' => route('admin.plotting')],
         ] : [
             ['label' => 'Dashboard', 'href' => route('dashboard')],

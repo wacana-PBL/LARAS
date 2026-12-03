@@ -62,10 +62,16 @@ Route::middleware('auth')->group(function (){
 
             //Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
-            Route::get('/jadwal/{tanggal}', [JadwalController::class, 'show'])->name('jadwal.bulan');
+            Route::get('/jadwal/{tanggal}', [JadwalController::class, 'index'])->name('jadwal.bulan');
             Route::get('/pengajuan/antrean', [PengajuanController::class, 'show'])->name('pengajuan.antrean');
             Route::get('/create/jadwal/form',[JadwalController::class,'create'])->name('create.jadwal.form');
-            Route::post('/store/jadwal',[PengajuanController::class,'store'])->name('store.jadwal');
+            Route::post('/store/jadwal', function (Request $request) {
+                // The combined submission form creates its pengajuan before scheduling.
+                $controller = $request->missing('id_pengajuan') && $request->filled('jenis_pengajuan')
+                    ? PengajuanController::class : JadwalController::class;
+
+                return app()->call([app($controller), 'store']);
+            })->name('store.jadwal');
             Route::get('/edit/jadwal/{jadwal}', [JadwalController::class, 'edit'])->name('edit.jadwal');
             Route::put('/update/jadwal/{jadwal}', [JadwalController::class, 'update'])->name('update.jadwal');
             Route::delete('/delete/jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('delete.jadwal');

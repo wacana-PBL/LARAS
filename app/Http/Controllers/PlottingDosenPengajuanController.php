@@ -95,12 +95,22 @@ class PlottingDosenPengajuanController extends Controller
                 $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
                 $current = $pengajuan->plotting_dosen_pengajuan()->get()->keyBy('role');
 
+                $jadwal = $pengajuan->jadwal()->lockForUpdate()->first();
+                if ($jadwal) {
+                    app(\App\Services\Penjadwalan::class)->periksa($jadwal, $pengajuan, $assignments->only($roles));
+                }
+                // Free changed roles before inserting replacements, including role swaps.
+                foreach ($current as $role => $existing) {
+                    if ($existing->id_dosen != $assignments->get($role)) {
+                        $existing->delete();
+                        $current->forget($role);
+                    }
+                }
                 foreach ($roles as $role) {
                     $dosenId = $assignments->get($role);
                     $existing = $current->get($role);
 
                     if ($dosenId === null) {
-                        $existing?->delete();
                         continue;
                     }
 
