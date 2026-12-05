@@ -66,6 +66,28 @@
                     'jenis' => 'Sidang Akhir',
                     'peran' => 'Pembimbing',
                 ],
+                [
+                    'hari' => 'Selasa',
+                    'tanggal' => '01 Des 2026',
+                    'waktu' => '09:00 - 10:30 WIB',
+                    'ruang' => 'Ruang Sidang 3 (Gedung B Lt. 2)',
+                    'mahasiswa' => 'Rizky Pratama',
+                    'nim' => '2207411045',
+                    'judul' => 'Deteksi Dini Penyakit Tanaman Padi Menggunakan Convolutional Neural Network',
+                    'jenis' => 'Seminar Proposal',
+                    'peran' => 'Penguji',
+                ],
+                [
+                    'hari' => 'Rabu',
+                    'tanggal' => '02 Des 2026',
+                    'waktu' => '13:00 - 14:30 WIB',
+                    'ruang' => 'Ruang Sidang 1 (Gedung A Lt. 3)',
+                    'mahasiswa' => 'Nabila Putri',
+                    'nim' => '2207411089',
+                    'judul' => 'Analisis Sentimen Ulasan Pengguna Aplikasi Transportasi Publik Menggunakan IndoBERT',
+                    'jenis' => 'Sidang Akhir',
+                    'peran' => 'Penguji',
+                ],
             ];
         @endphp
 
