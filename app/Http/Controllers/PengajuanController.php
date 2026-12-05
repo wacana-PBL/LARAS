@@ -60,7 +60,7 @@ class PengajuanController extends Controller
                     }
                     return $jadwal;
                 });
-            return view('mahasiswa.pendaftaran-sidang');
+            return view('mahasiswa.pendaftaran-sidang', compact('data'));
         }
         return view('mahasiswa.pengajuan');
     }
@@ -179,19 +179,16 @@ class PengajuanController extends Controller
             if($validated['status_pengajuan'] == 'approved'){
                 Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->increment('kuota_bimbingan', 1, ['role_1' => 'pembimbing']);
             }
-        Pengajuan::update($validated);
+        $pengajuan->update($validated);
         return redirect()->back()->with('200', 'pengajuan berhasil di update!');
         }elseif($validated['jenis_pengajuan'] == 'dosen penguji'){
             if($validated['status_pengajuan'] == 'approved'){
                 Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->update( ['role_2' => 'Penguji']);
-
-        Pengajuan::update($validated);
+            }
+        $pengajuan->update($validated);
         return redirect()->back()->with('200', 'pengajuan berhasil di update!');
-        }
-    return redirect()->back()->with('400', 'pengajuan gagal di update');
-
-
     }
+    return redirect()->back()->with('400', 'pengajuan gagal di update');
     }
 
     /**

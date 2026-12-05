@@ -48,10 +48,10 @@ class JadwalController extends Controller
         $jadwalExists = Jadwal::where('id_pengajuan', $validated['id_pengajuan'])
         ->exists();
         if($jadwalExists) {
-            return redirect()->back()->withErrors('409','Jadwal untuk pengajuan ini sudah ada.')->withInput();
+            return redirect()->back()->withErrors(['409','Jadwal untuk pengajuan ini sudah ada.'])->withInput();
         }
         elseif($lokasiJadwalExists){
-            return redirect()->back()->withErrors('422','Lokasi jadwal sudah digunakan pada tanggal yang sama.')->withInput();
+            return redirect()->back()->withErrors(['422','Lokasi jadwal sudah digunakan pada tanggal yang sama.'])->withInput();
         }
         elseif($validated['waktu_mulai'] >= $validated['waktu_selesai']){
             return redirect()->back()->withErrors(['waktu_selesai' => 'Waktu selesai harus lebih besar dari waktu mulai.'])->withInput();
@@ -119,9 +119,9 @@ class JadwalController extends Controller
         $request->validated();
         $jadwal = Jadwal::with('pengajuan')->findOrFail($jadwal->id);
                 $route = match (Auth::user()->role) {
-            'admin'     => 'admin.dashboard',
-            'mahasiswa' => 'mahasiswa.dashboard',
-            'dosen'     => 'dosen.dashboard',
+            'admin'     => 'admin.jadwal',
+            'mahasiswa' => 'mahasiswa.jadwal',
+            'dosen'     => 'dosen.jadwal',
 };
 
         return redirect()->route($route)->with('success', 'Jadwal berhasil ditambahkan.');
@@ -137,6 +137,7 @@ class JadwalController extends Controller
                 $route = match (Auth::user()->role) {
             'admin'     => 'admin.jadwal',
             'mahasiswa' => 'mahasiswa.jadwal',
+            'dosen'     => 'dosen.jadwal',
 };
 
         return redirect()->route($route)->with('success', 'Jadwal berhasil diupdate.');
