@@ -12,7 +12,7 @@ class StoreDokumenRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user()?->role === 'mahasiswa';
     }
 
     /**
@@ -23,7 +23,9 @@ class StoreDokumenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'judul_penelitian' => ['required', 'string', 'max:255'],
+            'versi_dokumen' => ['required', 'string', 'max:30'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ];
     }
 }

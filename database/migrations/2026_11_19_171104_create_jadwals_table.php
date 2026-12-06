@@ -14,12 +14,13 @@ return new class extends Migration
         Schema::create('jadwals', function (Blueprint $table) {
             $table->id();
             $table->timestamps();
-            $table->foreignId('id_pengajuan')->unique()->constrained('pengajuans')->cascadeOnDelete();
+            $table->foreignId('id_pengajuan')->nullable()->constrained('pengajuans');
             $table->date('tanggal_jadwal');
             $table->time('waktu_mulai');
             $table->time('waktu_selesai');
-            $table->string('lokasi_jadwal');
+            $table->foreignId('id_ruangan')->constrained('ruangans');
             $table->foreignId('id_dosen')->constrained('dosens');
+            $table->unique(['tanggal_jadwal', 'waktu_mulai', 'waktu_selesai', 'id_ruangan'], 'unique_jadwal_per_dosen');
         });
     }
 

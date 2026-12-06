@@ -3,37 +3,31 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\DeleteJadwalRequest;
-use App\Models\Jadwal;
-use App\Models\Dosen;
 use App\Http\Requests\StoreJadwalRequest;
 use App\Http\Requests\UpdateJadwalRequest;
 use App\Http\Requests\ViewJadwalRequest;
-use App\Models\Mahasiswa;
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Dosen;
+use App\Models\Jadwal;
+use App\Models\Pengajuan;
+use App\Services\Penjadwalan;
+use Illuminate\Support\Facades\DB;
 
 class JadwalController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(?string $tanggal = null)
     {
-        $jadwals = Jadwal::with(['pengajuan', 'dosen'])->get();
-        return view ('jadwal.index', compact ('jadwals'));
+        $jadwals = jadwal::with (['Pengajuan', 'Dosen'])->get();
+        return view ('admin.jadwal', compact ('jadwals'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        return view('jadwal.create');
+        return view('mahasiswa.pengajuan');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreJadwalRequest $request)
     {
         $validated = $request->validated();
@@ -48,10 +42,10 @@ class JadwalController extends Controller
         $jadwalExists = Jadwal::where('id_pengajuan', $validated['id_pengajuan'])
         ->exists();
         if($jadwalExists) {
-            return redirect()->back()->withErrors('409','Jadwal untuk pengajuan ini sudah ada.')->withInput();
+            return redirect()->back()->withErrors(['409','Jadwal untuk pengajuan ini sudah ada.'])->withInput();
         }
         elseif($lokasiJadwalExists){
-            return redirect()->back()->withErrors('422','Lokasi jadwal sudah digunakan pada tanggal yang sama.')->withInput();
+            return redirect()->back()->withErrors(['422','Lokasi jadwal sudah digunakan pada tanggal yang sama.'])->withInput();
         }
         elseif($validated['waktu_mulai'] >= $validated['waktu_selesai']){
             return redirect()->back()->withErrors(['waktu_selesai' => 'Waktu selesai harus lebih besar dari waktu mulai.'])->withInput();
@@ -63,7 +57,7 @@ class JadwalController extends Controller
         $route = match (Auth::user()->role) {
             'admin'     => 'admin.dashboard',
             'mahasiswa' => 'mahasiswa.dashboard',
-            default     => 'login',
+            'dosen'     => 'dosen.dashboard',
 };
 
         return redirect()->route($route)->with('success', 'Jadwal berhasil ditambahkan.');
@@ -102,9 +96,13 @@ class JadwalController extends Controller
 
         }
 
+        $route = match (Auth::user()->role) {
+            'admin'     => 'admin.jadwal',
+            'mahasiswa' => 'mahasiswa.jadwal',
+            'dosen'     => 'dosen.jadwal',
+};
 
-
-    return view('admin.jadwal', compact($jadwals));
+        return redirect()->route($route, compact('jadwals'))->with('success', 'Jadwal berhasil ditampilkan.');
     }
 
     /**
@@ -114,28 +112,34 @@ class JadwalController extends Controller
     {
         $request->validated();
         $jadwal = Jadwal::with('pengajuan')->findOrFail($jadwal->id);
-        return view('jadwal.edit', compact('jadwal'));
+                $route = match (Auth::user()->role) {
+            'admin'     => 'admin.jadwal',
+            'mahasiswa' => 'mahasiswa.jadwal',
+            'dosen'     => 'dosen.jadwal',
+};
+
+        return redirect()->route($route)->with('success', 'Jadwal berhasil ditambahkan.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(UpdateJadwalRequest $request, Jadwal $jadwal)
     {
         $validated = $request->validated();
         $jadwal->update($validated);
-        return redirect()->route('jadwal.index')->with('success', 'Jadwal berhasil diperbarui.');
+                $route = match (Auth::user()->role) {
+            'admin'     => 'admin.jadwal',
+            'mahasiswa' => 'mahasiswa.jadwal',
+            'dosen'     => 'dosen.jadwal',
+};
+
+        return redirect()->route($route)->with('success', 'Jadwal berhasil diupdate.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(DeleteJadwalRequest $request, Jadwal $jadwal)
     {
         $request->validated();
         $jadwal->delete();
         $jadwal->pengajuan?->delete();
 
-        return redirect()->route('jadwal.index')->with('success', 'Jadwal berhasil dihapus.');
+        return redirect()->route('admin.jadwal')->with('success', 'Jadwal berhasil dihapus.');
     }
 }

@@ -21,7 +21,7 @@ class SeminarProposalController extends Controller
      */
     public function create()
     {
-        //
+        return view('mahasiswa.pendaftaran-sempro');
     }
 
     /**
