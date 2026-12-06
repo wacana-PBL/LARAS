@@ -16,24 +16,24 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'jenis_pengajuan',
     'id_mahasiswa',
     'tahun_ajaran',
-    'usulan_dosen_pembimbing'])]
+    ])]
 class Pengajuan extends Model
 {
     /** @use HasFactory<\Database\Factories\PengajuanFactory> */
     use HasFactory;
 
-    protected $fillable = [
-        'semester', 'status_pengajuan', 'judul_penelitian', 'jenis_pengajuan',
-        'id_mahasiswa', 'tahun_ajaran', 'usulan_dosen_pembimbing',
-        'alasan_penolakan', 'is_active',
-    ];
+protected function casts(): array
+    {
+        return [
+            'usulan_dosen_pembimbing' => 'array',
+        ];
+    }
 
-
-    public function detail_penilaian(): HasMany
+    public function Detail_penilaian(): HasMany
     {
         return $this->hasMany(Detail_Penilaian::class, 'id_pengajuan', 'id');
     }
-    public function plotting_dosen_pengajuan(): HasMany
+    public function Plotting_Dosen_Pengajuan(): HasMany
     {
         return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_pengajuan', 'id');
     }
@@ -62,4 +62,5 @@ class Pengajuan extends Model
     {
         return $this->hasMany(Dokumen::class, 'id_pengajuan', 'id');
     }
+    public function penilaians(): HasMany { return $this->hasMany(Penilaian::class, 'id_pengajuan'); }
 }

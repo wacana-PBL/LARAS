@@ -22,7 +22,7 @@ class PengajuanFactory extends Factory
             'semester' => fake()->numberBetween(1, 8),
             'status_pengajuan' => fake()->randomElement(['pending', 'approved', 'rejected']),
             'judul_penelitian' => fake()->sentence(4),
-            'jenis_pengajuan' => fake()->randomElement(['seminar proposal', 'sidang skripsi']),
+            'jenis_pengajuan' => fake()->randomElement(['seminar proposal', 'sidang skripsi', 'pembimbing', 'bimbingan', 'skripsi', 'dokumen']),
             'id_mahasiswa' => Mahasiswa::factory(),
             'tahun_ajaran' => fake()->numberBetween(2020, 2030),
             'usulan_dosen_pembimbing' => fake()->name(),

@@ -42,12 +42,16 @@ class PengajuanPolicy
      */
     public function update(User $user, Pengajuan $pengajuan): bool
     {
-        if($user->role === 'admin'){
-            return true;
-        }elseif($user->role === 'mahasiswa'){
-            return true;
-        }
-        return false;
+      return match ($user->role) {
+        'admin' => true,
+        'dosen' => in_array(
+            $user->dosen?->nama_dosen,
+            $pengajuan->usulan_dosen_pembimbing ?? [],
+            true
+        ),
+        'mahasiswa' => $pengajuan->mahasiswa?->id_pengguna === $user->id,
+        default => false,
+    };
     }
 
     /**

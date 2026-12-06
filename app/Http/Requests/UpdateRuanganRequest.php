@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class StorePlotting_Dosen_PengajuanRequest extends FormRequest
+class UpdateRuanganRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -23,7 +23,8 @@ class StorePlotting_Dosen_PengajuanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'nama_gedung' => 'required|string|max:255',
+            'kode_ruangan' => 'required|string|max:255|unique:ruangans,kode_ruangan,' . $this->route('ruangan')->id,
         ];
     }
 }
