@@ -240,7 +240,7 @@
                             <div id="summary-bar" class="h-full bg-[#EE7816] rounded-full transition-all duration-300"
                                 style="width: 0%"></div>
                         </div>
-                        <p class="text-[11px] text-gray-400 mt-2">Perubahan belum disimpan sebagai draf.</p>
+                        <p id="draft-notice" class="text-[11px] text-gray-400 mt-2">Perubahan belum disimpan sebagai draf.</p>
                     </div>
 
                     <!-- Breakdown List -->
@@ -250,7 +250,8 @@
                                 <div>
                                     <p class="font-semibold text-gray-800">{{ $item['nama'] }}</p>
                                     <p id="calc-text-{{ $idx }}" class="text-[11px] text-gray-400">Belum diisi &times;
-                                        {{ $item['bobot'] }}%</p>
+                                        {{ $item['bobot'] }}%
+                                    </p>
                                 </div>
                                 <span id="calc-val-{{ $idx }}" class="font-bold text-gray-400 text-sm">&mdash;</span>
                             </div>
@@ -316,7 +317,7 @@
 
     </div>
 
-    <!-- Interactive Calculation Script -->
+    <!-- Interactive Calculation & Draft Script -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const inputs = document.querySelectorAll('.skor-input');
@@ -327,12 +328,90 @@
             const finalVal = document.getElementById('final-val');
             const subtotalDesc = document.getElementById('subtotal-desc');
             const btnSubmit = document.getElementById('btn-submit');
+            const btnDraft = document.getElementById('btn-draft');
+            const draftNotice = document.getElementById('draft-notice');
             const actionHint = document.getElementById('action-hint');
             const leftFooterNotice = document.getElementById('left-footer-notice');
+            const draftKey = 'laras_draft_penilaian_{{ $hasPengajuan ? $pengajuan->id : "demo" }}';
 
             function formatIndo(num) {
                 return num.toFixed(2).replace('.', ',');
             }
+
+            function showDraftToast(message) {
+                let toast = document.getElementById('draft-toast');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.id = 'draft-toast';
+                    toast.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;background:#111827;color:#fff;font-size:12px;font-weight:500;padding:12px 16px;border-radius:12px;box-shadow:0 10px 15px -3px rgba(0,0,0,0.2);transition:opacity 0.25s ease;';
+                    document.body.appendChild(toast);
+                }
+                toast.textContent = message;
+                toast.style.opacity = '1';
+                clearTimeout(toast._timer);
+                toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+            }
+
+            // Muat draf dari localStorage (menimpa input jika ada draf tersimpan)
+            const savedDraft = localStorage.getItem(draftKey);
+            if (savedDraft) {
+                try {
+                    const draftData = JSON.parse(savedDraft);
+                    inputs.forEach(input => {
+                        if (draftData.scores?.[input.name] !== undefined) {
+                            input.value = draftData.scores[input.name];
+                        }
+                    });
+                    document.querySelectorAll('input[name^="feedback["]').forEach(fb => {
+                        if (draftData.feedback?.[fb.name] !== undefined) {
+                            fb.value = draftData.feedback[fb.name];
+                        }
+                    });
+                    const catatanField = document.querySelector('textarea[name="catatan_revisi"]');
+                    if (catatanField && draftData.catatan !== undefined) {
+                        catatanField.value = draftData.catatan;
+                    }
+                    if (draftNotice) {
+                        draftNotice.textContent = `Draf dimuat (${draftData.savedAt}).`;
+                        draftNotice.classList.remove('text-gray-400');
+                        draftNotice.classList.add('text-[#EE7816]');
+                    }
+                } catch (e) { }
+            }
+
+            // Simpan draf saat tombol diklik
+            if (btnDraft) {
+                btnDraft.addEventListener('click', function () {
+                    const scores = {};
+                    const feedback = {};
+                    inputs.forEach(input => { scores[input.name] = input.value; });
+                    document.querySelectorAll('input[name^="feedback["]').forEach(fb => { feedback[fb.name] = fb.value; });
+                    const catatan = document.querySelector('textarea[name="catatan_revisi"]')?.value || '';
+                    const savedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+                    localStorage.setItem(draftKey, JSON.stringify({ scores, feedback, catatan, savedAt }));
+
+                    if (draftNotice) {
+                        draftNotice.textContent = `Draf berhasil disimpan pukul ${savedAt}.`;
+                        draftNotice.classList.remove('text-gray-400', 'text-[#EE7816]');
+                        draftNotice.classList.add('text-green-600', 'font-medium');
+                    }
+
+                    btnDraft.textContent = '✓ Draf Tersimpan';
+                    btnDraft.style.backgroundColor = '#16A34A';
+                    setTimeout(() => {
+                        btnDraft.textContent = 'Simpan Draf';
+                        btnDraft.style.backgroundColor = '';
+                    }, 2000);
+
+                    showDraftToast(`Draf penilaian disimpan pukul ${savedAt}`);
+                });
+            }
+
+            // Hapus draf lokal saat form resmi dikirim
+            document.getElementById('form-penilaian')?.addEventListener('submit', () => {
+                localStorage.removeItem(draftKey);
+            });
 
             function updateCalculation() {
                 let filledCount = 0;
