@@ -38,10 +38,21 @@ class PenilaianController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Pengajuan $pengajuan)
+    public function show(Request $request, ?Pengajuan $pengajuan = null)
     {
-        $rubrik = $pengajuan->penilaians()->with('Detail_Penilaian')->get();
-        return response()->json(['data' => ['pengajuan' => $pengajuan, 'rubrik' => $rubrik]]);
+        if (!$pengajuan || !$pengajuan->exists) {
+            return view('dosen.detail-penilaian');
+        }
+
+        $pengajuan->load(['mahasiswa', 'penilaians.details']);
+        $dosenId = $request->user()?->dosen?->id;
+
+        if ($request->wantsJson()) {
+            $rubrik = $pengajuan->penilaians()->with('details')->get();
+            return response()->json(['data' => ['pengajuan' => $pengajuan, 'rubrik' => $rubrik]]);
+        }
+
+        return view('dosen.detail-penilaian', compact('pengajuan', 'dosenId'));
     }
 
     /**
@@ -61,6 +72,7 @@ class PenilaianController extends Controller
         $validated = $request->validated();
         $dosen = $request->user()->dosen;
         abort_unless($dosen, 403);
+
         foreach ($validated['scores'] as $criterionId => $score) {
             $criterion = $pengajuan->penilaians()->findOrFail($criterionId);
             $criterion->details()->updateOrCreate(['id_dosen' => $dosen->id], [
@@ -71,13 +83,31 @@ class PenilaianController extends Controller
                 'catatan_revisi' => $validated['catatan_revisi'] ?? null,
             ]);
         }
+
         $details = $pengajuan->detail_penilaian()->get();
         $weighted = $pengajuan->penilaians()->get()->sum(function ($criterion) use ($details) {
             $average = $details->where('id_penilaian', $criterion->id)->avg('nilai_skor') ?? 0;
             return $average * ((float) $criterion->bobot_penilaian / 100);
         });
-        $pengajuan->penilaians()->update(['nilai_akhir' => $weighted, 'status_kelulusan' => $weighted >= 60 ? 'lulus' : 'tidak lulus']);
-        return response()->json(['data' => ['nilai_akhir' => round($weighted, 2), 'status_kelulusan' => $weighted >= 60 ? 'lulus' : 'tidak lulus']]);
+
+        $statusKelulusan = $weighted >= 60 ? 'lulus' : 'tidak lulus';
+        $pengajuan->penilaians()->update([
+            'nilai_akhir' => $weighted,
+            'status_kelulusan' => $statusKelulusan,
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'data' => [
+                    'nilai_akhir' => round($weighted, 2),
+                    'status_kelulusan' => $statusKelulusan,
+                ]
+            ]);
+        }
+
+        return redirect()
+            ->route('dosen.detail-penilaian', $pengajuan->id)
+            ->with('success', 'Penilaian berhasil dikirim! Nilai akhir: ' . number_format($weighted, 2, ',', '.'));
     }
 
     /**
