@@ -16,7 +16,9 @@ class Jadwal extends Model
 
     protected function casts(): array
     {
-        return ['pembimbing_hadir' => 'boolean'];
+        return [
+            'tanggal_jadwal' => 'date',
+        ];
     }
 
     public function pengajuan(): BelongsTo
