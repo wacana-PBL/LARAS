@@ -2,6 +2,13 @@
 
 @section('title', 'Dashboard — LARAS')
 
+@php
+        $nilai = is_null($nilaiSempro)
+            ? '—'
+            : rtrim(rtrim(number_format((float) $nilaiSempro, 1, '.', ''), '0'), '.');
+        $accPenuh = $statusAcc === 'ACC FULL';
+    @endphp
+
 @section('content')
     <main class="flex min-h-screen bg-white px-[53px] pt-[25px] pb-[52px] pl-[60px] font-sans text-[#111111] max-[901px]:px-7 max-[901px]:pt-[26px] max-[901px]:pb-10 max-[421px]:px-4 max-[421px]:pt-5 max-[421px]:pb-8">
         <div class="mx-auto flex w-full max-w-[1400px] flex-1 flex-col">
@@ -10,10 +17,12 @@
 
             <section class="mt-[70px] flex min-h-[117px] flex-col justify-start rounded-[15px] bg-line p-[21px_22px] max-[901px]:mt-[26px] max-[901px]:min-h-0 max-[901px]:p-[18px_20px] max-[421px]:mt-6 max-[421px]:rounded-lg max-[421px]:p-[16px_18px]">
                 <h1 class="m-0 text-[24px] font-medium leading-[1.4] text-black max-[901px]:text-[15.5px] max-[421px]:text-[14px]">
-                    Pengembangan Aplikasi Point of Sales (POS) untuk UMKM Kuliner &ldquo;Warung Mak Dara&rdquo;
+                    {{ $pengajuan?->judul_penelitian ?? 'Belum ada pengajuan judul tugas akhir.' }}
                 </h1>
                 <p class="mt-1.5 text-base font-light leading-[1.4] text-black max-[901px]:text-[12.5px]">
-                    Studi Kasus: Warung Mak Dara - Bidang Fokus Manajemen Proyek, TI &amp; Software Engineering
+                    {{ $pengajuan
+                        ? \Illuminate\Support\Str::headline($pengajuan->jenis_pengajuan).' - Semester '.$pengajuan->semester.' Tahun Ajaran '.$pengajuan->tahun_ajaran
+                        : 'Ajukan judul kepada Koordinator Program Studi untuk memulai.' }}
                 </p>
             </section>
 
@@ -29,7 +38,7 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">88.5</p>
+                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $nilai }}</p>
                 </article>
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">
@@ -41,7 +50,11 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-[#19a32e] max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">ACC FULL</p>
+                    <p @class([
+                        'm-0 text-[32px] font-normal leading-[1.1] tabular-nums max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]',
+                        'text-[#19a32e]' => $accPenuh,
+                        'text-brand' => ! $accPenuh,
+                    ])>{{ $statusAcc }}</p>
                 </article>
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">
@@ -54,7 +67,7 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">8 / 8</p>
+                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $logbookApproved }} / {{ $totalLogbook }}</p>
                 </article>
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">
@@ -67,39 +80,39 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">22 Okt 2026</p>
+                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $jadwalSidang }}</p>
                 </article>
 
                 <article class="mt-5 flex min-h-[227px] flex-col rounded-[15px] bg-line p-[11px_24px_24px_14px] max-[901px]:mt-0 max-[901px]:min-h-0 max-[901px]:p-[18px_18px_22px] max-[761px]:min-h-0">
                     <h2 class="m-0 text-[20px] font-medium leading-none text-black max-[901px]:text-[17px] max-[421px]:text-[16px]">Dosen Pembimbing</h2>
                     <dl class="mt-9 grid gap-[35px] max-[901px]:mt-[18px] max-[901px]:gap-3">
-                        <div class="flex min-h-[47px] items-center rounded-[15px] bg-white px-[17px] max-[901px]:min-h-0 max-[901px]:gap-2.5 max-[901px]:px-4 max-[901px]:py-3 max-[761px]:py-[13px] max-[421px]:flex-wrap max-[421px]:gap-[2px_10px]">
-                            <dt class="flex-[0_0_187px] text-[20px] leading-[1.2] text-black max-[901px]:flex-none max-[901px]:text-[15px] max-[421px]:flex-[0_0_100%]">Pembimbing:</dt>
-                            <dd class="m-0 text-[20px] font-light leading-[1.2] text-black max-[901px]:text-[15px]">Bambang Warsuta, S.Kom., M.T.I.</dd>
-                        </div>
-                        <div class="flex min-h-[47px] items-center rounded-[15px] bg-white px-[17px] max-[901px]:min-h-0 max-[901px]:gap-2.5 max-[901px]:px-4 max-[901px]:py-3 max-[761px]:py-[13px] max-[421px]:flex-wrap max-[421px]:gap-[2px_10px]">
-                            <dt class="flex-[0_0_187px] text-[20px] leading-[1.2] text-black max-[901px]:flex-none max-[901px]:text-[15px] max-[421px]:flex-[0_0_100%]">KP:</dt>
-                            <dd class="m-0 text-[20px] font-light leading-[1.2] text-black max-[901px]:text-[15px]">Faisal Oktavian, SS., M.T.I.</dd>
-                        </div>
+                        @forelse ($pembimbing as $dosen)
+                            <div class="flex min-h-[47px] items-center rounded-[15px] bg-white px-[17px] max-[901px]:min-h-0 max-[901px]:gap-2.5 max-[901px]:px-4 max-[901px]:py-3 max-[761px]:py-[13px] max-[421px]:flex-wrap max-[421px]:gap-[2px_10px]">
+                                <dt class="flex-[0_0_187px] text-[20px] leading-[1.2] text-black max-[901px]:flex-none max-[901px]:text-[15px] max-[421px]:flex-[0_0_100%]">Pembimbing:</dt>
+                                <dd class="m-0 text-[20px] font-light leading-[1.2] text-black max-[901px]:text-[15px]">{{ $dosen->nama_dosen }}</dd>
+                            </div>
+                        @empty
+                            <div class="flex min-h-[47px] items-center rounded-[15px] bg-white px-[17px] max-[901px]:min-h-0 max-[901px]:px-4 max-[901px]:py-3">
+                                <dd class="m-0 text-[20px] font-light leading-[1.2] text-[#555b65] max-[901px]:text-[15px]">Pembimbing belum ditetapkan</dd>
+                            </div>
+                        @endforelse
                     </dl>
                 </article>
 
                 <article class="mt-5 flex min-h-[227px] flex-col rounded-[15px] bg-line p-[11px_24px_24px_14px] max-[901px]:mt-0 max-[901px]:min-h-0 max-[901px]:p-[18px_18px_22px] max-[761px]:min-h-0">
                     <h2 class="m-0 text-[20px] font-medium leading-none text-black max-[901px]:text-[17px] max-[421px]:text-[16px]">Dewan Penguji Skripsi</h2>
-                    <div class="mt-9 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-[22px] max-[901px]:mt-[18px] max-[901px]:grid-cols-1 max-[901px]:gap-2.5 max-[761px]:gap-2">
-                        <div class="flex min-h-[136px] flex-col items-center rounded-[15px] bg-white p-[7px_10px_10px] text-center max-[901px]:min-h-0 max-[901px]:p-[12px_14px] max-[761px]:p-[10px_12px]">
-                            <span class="text-[18px] leading-[1.2] text-black max-[901px]:text-[15px]">Ketua Penguji</span>
-                            <span class="mt-[35px] text-base font-light leading-[1.3] text-black max-[901px]:mt-1.5 max-[901px]:text-[14px]">Prof. Dr. Irwan Santosa</span>
+                    @if ($penguji->isNotEmpty())
+                        <div class="mt-9 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-[22px] max-[901px]:mt-[18px] max-[901px]:grid-cols-1 max-[901px]:gap-2.5 max-[761px]:gap-2">
+                            @foreach ($penguji as $plot)
+                                <div class="flex min-h-[136px] flex-col items-center rounded-[15px] bg-white p-[7px_10px_10px] text-center max-[901px]:min-h-0 max-[901px]:p-[12px_14px] max-[761px]:p-[10px_12px]">
+                                    <span class="text-[18px] leading-[1.2] text-black max-[901px]:text-[15px]">{{ $plot['label'] }}</span>
+                                    <span class="mt-[35px] text-base font-light leading-[1.3] text-black max-[901px]:mt-1.5 max-[901px]:text-[14px]">{{ $plot['nama'] }}</span>
+                                </div>
+                            @endforeach
                         </div>
-                        <div class="flex min-h-[136px] flex-col items-center rounded-[15px] bg-white p-[7px_10px_10px] text-center max-[901px]:min-h-0 max-[901px]:p-[12px_14px] max-[761px]:p-[10px_12px]">
-                            <span class="text-[18px] leading-[1.2] text-black max-[901px]:text-[15px]">Anggota Penguji</span>
-                            <span class="mt-[35px] text-base font-light leading-[1.3] text-black max-[901px]:mt-1.5 max-[901px]:text-[14px]">Dr. Hendra Saputra, M.Sc.</span>
-                        </div>
-                        <div class="flex min-h-[136px] flex-col items-center rounded-[15px] bg-white p-[7px_10px_10px] text-center max-[901px]:min-h-0 max-[901px]:p-[12px_14px] max-[761px]:p-[10px_12px]">
-                            <span class="text-[18px] leading-[1.2] text-black max-[901px]:text-[15px]">Anggota Penguji</span>
-                            <span class="mt-[35px] text-base font-light leading-[1.3] text-black max-[901px]:mt-1.5 max-[901px]:text-[14px]">Dr. Anika Wijaya, M.M.</span>
-                        </div>
-                    </div>
+                    @else
+                        <p class="mt-9 text-base font-light leading-[1.3] text-[#555b65] max-[901px]:mt-[18px] max-[901px]:text-[14px]">Dewan penguji belum ditetapkan.</p>
+                    @endif
                 </article>
 
             </div>

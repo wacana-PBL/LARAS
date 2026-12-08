@@ -12,6 +12,13 @@ class Skripsi extends Model
     /** @use HasFactory<\Database\Factories\SkripsiFactory> */
     use HasFactory;
 
+    protected function casts(): array
+    {
+        return [
+            'tanggal_sidang' => 'date',
+        ];
+    }
+
     public function pengajuan(): BelongsTo
     {
         return $this->belongsTo(Pengajuan::class, 'id_pengajuan', 'id');

@@ -27,6 +27,7 @@ class JadwalFactory extends Factory
             'waktu_mulai' => fake()->time(),
             'waktu_selesai' => fake()->time(),
             'id_ruangan' => fn () => Ruangan::inRandomOrder()->value('id') ?? Ruangan::factory(),
+            'lokasi_jadwal' => fake()->bothify('R###'),
             'id_dosen' => Dosen::factory(),
         ];
     }

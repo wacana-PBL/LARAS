@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('nama_mahasiswa');
             $table->string('nim')->unique();
             $table->string('program_studi');
-            $table->foreignId('id_pengguna')->constrained('users');
+            $table->foreignId('id_pengguna')->constrained('users')->cascadeOnDelete();
         });
     }
 

@@ -23,9 +23,9 @@ class PenilaianFactory extends Factory
             'id_jadwal' => fn () => Jadwal::inRandomOrder()->value('id') ?? Jadwal::factory(),
             'kriteria_penilaian' => fake()->sentence(3),
             'bobot_penilaian' => fake()->numberBetween(1, 100),
-            'nama_penguji_1' => fn () => Dosen::inRandomOrder()->value('nama_dosen') ?? Dosen::factory(),
-            'nama_penguji_2' => fn () => Dosen::inRandomOrder()->value('nama_dosen') ?? Dosen::factory(),
-            'nama_penguji_3' => fn () => Dosen::inRandomOrder()->value('nama_dosen') ?? Dosen::factory(),
+            'id_penguji_1' => Dosen::factory(),
+            'id_penguji_2' => Dosen::factory(),
+            'id_penguji_3' => Dosen::factory(),
         ];
     }
 }

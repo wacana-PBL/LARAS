@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Detail_Penilaian;
 use App\Models\Mahasiswa;
+use App\Models\Pengajuan;
 use App\Models\User;
 use App\Http\Requests\StoreMahasiswaRequest;
 use App\Http\Requests\UpdateMahasiswaRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -14,9 +17,79 @@ class MahasiswaController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        return view('mahasiswa.dashboard');
+        $mahasiswa = $request->user()->mahasiswa;
+
+        $pengajuan = $mahasiswa
+            ? Pengajuan::with([
+                'plotting_dosen_pengajuan.dosen',
+                'seminar_proposal',
+                'skripsi',
+                'jadwal',
+            ])
+                ->where('id_mahasiswa', $mahasiswa->id)
+                ->where('is_active', true)
+                ->latest('id')
+                ->first()
+            : null;
+
+        $nilaiSempro = $mahasiswa
+            ? Detail_Penilaian::whereHas('pengajuan', fn ($query) => $query
+                ->where('id_mahasiswa', $mahasiswa->id)
+                ->where('jenis_pengajuan', 'seminar proposal'))
+                ->avg('nilai_skor')
+            : null;
+
+        $totalLogbook = $pengajuan
+            ? $pengajuan->konsultasi()->where('status_logbook', '!=', 'draft')->count()
+            : 0;
+        $logbookApproved = $pengajuan
+            ? $pengajuan->konsultasi()->where('status_approval', 'approved')->count()
+            : 0;
+
+        $statusAcc = match ($pengajuan?->status_pengajuan) {
+            'approved' => 'ACC FULL',
+            'rejected' => 'DITOLAK',
+            'pending' => 'MENUNGGU VERIFIKASI',
+            default => 'BELUM ADA',
+        };
+
+        $sidang = $pengajuan?->seminar_proposal ?? $pengajuan?->skripsi;
+        $tanggalSidang = $sidang?->tanggal_sidang ?? $pengajuan?->jadwal?->tanggal_jadwal;
+        $jadwalSidang = $tanggalSidang
+            ? $tanggalSidang->locale('id')->translatedFormat('d M Y')
+            : 'Belum dijadwalkan';
+
+        $plotting = collect($pengajuan?->plotting_dosen_pengajuan ?? [])
+            ->where('status_plotting', '!=', 'ditolak');
+
+        $pembimbing = $plotting
+            ->where('role', 'pembimbing')
+            ->pluck('dosen')
+            ->filter()
+            ->values();
+
+        $penguji = $plotting
+            ->filter(fn ($plot) => str_starts_with($plot->role, 'penguji'))
+            ->sortBy('role')
+            ->values()
+            ->map(fn ($plot) => [
+                'nama' => $plot->dosen?->nama_dosen ?? '-',
+                'label' => $plot->role === 'penguji 1' ? 'Ketua Penguji' : 'Anggota Penguji',
+            ]);
+
+        return view('mahasiswa.dashboard', compact(
+            'mahasiswa',
+            'pengajuan',
+            'nilaiSempro',
+            'statusAcc',
+            'totalLogbook',
+            'logbookApproved',
+            'jadwalSidang',
+            'pembimbing',
+            'penguji',
+        ));
     }
 
     /**

@@ -53,6 +53,7 @@ class KonsultasiController extends Controller
             'catatan_progress' => $validated['catatan_progress'],
             'file_draft' => $file,
             'id_pengajuan' => $pengajuan->id,
+            'id_mahasiswa' => $mahasiswa->id,
             'id_dosen' => $plotting->id_dosen,
         ]);
 
@@ -69,7 +70,9 @@ class KonsultasiController extends Controller
         abort_unless((int) $validated['id_pengajuan'] === (int) $konsultasi->id_pengajuan, 403);
         $file = $konsultasi->file_draft;
         if ($request->hasFile('file_draft')) {
-            if ($file) Storage::disk('local')->delete($file);
+            if ($file) {
+                Storage::disk('local')->delete($file);
+            }
             $file = $request->file('file_draft')->store('logbook', 'local');
         }
 

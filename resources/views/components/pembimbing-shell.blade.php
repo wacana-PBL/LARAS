@@ -7,9 +7,9 @@
 
 @php
     $tabs = [
-        'pembimbing' => ['label' => 'Pembimbing', 'route' => 'pengajuan'],
-        'sempro' => ['label' => 'Seminar Proposal', 'route' => 'pendaftaran.sempro'],
-        'skripsi' => ['label' => 'Sidang Skripsi', 'route' => 'pendaftaran.skripsi'],
+        'pembimbing' => ['label' => 'Pembimbing', 'route' => 'mahasiswa.pengajuan'],
+        'sempro' => ['label' => 'Seminar Proposal', 'route' => 'mahasiswa.pendaftaran.sempro'],
+        'skripsi' => ['label' => 'Sidang Skripsi', 'route' => 'mahasiswa.pendaftaran.skripsi'],
     ];
 @endphp
 
