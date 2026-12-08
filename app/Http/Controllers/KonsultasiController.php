@@ -144,7 +144,7 @@ class KonsultasiController extends Controller
         );
         abort_unless($konsultasi->file_draft, 404);
 
-        return Storage::disk('local')->download($konsultasi->file_draft);
+        return Storage::download($konsultasi->file_draft);
     }
 
     private function validateLogbook(Request $request): array

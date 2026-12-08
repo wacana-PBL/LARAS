@@ -8,8 +8,11 @@ use App\Http\Requests\UpdateJadwalRequest;
 use App\Http\Requests\ViewJadwalRequest;
 use App\Models\Dosen;
 use App\Models\Jadwal;
+use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
+use App\Models\User;
 use App\Services\Penjadwalan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class JadwalController extends Controller
@@ -30,29 +33,11 @@ class JadwalController extends Controller
 
     public function store(StoreJadwalRequest $request)
     {
-        $validated = $request->validated();
-
-        $lokasiJadwalExists = Jadwal::where('tanggal_jadwal', $validated['tanggal_jadwal'])
-        ->where('lokasi_jadwal', $validated['lokasi_jadwal'])
-        ->whereHas('pengajuan', function($query){
-            $query->where('status_pengajuan', 'approved');
-        })
-        ->exists();
-
-        $jadwalExists = Jadwal::where('id_pengajuan', $validated['id_pengajuan'])
-        ->exists();
-        if($jadwalExists) {
-            return redirect()->back()->withErrors(['409','Jadwal untuk pengajuan ini sudah ada.'])->withInput();
+        try {
+            app(Penjadwalan::class)->simpan($request->validated());
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            return back()->withErrors($exception->errors())->withInput();
         }
-        elseif($lokasiJadwalExists){
-            return redirect()->back()->withErrors(['422','Lokasi jadwal sudah digunakan pada tanggal yang sama.'])->withInput();
-        }
-        elseif($validated['waktu_mulai'] >= $validated['waktu_selesai']){
-            return redirect()->back()->withErrors(['waktu_selesai' => 'Waktu selesai harus lebih besar dari waktu mulai.'])->withInput();
-        }elseif($validated['tanggal_jadwal'] < now()->toDateString()){
-            return redirect()->back()->withErrors(['tanggal_jadwal' => 'Tanggal jadwal tidak boleh kurang dari tanggal sekarang.'])->withInput();
-        }
-        Jadwal::create($validated);
 
         $route = match (Auth::user()->role) {
             'admin'     => 'admin.dashboard',
@@ -123,8 +108,11 @@ class JadwalController extends Controller
 
     public function update(UpdateJadwalRequest $request, Jadwal $jadwal)
     {
-        $validated = $request->validated();
-        $jadwal->update($validated);
+        try {
+            app(Penjadwalan::class)->simpan($request->validated(), $jadwal);
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            return back()->withErrors($exception->errors())->withInput();
+        }
                 $route = match (Auth::user()->role) {
             'admin'     => 'admin.jadwal',
             'mahasiswa' => 'mahasiswa.jadwal',

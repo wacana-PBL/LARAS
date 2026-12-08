@@ -26,6 +26,6 @@ class StorePenilaianRequest extends FormRequest
             'scores' => ['required', 'array', 'min:1'],
             'scores.*' => ['required', 'numeric', 'min:0', 'max:100'],
             'catatan_revisi' => ['nullable', 'string', 'max:2000'],
-        ];
+    ];
     }
 }

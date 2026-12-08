@@ -24,7 +24,7 @@ class PenilaianController extends Controller
      */
     public function create()
     {
-        //
+        return view('admin.penilaian.create');
     }
 
     /**
@@ -32,7 +32,8 @@ class PenilaianController extends Controller
      */
     public function store(StorePenilaianRequest $request)
     {
-        //
+        Penilaian::create($request->validated());
+        return redirect()->back()->with('success', 'Penilaian berhasil dibuat.');
     }
 
     /**
@@ -40,7 +41,7 @@ class PenilaianController extends Controller
      */
     public function show(Pengajuan $pengajuan)
     {
-        $rubrik = $pengajuan->penilaians()->with('Detail_Penilaian')->get();
+        $rubrik = $pengajuan->penilaians()->with('details')->get();
         return response()->json(['data' => ['pengajuan' => $pengajuan, 'rubrik' => $rubrik]]);
     }
 
@@ -49,7 +50,7 @@ class PenilaianController extends Controller
      */
     public function edit(Penilaian $penilaian)
     {
-        //
+
     }
 
     /**
@@ -57,10 +58,9 @@ class PenilaianController extends Controller
      */
     public function update(StorePenilaianRequest $request, Pengajuan $pengajuan)
     {
-        abort_unless($request->user()?->role === 'dosen', 403);
-        $validated = $request->validated();
         $dosen = $request->user()->dosen;
         abort_unless($dosen, 403);
+        $validated = $request->validated();
         foreach ($validated['scores'] as $criterionId => $score) {
             $criterion = $pengajuan->penilaians()->findOrFail($criterionId);
             $criterion->details()->updateOrCreate(['id_dosen' => $dosen->id], [
@@ -85,6 +85,7 @@ class PenilaianController extends Controller
      */
     public function destroy(Penilaian $penilaian)
     {
-        //
+        $penilaian->delete();
+        return redirect()->back()->with('success', 'Penilaian berhasil dihapus.');
     }
 }

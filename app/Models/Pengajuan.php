@@ -22,20 +22,10 @@ class Pengajuan extends Model
     /** @use HasFactory<\Database\Factories\PengajuanFactory> */
     use HasFactory;
 
-protected function casts(): array
-    {
-        return [
-            'usulan_dosen_pembimbing' => 'array',
-        ];
-    }
 
-    public function Detail_penilaian(): HasMany
+        public function Detail_penilaian()
     {
         return $this->hasMany(Detail_Penilaian::class, 'id_pengajuan', 'id');
-    }
-    public function Plotting_Dosen_Pengajuan(): HasMany
-    {
-        return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_pengajuan', 'id');
     }
     public function konsultasi(): HasMany
     {
@@ -63,4 +53,5 @@ protected function casts(): array
         return $this->hasMany(Dokumen::class, 'id_pengajuan', 'id');
     }
     public function penilaians(): HasMany { return $this->hasMany(Penilaian::class, 'id_pengajuan'); }
+    public function plotting_dosen_pengajuan(): HasMany { return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_pengajuan'); }
 }
