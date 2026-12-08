@@ -32,44 +32,34 @@
     <!-- Tabel / Kartu Jadwal -->
     <div class="bg-[#DFE2E6] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         @php
-            $daftarJadwal = $jadwals ?? [
-                [
-                    'hari' => 'Kamis',
-                    'tanggal' => '26 Nov 2026',
-                    'waktu' => '09:00 - 10:30 WIB',
-                    'ruang' => 'Ruang Sidang 1 (Gedung A Lt. 3)',
-                    'mahasiswa' => 'Asfar Azuria',
-                    'nim' => '2207411001',
-                    'judul' => 'Sistem Manajemen Sidang Skripsi Berbasis Web',
-                    'jenis' => 'Sidang Akhir',
-                    'peran' => 'Pembimbing',
-                ],
-                [
-                    'hari' => 'Jumat',
-                    'tanggal' => '27 Nov 2026',
-                    'waktu' => '13:30 - 15:00 WIB',
-                    'ruang' => 'Ruang Sidang 2 (Gedung A Lt. 3)',
-                    'mahasiswa' => 'Hendra Wijaya',
-                    'nim' => '2207411077',
-                    'judul' => 'Penerapan IoT untuk Monitoring Kualitas Air Kolam Bioflok',
-                    'jenis' => 'Seminar Proposal',
-                    'peran' => 'Penguji',
-                ],
-                [
-                    'hari' => 'Senin',
-                    'tanggal' => '30 Nov 2026',
-                    'waktu' => '10:30 - 12:00 WIB',
-                    'ruang' => 'Lab Rekayasa Perangkat Lunak',
-                    'mahasiswa' => 'Citra Lestari',
-                    'nim' => '2207411022',
-                    'judul' => 'Pengembangan Aplikasi Mobile Layanan Akademik Kampus',
-                    'jenis' => 'Sidang Akhir',
-                    'peran' => 'Pembimbing',
-                ],
-            ];
+            $daftarJadwal = ($jadwals ?? collect())->map(function ($j) use ($dosen) {
+                $tgl = $j->tanggal_jadwal ? \Carbon\Carbon::parse($j->tanggal_jadwal)->locale('id') : null;
+                $plottingDosen = $j->pengajuan?->plotting_dosen_pengajuan
+                    ?->where('status_plotting', '!=', 'ditolak')
+                    ->firstWhere('id_dosen', $dosen?->id);
+                $peran = ($plottingDosen && strtolower($plottingDosen->role) === 'pembimbing')
+                    ? 'Pembimbing'
+                    : 'Penguji';
+                $ruang = $j->ruangan
+                    ? $j->ruangan->kode_ruangan . ($j->ruangan->nama_gedung ? ' (' . $j->ruangan->nama_gedung . ')' : '')
+                    : ($j->lokasi_jadwal ?? '-');
+
+                return [
+                    'id_pengajuan' => $j->id_pengajuan,
+                    'hari' => $tgl ? $tgl->translatedFormat('l') : '-',
+                    'tanggal' => $tgl ? $tgl->translatedFormat('d M Y') : '-',
+                    'waktu' => substr($j->waktu_mulai ?? '', 0, 5) . ' - ' . substr($j->waktu_selesai ?? '', 0, 5) . ' WIB',
+                    'ruang' => $ruang,
+                    'mahasiswa' => $j->pengajuan->mahasiswa->nama_mahasiswa ?? 'Mahasiswa',
+                    'nim' => $j->pengajuan->mahasiswa->nim ?? '-',
+                    'judul' => $j->pengajuan->judul_penelitian ?? '-',
+                    'jenis' => ucwords($j->pengajuan->jenis_pengajuan ?? 'Sidang'),
+                    'peran' => $peran,
+                ];
+            });
         @endphp
 
-        @foreach($daftarJadwal as $jadwal)
+        @forelse($daftarJadwal as $jadwal)
             <div class="jadwal-card bg-white rounded-2xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 data-role="{{ $jadwal['peran'] }}">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -97,13 +87,17 @@
                 </div>
 
                 <div class="flex items-center justify-end shrink-0">
-                    <a href="{{ route('dosen.detail-penilaian') }}"
+                    <a href="{{ url('/dosen/detail-penilaian/' . $jadwal['id_pengajuan']) }}"
                         class="bg-[#EE7816] hover:bg-[#d9690d] text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition">
                         Input Nilai
                     </a>
                 </div>
             </div>
-        @endforeach
+        @empty
+            <div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-500">
+                Belum ada jadwal sidang atau seminar proposal untuk Anda.
+            </div>
+        @endforelse
     </div>
 
 </div>

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['id_pengajuan', 'tanggal_jadwal', 'waktu_mulai', 'waktu_selesai', 'id_ruangan', 'id_dosen'])]
+#[Fillable(['id_pengajuan', 'tanggal_jadwal', 'waktu_mulai', 'waktu_selesai', 'id_ruangan', 'id_dosen', 'pembimbing_hadir'])]
 class Jadwal extends Model
 {
     /** @use HasFactory<JadwalFactory> */

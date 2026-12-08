@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function (){
             Route::post('/create/pengajuan/jadwal', [PengajuanController::class, 'store'])->name('create.pengajuan.jadwal');
             Route::get('/edit/pengajuan/jadwal', [PengajuanController::class, 'edit'])->name('edit.pengajuan.jadwal');
             Route::put('/update/pengajuan/jadwal', [PengajuanController::class, 'update'])->name('update.pengajuan.jadwal');
+            Route::get('/jadwal', [JadwalController::class, 'mahasiswaIndex'])->name('jadwal');
 
         });
     Route::middleware('Role:dosen')
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function (){
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', fn () => view('dosen.detail-penilaian'))->name('detail-penilaian');
             Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
+            Route::get('/jadwal', [JadwalController::class, 'dosenIndex'])->name('jadwal');
         });
     Route::middleware('Role:admin')
         ->prefix('admin')
