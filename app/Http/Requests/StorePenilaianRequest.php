@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Services\PenilaianSidang;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePenilaianRequest extends FormRequest
 {
@@ -24,8 +26,9 @@ class StorePenilaianRequest extends FormRequest
     {
         return [
             'scores' => ['required', 'array', 'min:1'],
-            'scores.*' => ['required', 'numeric', 'min:0', 'max:100'],
-            'catatan_revisi' => ['nullable', 'string', 'max:2000'],
-    ];
+            'scores.*' => ['required', 'integer', 'min:0', 'max:100'],
+            'keputusan' => ['required', Rule::in(PenilaianSidang::KEPUTUSAN)],
+            'catatan_revisi' => ['required_if:keputusan,lulus bersyarat', 'nullable', 'string', 'max:255'],
+        ];
     }
 }

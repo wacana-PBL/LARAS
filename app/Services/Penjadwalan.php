@@ -15,7 +15,12 @@ class Penjadwalan
     {
         return DB::transaction(function () use ($data, $existing) {
             $pengajuan = Pengajuan::whereKey($data['id_pengajuan'])->lockForUpdate()->firstOrFail();
+            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
             $jadwal = $existing ? Jadwal::whereKey($existing->id)->lockForUpdate()->firstOrFail() : new Jadwal;
+            if ($jadwal->exists && (int) $jadwal->id_pengajuan !== (int) $pengajuan->id) {
+                $pengajuanLama = $jadwal->pengajuan()->lockForUpdate()->first();
+                abort_if($pengajuanLama?->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            }
             if (isset($data['id_ruangan'])) {
                 $roomQuery = DB::table('ruangans')->where('id', $data['id_ruangan']);
             } else {
@@ -38,6 +43,11 @@ class Penjadwalan
                 throw ValidationException::withMessages(['id_pengajuan' => 'Pengajuan ini sudah memiliki jadwal.']);
             }
             $jadwal->save();
+            foreach ([$pengajuan, $pengajuanLama ?? null] as $sidang) {
+                if ($sidang?->jenis_pengajuan === 'sidang skripsi' && $sidang->penilaians()->exists()) {
+                    app(PenilaianSidang::class)->simpanRekap($sidang);
+                }
+            }
 
             return $jadwal;
         }, 3);
