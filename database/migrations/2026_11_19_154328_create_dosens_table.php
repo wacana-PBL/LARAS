@@ -16,6 +16,7 @@ return new class extends Migration
             $table->timestamps();
             $table->foreignId('id_pengguna')->unique()->constrained('users')->cascadeOnDelete();
             $table->string('nama_dosen');
+            $table->unique(['nama_dosen']);
             $table->integer('kuota_bimbingan');
             $table->enum('role_1', ['pembimbing', 'penguji'])->nullable();
             $table->enum('role_2', ['pembimbing', 'penguji'])->nullable();

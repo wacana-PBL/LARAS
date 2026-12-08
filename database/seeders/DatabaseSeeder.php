@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             DosenSeeder::class,
             PenilaianSeeder::class,
             PengajuanSeeder::class,
+            RuanganSeeder::class,
             KonsultasiSeeder::class,
             JadwalSeeder::class,
             SeminarProposalSeeder::class,
