@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Dosen;
+use App\Models\Jadwal;
 use App\Models\Penilaian;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -19,11 +20,12 @@ class PenilaianFactory extends Factory
     public function definition(): array
     {
         return [
+            'id_jadwal' => fn () => Jadwal::inRandomOrder()->value('id') ?? Jadwal::factory(),
             'kriteria_penilaian' => fake()->sentence(3),
             'bobot_penilaian' => fake()->numberBetween(1, 100),
-            'id_penguji_1' => Dosen::factory(),
-            'id_penguji_2' => Dosen::factory(),
-            'id_penguji_3' => Dosen::factory()
+            'nama_penguji_1' => fn () => Dosen::inRandomOrder()->value('nama_dosen') ?? Dosen::factory(),
+            'nama_penguji_2' => fn () => Dosen::inRandomOrder()->value('nama_dosen') ?? Dosen::factory(),
+            'nama_penguji_3' => fn () => Dosen::inRandomOrder()->value('nama_dosen') ?? Dosen::factory(),
         ];
     }
 }

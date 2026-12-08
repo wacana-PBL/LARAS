@@ -16,9 +16,14 @@ return new class extends Migration
             $table->timestamps();
             $table->string('kriteria_penilaian');
             $table->integer('bobot_penilaian');
-            $table->foreignId('id_penguji_1')->constrained('dosens');
-            $table->foreignId('id_penguji_2')->constrained('dosens');
-            $table->foreignId('id_penguji_3')->constrained('dosens');
+            $table->foreignID('id_jadwal')->constrained('jadwals');
+            $table->string('nama_penguji_1');
+            $table->string('nama_penguji_2');
+            $table->string('nama_penguji_3');
+
+            $table->foreign('nama_penguji_1')->references('nama_dosen')->on('dosens')->onUpdate('cascade');
+            $table->foreign('nama_penguji_2')->references('nama_dosen')->on('dosens')->onUpdate('cascade');
+            $table->foreign('nama_penguji_3')->references('nama_dosen')->on('dosens')->onUpdate('cascade');
         });
     }
 

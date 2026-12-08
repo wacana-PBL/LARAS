@@ -7,6 +7,7 @@ use App\Models\Jadwal;
 use App\Models\Pengajuan;
 use App\Models\Ruangan;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @extends Factory<Jadwal>
@@ -25,7 +26,7 @@ class JadwalFactory extends Factory
             'tanggal_jadwal' => fake()->date(),
             'waktu_mulai' => fake()->time(),
             'waktu_selesai' => fake()->time(),
-            'id_ruangan' => Ruangan::factory(),
+            'id_ruangan' => fn () => Ruangan::inRandomOrder()->value('id') ?? Ruangan::factory(),
             'id_dosen' => Dosen::factory(),
         ];
     }

@@ -14,8 +14,9 @@ return new class extends Migration
         Schema::create('dosens', function (Blueprint $table) {
             $table->id();
             $table->timestamps();
-            $table->foreignId('id_pengguna')->constrained('users');
+            $table->foreignId('id_pengguna')->unique()->constrained('users')->cascadeOnDelete();
             $table->string('nama_dosen');
+            $table->unique(['nama_dosen']);
             $table->integer('kuota_bimbingan');
             $table->enum('role_1', ['pembimbing', 'penguji'])->nullable();
             $table->enum('role_2', ['pembimbing', 'penguji'])->nullable();
