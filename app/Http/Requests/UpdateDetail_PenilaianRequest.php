@@ -12,7 +12,7 @@ class UpdateDetail_PenilaianRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,12 @@ class UpdateDetail_PenilaianRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'id_penilaian' => ['required', 'exists:penilaians,id'],
+            'id_dosen' => ['required', 'exists:dosens,id'],
+            'nilai' => ['required', 'numeric', 'between:0,100'],
+            'status_kelulusan' => ['required', 'in:lulus,tidak lulus, lulus ( revisi )'],
+            'catatan_revisi' => ['nullable', 'string'],
+            'jenis_penilaian' => ['required', 'in:seminar proposal,sidang skripsi, testing'],
         ];
     }
 }

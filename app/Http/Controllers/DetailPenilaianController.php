@@ -13,7 +13,9 @@ class DetailPenilaianController extends Controller
      */
     public function index()
     {
-        //
+        $penilaian = Detail_Penilaian::get();
+        return view('admin.detail_penilaian', compact('penilaian'));
+
     }
 
     /**
@@ -21,7 +23,7 @@ class DetailPenilaianController extends Controller
      */
     public function create()
     {
-        //
+        return view('admin.detail_penilaian.create');
     }
 
     /**
@@ -29,7 +31,8 @@ class DetailPenilaianController extends Controller
      */
     public function store(StoreDetail_PenilaianRequest $request)
     {
-        //
+        Detail_Penilaian::create($request->validated());
+        return redirect()->back()->with('success', 'Detail Penilaian berhasil dibuat.');
     }
 
     /**
@@ -45,7 +48,10 @@ class DetailPenilaianController extends Controller
      */
     public function edit(Detail_Penilaian $detail_Penilaian)
     {
-        //
+        $penilaian = Detail_Penilaian::where('id', $detail_Penilaian->id)
+        ->get()
+        ->firstOrFail();
+        return view('admin.detail_penilaian.edit', compact('penilaian'));
     }
 
     /**
@@ -53,7 +59,8 @@ class DetailPenilaianController extends Controller
      */
     public function update(UpdateDetail_PenilaianRequest $request, Detail_Penilaian $detail_Penilaian)
     {
-        //
+        $detail_Penilaian->update($request->validated());
+        return redirect()->back()->with('success', 'Detail Penilaian berhasil diperbarui.');
     }
 
     /**
@@ -61,6 +68,10 @@ class DetailPenilaianController extends Controller
      */
     public function destroy(Detail_Penilaian $detail_Penilaian)
     {
-        //
+        $penilaian = Detail_Penilaian::where('id', $detail_Penilaian->id)
+        ->get()
+        ->firstOrFail();
+        $penilaian->delete();
+        return redirect()->back()->with('success', 'Detail Penilaian berhasil dihapus.');
     }
 }

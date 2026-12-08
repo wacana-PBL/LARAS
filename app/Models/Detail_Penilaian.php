@@ -20,11 +20,6 @@ class Detail_Penilaian extends Model
         return $this->belongsTo(Dosen::class, 'id_dosen', 'id');
     }
 
-    public function pengajuan(): BelongsTo
-    {
-        return $this->belongsTo(Pengajuan::class, 'id_pengajuan', 'id');
-    }
-
     public function penilaian(): BelongsTo
     {
         return $this->belongsTo(Penilaian::class, 'id_penilaian', 'id');
