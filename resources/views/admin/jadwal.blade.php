@@ -50,7 +50,7 @@
             <div class="rounded-2xl border border-line bg-white p-5">
                 <p class="text-xs font-semibold tracking-wider text-ink/55 uppercase">Sidang Skripsi</p>
                 <p class="mt-1.5 text-2xl font-bold text-ink">
-                    {{ $jadwals->filter(fn ($j) => strtolower($j->pengajuan->jenis_pengajuan ?? '') === 'skripsi')->count() }}
+                    {{ $jadwals->filter(fn ($j) => strtolower($j->pengajuan->jenis_pengajuan ?? '') === 'sidang skripsi')->count() }}
                 </p>
             </div>
         </section>
@@ -125,7 +125,7 @@
                                         </span>
                                     @else
                                         <span class="inline-flex items-center rounded-full bg-rose-50 px-3 py-0.5 text-xs font-medium text-rose-700">
-                                            Pembimbing Tidak Hadir
+                                            Pembimbing Tidak hadir
                                         </span>
                                     @endif
                                 </div>
