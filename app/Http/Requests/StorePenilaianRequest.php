@@ -23,7 +23,14 @@ class StorePenilaianRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
-        ];
+        'dosen_1' => ['required', 'exists:dosens,id', 'different:dosen_2', 'different:dosen_3'],
+        'dosen_2' => ['required', 'exists:dosens,id', 'different:dosen_1', 'different:dosen_3'],
+        'dosen_3' => [
+            'nullable', 
+            'exists:dosens,id', 
+            'different:dosen_1', 
+            'different:dosen_2'
+        ],
+    ];
     }
 }

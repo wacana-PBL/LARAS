@@ -13,6 +13,7 @@ use App\Http\Requests\UpdatePengajuanRequest;
 use App\Http\Requests\UpdateSkripsiRequest;
 use App\Models\Dosen;
 use App\Models\Jadwal;
+use App\Models\Konsultasi;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,42 +22,42 @@ use Illuminate\Validation\Rule;
 
 class PengajuanController extends Controller
 {
-    public function queue()
-    {
-        $pengajuans = Pengajuan::with(['mahasiswa', 'plotting_dosen_pengajuan.dosen', 'konsultasi'])
-            ->where('is_active', true)
-            ->where('status_pengajuan', 'pending')
-            ->latest()
-            ->paginate(10);
+    // public function queue()
+    // {
+    //     $pengajuans = Pengajuan::with(['mahasiswa', 'plotting_dosen_pengajuan.dosen', 'konsultasi'])
+    //         ->where('is_active', true)
+    //         ->where('status_pengajuan', 'pending')
+    //         ->latest()
+    //         ->paginate(10);
 
-        return view('admin.verifikasi', compact('pengajuans'));
-    }
+    //     return view('admin.verifikasi', compact('pengajuans'));
+    // }
 
-    public function detail(Pengajuan $pengajuan)
-    {
-        $pengajuan->load(['mahasiswa', 'plotting_dosen_pengajuan.dosen', 'konsultasi', 'dokumen']);
+    // public function detail(Pengajuan $pengajuan)
+    // {
+    //     $pengajuan->load(['mahasiswa', 'plotting_dosen_pengajuan.dosen', 'konsultasi', 'dokumen']);
 
-        return view('admin.verifikasi-detail', compact('pengajuan'));
-    }
+    //     return view('admin.verifikasi-detail', compact('pengajuan'));
+    // }
 
-    public function decide(Request $request, Pengajuan $pengajuan)
-    {
-        $validated = $request->validate([
-            'status_pengajuan' => ['required', Rule::in(['approved', 'rejected'])],
-            'alasan_penolakan' => ['required_if:status_pengajuan,rejected', 'nullable', 'string', 'max:2000'],
-        ]);
+    // public function decide(Request $request, Pengajuan $pengajuan)
+    // {
+    //     $validated = $request->validate([
+    //         'status_pengajuan' => ['required', Rule::in(['approved', 'rejected'])],
+    //         'alasan_penolakan' => ['required_if:status_pengajuan,rejected', 'nullable', 'string', 'max:2000'],
+    //     ]);
 
-        if ($pengajuan->status_pengajuan !== 'pending') {
-            return back()->withErrors(['status_pengajuan' => 'Pengajuan ini sudah diputuskan.']);
-        }
+    //     if ($pengajuan->status_pengajuan !== 'pending') {
+    //         return back()->withErrors(['status_pengajuan' => 'Pengajuan ini sudah diputuskan.']);
+    //     }
 
-        $pengajuan->update([
-            'status_pengajuan' => $validated['status_pengajuan'],
-            'alasan_penolakan' => $validated['status_pengajuan'] === 'rejected' ? $validated['alasan_penolakan'] : null,
-        ]);
+    //     $pengajuan->update([
+    //         'status_pengajuan' => $validated['status_pengajuan'],
+    //         'alasan_penolakan' => $validated['status_pengajuan'] === 'rejected' ? $validated['alasan_penolakan'] : null,
+    //     ]);
 
-        return redirect()->route('admin.verifikasi')->with('success', 'Keputusan verifikasi berhasil disimpan.');
-    }
+    //     return redirect()->route('admin.verifikasi')->with('success', 'Keputusan verifikasi berhasil disimpan.');
+    // }
 
     /**
      * Display a listing of the resource.
@@ -121,7 +122,7 @@ class PengajuanController extends Controller
                 'dokumen' => [StoreDokumenRequest::class, DokumenController::class],
                 'skripsi' => [StoreSkripsiRequest::class, SkripsiController::class],
                 default   => [StoreJadwalRequest::class, JadwalController::class],
-        };
+            };
 
 
                 $subRequest = $formRequestClass::createFrom($request);
@@ -132,6 +133,57 @@ class PengajuanController extends Controller
         }elseif($validated['jenis_pengajuan'] == 'bimbingan' ||
         $validated['jenis_pengajuan'] == 'sidang skripsi' ||
         $validated['jenis_pengajuan'] == 'seminar proposal'){
+
+            if($validated['jenis_pengajuan'] == 'seminar proposal'){
+                $konsultasi = Konsultasi::where('id_mahasiswa', Auth::user()->mahasiswa->id)
+                    ->where('status_approval', 'approved')
+                    ->where('status_logbook', 'approved')
+                    ->where('status_presensi', 'approved')
+                    ->count() > 3 ? true : false;
+                    if($konsultasi){
+                         return DB::transaction(function () use ($request, $validated) {
+                            $pengajuan = Pengajuan::create($validated);
+
+                            $request->merge([
+                                'id_pengajuan' => $pengajuan->id,
+                            ]);
+
+                            $jadwalRequest = StoreJadwalRequest::createFrom($request);
+                            $jadwalRequest->setContainer(app())->validateResolved();
+
+                            $jadwalController = app(JadwalController::class);
+
+                            return $jadwalController->store($jadwalRequest);
+                        });
+                    }else{
+                        return redirect()->back()->with(['400', 'kuota bimbingan belum memenuhi syarat untuk mengajukan seminar proposal']);
+                    }
+            }elseif($validated['jenis_pengajuan'] == 'sidang skripsi'){
+                
+                $konsultasi = Konsultasi::where('id_mahasiswa', Auth::user()->mahasiswa->id)
+                    ->where('status_approval', 'approved')
+                    ->where('status_logbook', 'approved')
+                    ->where('status_presensi', 'approved')
+                    ->count() > 13 ? true : false;
+                    if($konsultasi){
+                         return DB::transaction(function () use ($request, $validated) {
+                            $pengajuan = Pengajuan::create($validated);
+
+                            $request->merge([
+                                'id_pengajuan' => $pengajuan->id,
+                            ]);
+
+                            $jadwalRequest = StoreJadwalRequest::createFrom($request);
+                            $jadwalRequest->setContainer(app())->validateResolved();
+
+                            $jadwalController = app(JadwalController::class);
+
+                            return $jadwalController->store($jadwalRequest);
+                        });
+                    }else{
+                        return redirect()->back()->with(['400', 'kuota bimbingan belum memenuhi syarat untuk mengajukan sidang skripsi']);
+                    }
+            }
 
         return DB::transaction(function () use ($request, $validated) {
         $pengajuan = Pengajuan::create($validated);
@@ -152,6 +204,7 @@ class PengajuanController extends Controller
         Pengajuan::create($validated);
         return redirect()->route('dashboard');
     }
+
 
     /**
      * Display the specified resource.

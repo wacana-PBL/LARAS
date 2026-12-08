@@ -21,7 +21,7 @@ class PenilaianController extends Controller
      */
     public function create()
     {
-        //
+        return view('admin.penilaian.create');
     }
 
     /**
@@ -29,7 +29,8 @@ class PenilaianController extends Controller
      */
     public function store(StorePenilaianRequest $request)
     {
-        //
+        Penilaian::create($request->validated());
+        return redirect()->back()->with('success', 'Penilaian berhasil dibuat.');
     }
 
     /**
@@ -37,7 +38,11 @@ class PenilaianController extends Controller
      */
     public function show(Penilaian $penilaian)
     {
-        //
+        $penilaian = Penilaian::where('id', $penilaian->id)
+        ->get()
+        ->firstOrFail();
+
+        return view('admin.penilaian.show', compact('penilaian'));
     }
 
     /**
@@ -45,7 +50,7 @@ class PenilaianController extends Controller
      */
     public function edit(Penilaian $penilaian)
     {
-        //
+        
     }
 
     /**
@@ -53,7 +58,8 @@ class PenilaianController extends Controller
      */
     public function update(UpdatePenilaianRequest $request, Penilaian $penilaian)
     {
-        //
+        $penilaian->update($request->validated());
+        return redirect()->back()->with('success', 'Penilaian berhasil diperbarui.');
     }
 
     /**
@@ -61,6 +67,7 @@ class PenilaianController extends Controller
      */
     public function destroy(Penilaian $penilaian)
     {
-        //
+        $penilaian->delete();
+        return redirect()->back()->with('success', 'Penilaian berhasil dihapus.');
     }
 }
