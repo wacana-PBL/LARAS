@@ -139,7 +139,7 @@ class PengajuanController extends Controller
                     ->where('status_approval', 'approved')
                     ->where('status_logbook', 'approved')
                     ->where('status_presensi', 'approved')
-                    ->count() > 3 ? true : false;
+                    ->count() >= 3 ? true : false;
                     if($konsultasi){
                          return DB::transaction(function () use ($request, $validated) {
                             $pengajuan = Pengajuan::create($validated);
@@ -159,12 +159,12 @@ class PengajuanController extends Controller
                         return redirect()->back()->with(['400', 'kuota bimbingan belum memenuhi syarat untuk mengajukan seminar proposal']);
                     }
             }elseif($validated['jenis_pengajuan'] == 'sidang skripsi'){
-                
+
                 $konsultasi = Konsultasi::where('id_mahasiswa', Auth::user()->mahasiswa->id)
                     ->where('status_approval', 'approved')
                     ->where('status_logbook', 'approved')
                     ->where('status_presensi', 'approved')
-                    ->count() > 13 ? true : false;
+                    ->count() >= 13 ? true : false;
                     if($konsultasi){
                          return DB::transaction(function () use ($request, $validated) {
                             $pengajuan = Pengajuan::create($validated);
