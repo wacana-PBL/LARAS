@@ -72,6 +72,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/jadwal', [JadwalController::class, 'dosenIndex'])->name('jadwal');
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
+            Route::get('/detail-penilaian/{pengajuan?}', [PenilaianController::class, 'detailSempro'])->name('detail-penilaian.form');
+            Route::put('/detail-penilaian/{pengajuan}', [PenilaianController::class, 'updateSempro'])->name('detail-penilaian.update');
             Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
             Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
             Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
