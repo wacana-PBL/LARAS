@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Dosen;
+use App\Models\Jadwal;
+use App\Models\Pengajuan;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class Penjadwalan
+{
+    public function simpan(array $data, ?Jadwal $existing = null): Jadwal
+    {
+        return DB::transaction(function () use ($data, $existing) {
+            $pengajuan = Pengajuan::whereKey($data['id_pengajuan'])->lockForUpdate()->firstOrFail();
+            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            $jadwal = $existing ? Jadwal::whereKey($existing->id)->lockForUpdate()->firstOrFail() : new Jadwal;
+            if ($jadwal->exists && (int) $jadwal->id_pengajuan !== (int) $pengajuan->id) {
+                $pengajuanLama = $jadwal->pengajuan()->lockForUpdate()->first();
+                abort_if($pengajuanLama?->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            }
+            if (isset($data['id_ruangan'])) {
+                $roomQuery = DB::table('ruangans')->where('id', $data['id_ruangan']);
+            } else {
+                $code = mb_strtolower(trim($data['lokasi_jadwal']));
+                DB::table('ruangans')->insertOrIgnore(['kode_ruangan' => $code]);
+                $roomQuery = DB::table('ruangans')->where('kode_ruangan', $code);
+            }
+            $room = $roomQuery->lockForUpdate()->firstOrFail();
+            $data['id_ruangan'] = $room->id;
+            $data['lokasi_jadwal'] = $room->kode_ruangan;
+            $data['pembimbing_hadir'] = (bool) ($data['pembimbing_hadir'] ?? $jadwal->pembimbing_hadir ?? false);
+            foreach (['waktu_mulai', 'waktu_selesai'] as $field) {
+                $data[$field] = substr($data[$field], 0, 5).':00';
+            }
+            $jadwal->fill($data);
+            $roles = $pengajuan->plotting_dosen_pengajuan()->where('status_plotting', '!=', 'ditolak')
+                ->lockForUpdate()->pluck('id_dosen', 'role');
+            $this->periksa($jadwal, $pengajuan, $roles);
+            if (Jadwal::where('id_pengajuan', $pengajuan->id)->when($jadwal->exists, fn ($q) => $q->whereKeyNot($jadwal->id))->exists()) {
+                throw ValidationException::withMessages(['id_pengajuan' => 'Pengajuan ini sudah memiliki jadwal.']);
+            }
+            $jadwal->save();
+            foreach ([$pengajuan, $pengajuanLama ?? null] as $sidang) {
+                if ($sidang?->jenis_pengajuan === 'sidang skripsi' && $sidang->penilaians()->exists()) {
+                    app(PenilaianSidang::class)->simpanRekap($sidang);
+                }
+            }
+
+            return $jadwal;
+        }, 3);
+    }
+
+    public function periksa(Jadwal $jadwal, Pengajuan $pengajuan, Collection $roles): void
+    {
+        if ($roles->duplicates()->isNotEmpty()) {
+            throw ValidationException::withMessages(['assignments' => 'Satu dosen hanya dapat mengisi satu peran.']);
+        }
+        if (($pengajuan->jenis_pengajuan === 'seminar proposal' && ! $jadwal->pembimbing_hadir)
+            || ($jadwal->pembimbing_hadir && ! $roles->has('pembimbing'))) {
+            throw ValidationException::withMessages(['pembimbing_hadir' => 'Tetapkan pembimbing dan konfirmasi kehadirannya untuk jadwal ini.']);
+        }
+
+        $participants = $this->peserta($jadwal, $roles);
+        Dosen::whereKey($participants->all())->orderBy('id')->lockForUpdate()->get();
+        $overlaps = Jadwal::where('tanggal_jadwal', $jadwal->tanggal_jadwal)
+            ->where('waktu_mulai', '<', $jadwal->waktu_selesai)
+            ->where('waktu_selesai', '>', $jadwal->waktu_mulai)
+            ->when($jadwal->exists, fn ($q) => $q->whereKeyNot($jadwal->id))
+            ->with(['pengajuan.plotting_dosen_pengajuan' => fn ($q) => $q->where('status_plotting', '!=', 'ditolak')->lockForUpdate()])
+            ->lockForUpdate()->get();
+
+        foreach ($overlaps as $other) {
+            if ($other->id_ruangan == $jadwal->id_ruangan) {
+                throw ValidationException::withMessages(['id_ruangan' => 'Ruangan sudah digunakan pada rentang waktu tersebut.']);
+            }
+            $otherRoles = $other->pengajuan->plotting_dosen_pengajuan->pluck('id_dosen', 'role');
+            if ($participants->intersect($this->peserta($other, $otherRoles))->isNotEmpty()) {
+                throw ValidationException::withMessages(['id_dosen' => 'Dosen sudah memiliki jadwal pada rentang waktu tersebut.']);
+            }
+        }
+    }
+
+    private function peserta(Jadwal $jadwal, Collection $roles): Collection
+    {
+        $ids = $roles->values()->push($jadwal->id_dosen);
+        if ($jadwal->pembimbing_hadir === false) {
+            $ids = $ids->reject(fn ($id) => $id == $roles->get('pembimbing'));
+        }
+
+        return $ids->filter()->unique()->values();
+    }
+}

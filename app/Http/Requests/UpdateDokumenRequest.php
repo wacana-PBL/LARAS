@@ -12,7 +12,7 @@ class UpdateDokumenRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user()?->role === 'admin';
     }
 
     /**
@@ -23,7 +23,8 @@ class UpdateDokumenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'status_verifikasi' => ['required', 'in:diterima,ditolak'],
+            'alasan_verifikasi' => ['required_if:status_verifikasi,ditolak', 'nullable', 'string', 'max:2000'],
         ];
     }
 }

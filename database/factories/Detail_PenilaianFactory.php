@@ -22,7 +22,6 @@ class Detail_PenilaianFactory extends Factory
     {
         return [
             'id_penilaian' => Penilaian::factory(),
-            'id_pengajuan' => Pengajuan::factory(),
             'nilai_skor' => fake()->numberBetween(0, 100),
             'status_kelulusan' => fake()->randomElement(['lulus', 'lulus bersyarat', 'tidak lulus']),
             'catatan_revisi' => fake()->sentence(),

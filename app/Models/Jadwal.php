@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use Database\Factories\JadwalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['id_pengajuan', 'tanggal_jadwal', 'waktu_mulai', 'waktu_selesai', 'lokasi_jadwal', 'id_dosen'])]
+#[Fillable(['id_pengajuan', 'tanggal_jadwal', 'waktu_mulai', 'waktu_selesai', 'lokasi_jadwal', 'id_ruangan', 'id_dosen', 'pembimbing_hadir'])]
 class Jadwal extends Model
 {
-    /** @use HasFactory<\Database\Factories\JadwalFactory> */
+    /** @use HasFactory<JadwalFactory> */
     use HasFactory;
 
     protected function casts(): array
@@ -28,5 +31,13 @@ class Jadwal extends Model
     public function dosen(): BelongsTo
     {
         return $this->belongsTo(Dosen::class, 'id_dosen', 'id');
+    }
+
+    public function ruangan(): BelongsTo
+    {
+        return $this->belongsTo(Ruangan::class, 'id_ruangan', 'id');
+    }
+    public function penilaian(): HasMany{
+        return $this->hasMany(Penilaian::class, 'id_jadwal', 'id');
     }
 }
