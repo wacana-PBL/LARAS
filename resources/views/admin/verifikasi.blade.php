@@ -19,7 +19,8 @@
             <div role="alert" class="mt-5 rounded-lg bg-red-50 p-4 text-red-700">{{ $errors->first() }}</div>
         @endif
 
-        <section class="mt-6 flex flex-col gap-5" aria-label="Antrean pendaftaran">
+        <section class="mt-6 flex flex-col gap-5 overflow-y-auto overscroll-contain px-1 py-1 pr-2 sm:max-h-[calc(100vh-320px)]"
+                 tabindex="0" role="region" aria-label="Antrean pendaftaran">
             @forelse ($pengajuans as $pengajuan)
                 <article class="rounded-lg border-2 border-brand bg-white p-6">
                     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -55,7 +56,8 @@
             @empty
                 <div class="rounded-lg bg-line p-8 text-center text-ink">Tidak ada pengajuan yang menunggu verifikasi.</div>
             @endforelse
-            {{ $pengajuans->links() }}
         </section>
+
+        <x-pagination :paginator="$pengajuans" label="pengajuan" />
     </x-admin-shell>
 @endsection
