@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Penilaian;
 
-#[Fillable(['kuota_bimbingan', 'nama_dosen', 'nidn', 'id_pengguna', 'no_hp', 'alamat', 'keahlian'])]
+#[Fillable(['kuota_bimbingan', 'nama_dosen', 'id_pengguna', 'role_1', 'role_2', 'nidn', 'no_hp', 'alamat', 'keahlian'])]
 class Dosen extends Model
 {
     /** @use HasFactory<DosenFactory> */
@@ -30,6 +31,13 @@ class Dosen extends Model
         return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_dosen', 'id');
     }
 
+    public function plottingPembimbingAktif(): HasMany
+    {
+        return $this->plotting_dosen_pengajuan()->where('role', 'pembimbing')
+            ->where('status_plotting', '!=', 'ditolak')
+            ->whereHas('pengajuan', fn ($query) => $query->where('is_active', true));
+    }
+
     public function penilaianPenguji1(): HasMany
     {
         return $this->hasMany(Penilaian::class, 'id_penguji_1', 'id');
@@ -43,13 +51,6 @@ class Dosen extends Model
     public function penilaianPenguji3(): HasMany
     {
         return $this->hasMany(Penilaian::class, 'id_penguji_3', 'id');
-    }
-
-    public function plottingPembimbingAktif(): HasMany
-    {
-        return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_dosen', 'id')
-            ->where('role', 'pembimbing')
-            ->where('status_plotting', '!=', 'ditolak');
     }
 
     public function jadwal(): HasMany

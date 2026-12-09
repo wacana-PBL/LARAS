@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Seminar_Proposal;
 use App\Http\Requests\StoreSeminar_ProposalRequest;
 use App\Http\Requests\UpdateSeminar_ProposalRequest;
+use App\Models\Seminar_Proposal;
+use App\Services\PersyaratanSempro;
+use Illuminate\Http\Request;
 
 class SeminarProposalController extends Controller
 {
@@ -19,9 +21,17 @@ class SeminarProposalController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request, PersyaratanSempro $persyaratan)
     {
-        return view('mahasiswa.pendaftaran-sempro');
+        $mahasiswa = $request->user()->mahasiswa;
+        abort_unless($mahasiswa, 403);
+        $bimbingan = $persyaratan->pengajuanBimbingan($mahasiswa);
+
+        return view('mahasiswa.pendaftaran-sempro', [
+            'jumlahKonsultasi' => $bimbingan?->konsultasi_disetujui ?? 0,
+            'minimalKonsultasi' => PersyaratanSempro::MINIMAL_KONSULTASI,
+            'judul' => $bimbingan?->judul_penelitian,
+        ]);
     }
 
     /**
