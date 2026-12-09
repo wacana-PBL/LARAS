@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Jadwal;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,7 @@ class StoreJadwalRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', $this->route('jadwal'));
+        return $this->user()->can('create', Jadwal::class);
     }
 
     /**
