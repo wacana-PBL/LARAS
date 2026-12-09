@@ -7,6 +7,7 @@ use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PlottingDosenPengajuanController;
 use App\Http\Controllers\KonsultasiController;
+use App\Http\Controllers\KelulusanController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 Route::redirect('/', 'login');
@@ -35,6 +36,8 @@ Route::middleware('auth')->group(function (){
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
             Route::get('/pengajuan/jadwal', [JadwalController::class, 'create'])->name('pengajuan.jadwal');
             Route::post('/create/pengajuan/jadwal', [JadwalController::class, 'store'])->name('create.pengajuan.jadwal');
+            Route::post('/skripsi-final', [KelulusanController::class, 'store'])->name('skripsi-final.store');
+            Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
 
         });
     Route::middleware('Role:dosen')
@@ -62,13 +65,16 @@ Route::middleware('auth')->group(function (){
             Route::get('/verifikasi', [PengajuanController::class, 'queue'])->name('verifikasi');
             Route::get('/verifikasi/{pengajuan}', [PengajuanController::class, 'detail'])->name('verifikasi.detail');
             Route::patch('/verifikasi/{pengajuan}', [PengajuanController::class, 'decide'])->name('verifikasi.decide');
+            Route::patch('/kelulusan/{pengajuan}', [KelulusanController::class, 'tetapkan'])->name('kelulusan.tetapkan');
+            Route::patch('/dokumen/{dokumen}/verifikasi', [KelulusanController::class, 'verifikasi'])->name('dokumen.verifikasi');
+            Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
 
             //Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
             Route::get('/jadwal/{tanggal}', [JadwalController::class, 'show'])->name('jadwal.bulan');
             Route::get('/pengajuan/antrean', [PengajuanController::class, 'show'])->name('pengajuan.antrean');
             Route::get('/create/jadwal/form',[JadwalController::class,'create'])->name('create.jadwal.form');
-            Route::post('/store/jadwal',[PengajuanController::class,'store'])->name('store.jadwal');
+            Route::post('/store/jadwal',[JadwalController::class,'store'])->name('store.jadwal');
             Route::get('/edit/jadwal/{jadwal}', [JadwalController::class, 'edit'])->name('edit.jadwal');
             Route::put('/update/jadwal/{jadwal}', [JadwalController::class, 'update'])->name('update.jadwal');
             Route::delete('/delete/jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('delete.jadwal');

@@ -27,6 +27,7 @@ class MahasiswaController extends Controller
                 'seminar_proposal',
                 'skripsi',
                 'jadwal',
+                'dokumen',
             ])
                 ->where('id_mahasiswa', $mahasiswa->id)
                 ->where('is_active', true)

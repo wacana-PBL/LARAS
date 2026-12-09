@@ -62,6 +62,74 @@
                     </form>
                 </div>
             @endif
+
+            <h2 class="mt-8 text-lg font-semibold text-ink">Penutupan alur</h2>
+            <p class="mt-2 text-ink">Status kelulusan:
+                <span class="rounded-lg bg-sand px-3 py-1 capitalize">{{ $pengajuan->status_kelulusan }}</span>
+                @if ($pengajuan->tanggal_lulus)
+                    <span class="ml-2 text-slate">Tanggal lulus {{ $pengajuan->tanggal_lulus->format('d M Y') }}</span>
+                @endif
+            </p>
+
+            @if (session('success'))
+                <p role="status" class="mt-3 rounded-lg bg-[#daffe0] p-3 text-[#067400]">{{ session('success') }}</p>
+            @endif
+            @if ($errors->any())
+                <div role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-red-700">{{ $errors->first() }}</div>
+            @endif
+
+            @if ($pengajuan->status_pengajuan === 'approved')
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <form method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="status_kelulusan" value="lulus">
+                        <button class="rounded-lg bg-brand px-5 py-2 font-semibold text-white" type="submit">Tetapkan Lulus</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="status_kelulusan" value="belum lulus">
+                        <button class="rounded-lg border border-line px-5 py-2 text-ink" type="submit">Batalkan Lulus</button>
+                    </form>
+                </div>
+            @else
+                <p class="mt-2 text-slate">Status lulus hanya bisa ditetapkan setelah pengajuan disetujui.</p>
+            @endif
+
+            <h3 class="mt-6 text-base font-semibold text-ink">Dokumen skripsi final</h3>
+            @forelse ($pengajuan->dokumen->where('kategori_dokumen', 'skripsi')->sortByDesc('id') as $dokumen)
+                <div class="mt-3 rounded-lg border border-line p-4">
+                    <p class="text-ink">
+                        {{ $dokumen->nama_file }} · {{ $dokumen->versi_dokumen }} ·
+                        <span class="capitalize">{{ $dokumen->status_verifikasi }}</span>
+                        @if ($dokumen->is_final)
+                            <span class="rounded bg-sand px-2 py-0.5 text-sm">final</span>
+                        @endif
+                    </p>
+                    @if ($dokumen->catatan_verifikasi)
+                        <p class="mt-1 text-sm text-slate">{{ $dokumen->catatan_verifikasi }}</p>
+                    @endif
+                    <a class="mt-2 inline-block text-brand hover:underline" href="{{ route('admin.dokumen.unduh', $dokumen) }}">Unduh berkas →</a>
+                    @if ($dokumen->status_verifikasi === 'belum diverifikasi')
+                        <form method="POST" action="{{ route('admin.dokumen.verifikasi', $dokumen) }}" class="mt-3 flex flex-wrap items-center gap-3">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status_verifikasi" value="ditolak">
+                            <input name="catatan_verifikasi" required maxlength="2000" placeholder="Alasan tolak / revisi" class="min-w-[240px] rounded-lg border border-line px-3 py-2">
+                            <button class="rounded-lg border border-red-600 px-4 py-2 text-red-600" type="submit">Tolak</button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.dokumen.verifikasi', $dokumen) }}" class="mt-2">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status_verifikasi" value="diterima">
+                            <button class="rounded-lg bg-brand px-4 py-2 font-semibold text-white" type="submit">Terima</button>
+                        </form>
+                    @endif
+                </div>
+            @empty
+                <p class="mt-2 text-slate">Belum ada skripsi final yang diunggah.</p>
+            @endforelse
         </section>
     </x-admin-shell>
 @endsection

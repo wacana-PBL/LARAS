@@ -7,6 +7,16 @@
             ? '—'
             : rtrim(rtrim(number_format((float) $nilaiSempro, 1, '.', ''), '0'), '.');
         $accPenuh = $statusAcc === 'ACC FULL';
+        $statusKelulusan = $pengajuan?->status_kelulusan ?? 'belum lulus';
+        $labelKelulusan = match ($statusKelulusan) {
+            'selesai' => 'SELESAI',
+            'lulus' => 'LULUS',
+            default => 'BELUM LULUS',
+        };
+        $dokumenSkripsi = ($pengajuan?->dokumen ?? collect())
+            ->where('kategori_dokumen', 'skripsi')
+            ->sortByDesc('id')
+            ->values();
     @endphp
 
 @section('content')
@@ -116,6 +126,81 @@
                 </article>
 
             </div>
+
+            <section class="mt-[43px] flex flex-col gap-4 rounded-[15px] bg-line p-[19px_22px_24px] max-[901px]:mt-4 max-[901px]:p-[18px] max-[421px]:p-4"
+                     aria-label="Status akhir studi">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]">Status Akhir</h2>
+                    <span @class([
+                        'rounded-lg px-3 py-1 text-base font-semibold leading-[1.4]',
+                        'bg-[#daffe0] text-[#067400]' => $statusKelulusan === 'selesai',
+                        'bg-sand text-ink' => $statusKelulusan === 'lulus',
+                        'bg-white text-[#555b65]' => $statusKelulusan === 'belum lulus',
+                    ])>{{ $labelKelulusan }}</span>
+                </div>
+
+                @if (session('success'))
+                    <p role="status" class="m-0 rounded-lg bg-[#daffe0] p-3 text-[#067400]">{{ session('success') }}</p>
+                @endif
+                @if ($errors->any())
+                    <div role="alert" class="rounded-lg bg-red-50 p-3 text-red-700">{{ $errors->first() }}</div>
+                @endif
+
+                <p class="m-0 text-base font-light leading-[1.4] text-black">
+                    @if ($statusKelulusan === 'selesai')
+                        Studi kamu sudah selesai. Skripsi final sudah diterima admin.
+                        @if ($pengajuan?->tanggal_lulus)
+                            Tanggal lulus {{ $pengajuan->tanggal_lulus->locale('id')->translatedFormat('d M Y') }}.
+                        @endif
+                    @elseif ($statusKelulusan === 'lulus')
+                        Kamu sudah dinyatakan lulus. Unggah skripsi final dan bukti revisi supaya alur studimu ditutup.
+                    @else
+                        Status akhir ditetapkan admin setelah berita acara sidang diterbitkan.
+                    @endif
+                </p>
+
+                @if ($statusKelulusan === 'lulus')
+                    <form method="POST" action="{{ route('mahasiswa.skripsi-final.store') }}" enctype="multipart/form-data" class="flex flex-col gap-3">
+                        @csrf
+                        <div>
+                            <label class="mb-1 block text-base font-medium text-black" for="file_skripsi">Skripsi final (PDF, maks. 10 MB)</label>
+                            <input id="file_skripsi" name="file_skripsi" type="file" accept="application/pdf" required class="block w-full text-base text-black">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-base font-medium text-black" for="bukti_revisi">Bukti revisi (PDF/ZIP, opsional)</label>
+                            <input id="bukti_revisi" name="bukti_revisi" type="file" accept="application/pdf,application/zip" class="block w-full text-base text-black">
+                        </div>
+                        <button class="self-start rounded-lg bg-brand px-5 py-2 font-semibold text-white" type="submit">Unggah Skripsi Final</button>
+                    </form>
+                @endif
+
+                @if ($dokumenSkripsi->isNotEmpty())
+                    <ul class="m-0 flex list-none flex-col gap-2 p-0">
+                        @foreach ($dokumenSkripsi as $dokumen)
+                            <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-[10px_14px]">
+                                <span class="text-base text-black">
+                                    {{ $dokumen->nama_file }}
+                                    @if ($dokumen->is_final)
+                                        <span class="ml-2 rounded bg-sand px-2 py-0.5 text-sm">final</span>
+                                    @endif
+                                </span>
+                                <span class="flex flex-wrap items-center gap-3 text-sm">
+                                    <span @class([
+                                        'capitalize',
+                                        'text-[#067400]' => $dokumen->status_verifikasi === 'diterima',
+                                        'text-red-700' => $dokumen->status_verifikasi === 'ditolak',
+                                        'text-[#555b65]' => $dokumen->status_verifikasi === 'belum diverifikasi',
+                                    ])>{{ $dokumen->status_verifikasi }}</span>
+                                    <a class="text-brand hover:underline" href="{{ route('mahasiswa.dokumen.unduh', $dokumen) }}">Unduh</a>
+                                </span>
+                            </li>
+                            @if ($dokumen->catatan_verifikasi)
+                                <li class="m-0 text-sm font-light text-red-700">{{ $dokumen->catatan_verifikasi }}</li>
+                            @endif
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
         </div>
     </main>
 @endsection

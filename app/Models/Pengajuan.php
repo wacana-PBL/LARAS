@@ -23,10 +23,18 @@ class Pengajuan extends Model
     use HasFactory;
 
     protected $fillable = [
-        'semester', 'status_pengajuan', 'judul_penelitian', 'jenis_pengajuan',
+        'semester', 'status_pengajuan', 'status_kelulusan', 'tanggal_lulus',
+        'judul_penelitian', 'jenis_pengajuan',
         'id_mahasiswa', 'tahun_ajaran', 'usulan_dosen_pembimbing',
         'alasan_penolakan', 'is_active',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_lulus' => 'date',
+        ];
+    }
 
 
     public function detail_penilaian(): HasMany
