@@ -11,11 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('penilaians', function (Blueprint $table) {
+        Schema::create('ruangans', function (Blueprint $table) {
             $table->id();
+            $table->string('kode_ruangan')->unique();
+            $table->string('nama_gedung')->nullable();
             $table->timestamps();
-            $table->string('kriteria_penilaian');
-            $table->integer('bobot_penilaian');
         });
     }
 
@@ -24,6 +24,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('penilaians');
+        Schema::dropIfExists('ruangans');
     }
 };

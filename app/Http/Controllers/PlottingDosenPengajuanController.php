@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Plotting_Dosen_Pengajuan;
 use App\Models\Dosen;
 use App\Models\Pengajuan;
+use App\Models\Plotting_Dosen_Pengajuan;
+use App\Services\PenilaianSidang;
+use App\Services\Penjadwalan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PlottingDosenPengajuanController extends Controller
 {
@@ -93,14 +95,25 @@ class PlottingDosenPengajuanController extends Controller
         try {
             DB::transaction(function () use ($pengajuan, $assignments, $roles) {
                 $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+                abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
                 $current = $pengajuan->plotting_dosen_pengajuan()->get()->keyBy('role');
 
+                $jadwal = $pengajuan->jadwal()->lockForUpdate()->first();
+                if ($jadwal) {
+                    app(Penjadwalan::class)->periksa($jadwal, $pengajuan, $assignments->only($roles));
+                }
+                // Free changed roles before inserting replacements, including role swaps.
+                foreach ($current as $role => $existing) {
+                    if ($existing->id_dosen != $assignments->get($role)) {
+                        $existing->delete();
+                        $current->forget($role);
+                    }
+                }
                 foreach ($roles as $role) {
                     $dosenId = $assignments->get($role);
                     $existing = $current->get($role);
 
                     if ($dosenId === null) {
-                        $existing?->delete();
                         continue;
                     }
 
@@ -130,6 +143,9 @@ class PlottingDosenPengajuanController extends Controller
                             'status_plotting' => 'pending',
                         ]);
                     }
+                }
+                if ($pengajuan->jenis_pengajuan === 'sidang skripsi' && $pengajuan->penilaians()->exists()) {
+                    app(PenilaianSidang::class)->simpanRekap($pengajuan);
                 }
             }, 3);
         } catch (ValidationException $exception) {

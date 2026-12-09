@@ -16,7 +16,7 @@
 
             <dl class="mt-7 grid gap-5 md:grid-cols-2">
                 <div><dt class="font-medium text-slate">Judul penelitian</dt><dd class="mt-1 text-ink">{{ $pengajuan->judul_penelitian }}</dd></div>
-                <div><dt class="font-medium text-slate">Usulan dosen pembimbing</dt><dd class="mt-1 text-ink">{{ $pengajuan->usulan_dosen_pembimbing }}</dd></div>
+                <div><dt class="font-medium text-slate">Usulan dosen pembimbing</dt><dd class="mt-1 text-ink">{{ is_array($pengajuan->usulan_dosen_pembimbing) ? implode(', ', $pengajuan->usulan_dosen_pembimbing) : $pengajuan->usulan_dosen_pembimbing }}</dd></div>
                 <div><dt class="font-medium text-slate">Semester / Tahun ajaran</dt><dd class="mt-1 text-ink">{{ $pengajuan->semester }} / {{ $pengajuan->tahun_ajaran }}</dd></div>
                 <div><dt class="font-medium text-slate">Tanggal pengajuan</dt><dd class="mt-1 text-ink">{{ $pengajuan->created_at?->format('d M Y H:i') ?? '—' }}</dd></div>
             </dl>

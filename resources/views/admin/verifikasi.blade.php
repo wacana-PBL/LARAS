@@ -33,7 +33,7 @@
                     <p class="mt-5 text-sm text-slate">Dikirim {{ $pengajuan->created_at?->diffForHumans() ?? '—' }} · Semester {{ $pengajuan->semester }} · Tahun ajaran {{ $pengajuan->tahun_ajaran }}</p>
                     <h3 class="mt-4 text-base font-medium text-ink">Judul penelitian</h3>
                     <p class="mt-1 text-ink">{{ $pengajuan->judul_penelitian }}</p>
-                    <p class="mt-4 text-sm text-ink"><strong>Usulan dosen pembimbing:</strong> {{ $pengajuan->usulan_dosen_pembimbing }}</p>
+                    <p class="mt-4 text-sm text-ink"><strong>Usulan dosen pembimbing:</strong> {{ is_array($pengajuan->usulan_dosen_pembimbing) ? implode(', ', $pengajuan->usulan_dosen_pembimbing) : $pengajuan->usulan_dosen_pembimbing }}</p>
                     <a class="mt-4 inline-block text-brand hover:underline" href="{{ route('admin.verifikasi.detail', $pengajuan) }}">Lihat detail pengajuan →</a>
 
                     <div class="mt-6 flex flex-wrap justify-end gap-3">
