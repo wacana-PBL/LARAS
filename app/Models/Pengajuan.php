@@ -25,7 +25,22 @@ class Pengajuan extends Model
     /** @use HasFactory<PengajuanFactory> */
     use HasFactory;
 
-    public function Detail_penilaian()
+    protected $fillable = [
+        'semester', 'status_pengajuan', 'status_kelulusan', 'tanggal_lulus',
+        'judul_penelitian', 'jenis_pengajuan',
+        'id_mahasiswa', 'tahun_ajaran', 'usulan_dosen_pembimbing',
+        'alasan_penolakan', 'is_active',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_lulus' => 'date',
+            'usulan_dosen_pembimbing' => 'array',
+        ];
+    }
+
+    public function Detail_penilaian(): HasMany
     {
         return $this->hasMany(Detail_Penilaian::class, 'id_pengajuan', 'id');
     }

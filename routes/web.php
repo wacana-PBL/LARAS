@@ -11,6 +11,7 @@ use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\PlottingDosenPengajuanController;
+use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RuanganController;
 use App\Http\Controllers\SeminarProposalController;
@@ -49,6 +50,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
             Route::get('/pengajuan/jadwal', [JadwalController::class, 'create'])->name('pengajuan.jadwal');
             Route::post('/create/pengajuan/jadwal', [JadwalController::class, 'store'])->name('create.pengajuan.jadwal');
+            Route::post('/skripsi-final', [KelulusanController::class, 'store'])->name('skripsi-final.store');
+            Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
             Route::get('/jadwal', [JadwalController::class, 'mahasiswaIndex'])->name('jadwal');
             Route::get('/pengajuan', fn () => view('mahasiswa.pengajuan'))->name('pengajuan');
             Route::get('/pendaftaran/sempro', [SeminarProposalController::class, 'create'])->name('pendaftaran.sempro');
@@ -109,6 +112,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/berita-acara/{pengajuan}/unduh', [BeritaAcaraController::class, 'download'])->name('berita-acara.download');
             Route::get('/verifikasi/{pengajuan}', [PengajuanController::class, 'detail'])->name('verifikasi.detail');
             Route::patch('/verifikasi/{pengajuan}', [PengajuanController::class, 'decide'])->name('verifikasi.decide');
+            Route::patch('/kelulusan/{pengajuan}', [KelulusanController::class, 'tetapkan'])->name('kelulusan.tetapkan');
+            Route::patch('/dokumen/{dokumen}/kelulusan', [KelulusanController::class, 'verifikasi'])->name('dokumen.verifikasi');
+            Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
             Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
             Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
 
