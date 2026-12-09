@@ -1,22 +1,26 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BeritaAcaraController;
 use App\Http\Controllers\Dashboard;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\JadwalController;
+use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\PengajuanController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\PlottingDosenPengajuanController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RuanganController;
+use App\Http\Controllers\SeminarProposalController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
 Route::redirect('/', 'login');
 
 Route::middleware('auth')->group(function () {
-    //dashboard
+    // dashboard
     Route::get('/dashboard', function (Request $request) {
         return match ($request->user()->role) {
             'admin' => redirect()->route('admin.dashboard'),
@@ -36,26 +40,45 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/pengajuan/pembimbing', [PengajuanController::class, 'create'])->name('pengajuan.pembimbing');
             Route::post('/create/pengajuan/pembimbing', [PengajuanController::class, 'store'])->name('create.pengajuan.pembimbing');
-            Route::post('/create/pengajuan/jadwal', [PengajuanController::class, 'store'])->name('create.pengajuan.jadwal');
             Route::get('/edit/pengajuan/jadwal', [PengajuanController::class, 'edit'])->name('edit.pengajuan.jadwal');
             Route::put('/update/pengajuan/jadwal', [PengajuanController::class, 'update'])->name('update.pengajuan.jadwal');
+            Route::get('/dashboard', [MahasiswaController::class, 'index'])->name('dashboard');
+            Route::get('/bimbingan', [KonsultasiController::class, 'studentIndex'])->name('bimbingan');
+            Route::post('/logbook', [KonsultasiController::class, 'store'])->name('logbook.store');
+            Route::patch('/logbook/{konsultasi}', [KonsultasiController::class, 'update'])->name('logbook.update');
+            Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
+            Route::get('/pengajuan/jadwal', [JadwalController::class, 'create'])->name('pengajuan.jadwal');
+            Route::post('/create/pengajuan/jadwal', [JadwalController::class, 'store'])->name('create.pengajuan.jadwal');
+            Route::get('/jadwal', [JadwalController::class, 'mahasiswaIndex'])->name('jadwal');
+            Route::get('/pengajuan', fn () => view('mahasiswa.pengajuan'))->name('pengajuan');
+            Route::get('/pendaftaran/sempro', [SeminarProposalController::class, 'create'])->name('pendaftaran.sempro');
+            Route::post('/pendaftaran/sempro', [DokumenController::class, 'store'])->name('pendaftaran.sempro.store');
+            Route::get('/pendaftaran/skripsi', fn () => view('mahasiswa.pendaftaran-skripsi'))->name('pendaftaran.skripsi');
+            Route::get('/profile', fn () => view('mahasiswa.profile'))->name('profile');
 
         });
     Route::middleware('Role:dosen')
         ->prefix('dosen')
         ->name('dosen.')
         ->group(function () {
+            Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
+
             Route::get('/dashboard', [DosenController::class, 'dashboard'])->name('dashboard');
             Route::get('/bimbingan', [KonsultasiController::class, 'lecturerIndex'])->name('bimbingan');
             Route::patch('/logbook/{konsultasi}/review', [KonsultasiController::class, 'review'])->name('logbook.review');
             Route::patch('/logbook/{konsultasi}/presensi', [KonsultasiController::class, 'attendance'])->name('logbook.presensi');
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
-            Route::get('/pengajuan', fn() => view('dosen.pengajuan'))->name('pengajuan');
-            Route::get('/jadwal', fn() => view('dosen.jadwal'))->name('jadwal');
+            Route::get('/pengajuan', fn () => view('dosen.pengajuan'))->name('pengajuan');
+            Route::get('/jadwal', [JadwalController::class, 'dosenIndex'])->name('jadwal');
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
-            Route::get('/detail-penilaian/{pengajuan?}', [PenilaianController::class, 'show'])->name('detail-penilaian');
-            Route::put('/detail-penilaian/{pengajuan}', [PenilaianController::class, 'update'])->name('detail-penilaian.update');
-            Route::get('/pantauan-mahasiswa', fn() => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
+            Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
+            Route::get('/detail-penilaian/{pengajuan?}', [PenilaianController::class, 'detailSempro'])->name('detail-penilaian.form');
+            Route::put('/detail-penilaian/{pengajuan}', [PenilaianController::class, 'updateSempro'])->name('detail-penilaian.update');
+            Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
+            Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
+            Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
+            Route::get('/penilaian/{pengajuan}', [PenilaianController::class, 'show'])->name('penilaian.show');
+            Route::put('/penilaian/{pengajuan}', [PenilaianController::class, 'update'])->name('penilaian.update');
         });
     Route::middleware('Role:admin')
         ->prefix('admin')
@@ -64,7 +87,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/dashboard', [ProfileController::class, 'index'])->name('dashboard');
             Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
 
-            //Ruangan Routes
+            // Ruangan Routes
             Route::get('/ruangan', [RuanganController::class, 'index'])->name('ruangan');
             Route::get('/create/ruangan/form', [RuanganController::class, 'create'])->name('create.ruangan.form');
             Route::post('/store/ruangan', [RuanganController::class, 'store'])->name('store.ruangan');
@@ -72,15 +95,24 @@ Route::middleware('auth')->group(function () {
             Route::put('/update/ruangan/{ruangan}', [RuanganController::class, 'update'])->name('update.ruangan');
             Route::delete('/delete/ruangan/{ruangan}', [RuanganController::class, 'destroy'])->name('delete.ruangan');
 
-            //Account Routes
+            // Account Routes
             Route::get('/account', [AccountController::class, 'index'])->name('account');
             Route::post('/store/account', [AccountController::class, 'store'])->name('store.account');
             Route::put('/update/account/{user}', [AccountController::class, 'update'])->name('update.account');
             Route::delete('/delete/account/{user}', [AccountController::class, 'destroy'])->name('delete.account');
             Route::get('/dokumen/{dokumen}', [DokumenController::class, 'show'])->name('dokumen.show');
             Route::patch('/dokumen/{dokumen}/verifikasi', [DokumenController::class, 'verify'])->name('dokumen.verify');
+            Route::get('/verifikasi', [PengajuanController::class, 'queue'])->name('verifikasi');
+            Route::get('/berita-acara', [BeritaAcaraController::class, 'index'])->name('berita-acara');
+            Route::post('/berita-acara/{pengajuan}/draft', [BeritaAcaraController::class, 'draft'])->name('berita-acara.draft');
+            Route::post('/berita-acara/{pengajuan}/terbit', [BeritaAcaraController::class, 'publish'])->name('berita-acara.publish');
+            Route::get('/berita-acara/{pengajuan}/unduh', [BeritaAcaraController::class, 'download'])->name('berita-acara.download');
+            Route::get('/verifikasi/{pengajuan}', [PengajuanController::class, 'detail'])->name('verifikasi.detail');
+            Route::patch('/verifikasi/{pengajuan}', [PengajuanController::class, 'decide'])->name('verifikasi.decide');
+            Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
+            Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
 
-            //Jadwal Routes
+            // Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
             Route::get('/jadwal/{tanggal}', [JadwalController::class, 'show'])->name('jadwal.bulan');
             Route::get('/pengajuan/antrean', [PengajuanController::class, 'pending'])->name('pengajuan.antrean');
@@ -90,7 +122,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/update/jadwal/{jadwal}', [JadwalController::class, 'update'])->name('update.jadwal');
             Route::delete('/delete/jadwal/{jadwal}', [JadwalController::class, 'destroy'])->name('delete.jadwal');
 
-            //Dosen Routes
+            // Dosen Routes
             Route::get('/display/dosen', [DosenController::class, 'index'])->name('dosen');
             Route::get('/create/dosen/form', [DosenController::class, 'create'])->name('create.dosen.form');
             Route::post('/store/dosen', [DosenController::class, 'store'])->name('store.dosen');
@@ -98,15 +130,10 @@ Route::middleware('auth')->group(function () {
             Route::put('/update/dosen/{dosen}', [DosenController::class, 'update'])->name('update.dosen');
             Route::delete('/delete/dosen/{dosen}', [DosenController::class, 'destroy'])->name('delete.dosen');
 
-            //Mahasiswa Routes
+            // Mahasiswa Routes
             Route::post('/store/mahasiswa', [MahasiswaController::class, 'store'])->name('store.mahasiswa');
-
-
-
 
         });
 });
 
-
-
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
