@@ -15,7 +15,7 @@ class Navbar extends Component
     {
         $items = $items ?: ($variant === 'admin' ? [
             ['label' => 'Dashboard', 'href' => route('admin.dashboard')],
-            ['label' => 'Verifikasi', 'href' => route('admin.verifikasi')],
+            ['label' => 'Verifikasi', 'href' => \Illuminate\Support\Facades\Route::has('admin.verifikasi') ? route('admin.verifikasi') : route('admin.pengajuan.antrean')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
             ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
             ['label' => 'Manajemen Data', 'href' => route('admin.plotting')],
@@ -36,7 +36,7 @@ class Navbar extends Component
             ],
         });
 
-        $this->items = array_map(fn (array $item) => [
+        $this->items = array_map(fn(array $item) => [
             'label' => $item['label'],
             'href' => $item['href'] ?? '#',
             'active' => $active !== null && strcasecmp($item['label'], $active) === 0,
@@ -73,21 +73,21 @@ class Navbar extends Component
                 'body' => 'Baca catatan pemeriksa, lalu kirim ulang pendaftaranmu.',
                 'time' => '20 menit lalu',
                 'unread' => true,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-sempro',
+                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-sempro',
             ],
             [
                 'title' => 'Pendaftaran sidang perlu diperbaiki',
                 'body' => 'Lampiran hasil pengujian belum diunggah.',
                 'time' => '6 jam lalu',
                 'unread' => false,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-skripsi',
+                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-skripsi',
             ],
             [
                 'title' => 'Pengajuan pembimbing perlu diperbaiki',
                 'body' => 'Urutan usulan dosen belum sesuai bidang topik.',
                 'time' => '2 hari lalu',
                 'unread' => false,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-pengajuan',
+                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-pengajuan',
             ],
             [
                 'title' => 'Judul proposal disetujui',

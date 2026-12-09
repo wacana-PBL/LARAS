@@ -49,7 +49,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
             Route::get('/pengajuan/jadwal', [JadwalController::class, 'create'])->name('pengajuan.jadwal');
             Route::post('/create/pengajuan/jadwal', [JadwalController::class, 'store'])->name('create.pengajuan.jadwal');
-            Route::get('/jadwal', fn () => view('mahasiswa.jadwal'))->name('jadwal');
+            Route::get('/jadwal', [JadwalController::class, 'mahasiswaIndex'])->name('jadwal');
             Route::get('/pengajuan', fn () => view('mahasiswa.pengajuan'))->name('pengajuan');
             Route::get('/pendaftaran/sempro', [SeminarProposalController::class, 'create'])->name('pendaftaran.sempro');
             Route::post('/pendaftaran/sempro', [DokumenController::class, 'store'])->name('pendaftaran.sempro.store');
@@ -69,7 +69,7 @@ Route::middleware('auth')->group(function () {
             Route::patch('/logbook/{konsultasi}/presensi', [KonsultasiController::class, 'attendance'])->name('logbook.presensi');
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
             Route::get('/pengajuan', fn () => view('dosen.pengajuan'))->name('pengajuan');
-            Route::get('/jadwal', fn () => view('dosen.jadwal'))->name('jadwal');
+            Route::get('/jadwal', [JadwalController::class, 'dosenIndex'])->name('jadwal');
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
             Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');

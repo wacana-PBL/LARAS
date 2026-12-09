@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Factories\AdminFactory;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -20,6 +21,8 @@ class DatabaseSeeder extends Seeder
             'role' => 'mahasiswa',
             'password'=> '12345',
         ]);
+
+        AdminFactory::new()->create();
 
         $this->call([
             MahasiswaSeeder::class,
