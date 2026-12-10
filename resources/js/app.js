@@ -5,6 +5,36 @@ document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
     close.addEventListener('click', () => toast.remove());
 });
 
+// Menu dropdown navigasi: tombol induk hanya membuka daftar, tidak membuka halaman.
+document.querySelectorAll('[data-nav-dropdown]').forEach((dropdown) => {
+    const toggle = dropdown.querySelector('[data-nav-dropdown-toggle]');
+    const panel = dropdown.querySelector('[data-nav-dropdown-panel]');
+
+    if (!toggle || !panel) {
+        return;
+    }
+
+    const setOpen = (open) => {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+
+    toggle.addEventListener('click', () => setOpen(panel.hidden));
+
+    document.addEventListener('click', (event) => {
+        if (!dropdown.contains(event.target)) {
+            setOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !panel.hidden) {
+            setOpen(false);
+            toggle.focus();
+        }
+    });
+});
+
 // Preferensi warna aksen: pilihan disimpan per perangkat, token brand digeser
 // lewat atribut data-accent di <html> (lihat resources/css/app.css).
 const ACCENT_KEY = 'laras:accent';

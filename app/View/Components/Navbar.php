@@ -9,7 +9,7 @@ use Illuminate\View\Component;
 class Navbar extends Component
 {
     /**
-     * @param  array<int, array{label: string, href?: string}>  $items
+     * @param  array<int, array{label: string, href?: string, children?: array<int, array{label: string, href: string}>}>  $items
      */
     public function __construct(public ?string $active = null, public string $variant = 'default', array $items = [])
     {
@@ -18,7 +18,10 @@ class Navbar extends Component
             ['label' => 'Verifikasi', 'href' => \Illuminate\Support\Facades\Route::has('admin.verifikasi') ? route('admin.verifikasi') : route('admin.pengajuan.antrean')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
             ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
-            ['label' => 'Manajemen Data', 'href' => route('admin.plotting')],
+            ['label' => 'Manajemen Data', 'children' => [
+                ['label' => 'Plotting Dosen & Rubrik', 'href' => route('admin.plotting')],
+                ['label' => 'Manajemen Akun', 'href' => route('admin.account')],
+            ]],
         ] : match (auth()->user()?->role) {
             'dosen' => [
                 ['label' => 'Dashboard', 'href' => route('dosen.dashboard')],
@@ -36,11 +39,22 @@ class Navbar extends Component
             ],
         });
 
-        $this->items = array_map(fn(array $item) => [
-            'label' => $item['label'],
-            'href' => $item['href'] ?? '#',
-            'active' => $active !== null && strcasecmp($item['label'], $active) === 0,
-        ], $items);
+        $this->items = array_map(function (array $item) use ($active) {
+            $children = array_map(fn(array $child) => [
+                'label' => $child['label'],
+                'href' => $child['href'],
+                'active' => rtrim(request()->url(), '/') === rtrim($child['href'], '/'),
+            ], $item['children'] ?? []);
+
+            $childActive = count(array_filter($children, fn(array $child) => $child['active'])) > 0;
+
+            return [
+                'label' => $item['label'],
+                'href' => $item['href'] ?? '#',
+                'active' => ($active !== null && strcasecmp($item['label'], $active) === 0) || $childActive,
+                'children' => $children,
+            ];
+        }, $items);
 
         $this->notifications = $variant === 'admin' ? [
             [
@@ -116,7 +130,7 @@ class Navbar extends Component
         ];
     }
 
-    /** @var array<int, array{label: string, href: string, active: bool}> */
+    /** @var array<int, array{label: string, href: string, active: bool, children: array<int, array{label: string, href: string, active: bool}>}> */
     public array $items;
 
     /** @var array<int, array{title: string, body: string, time: string, unread: bool, href?: string}> */

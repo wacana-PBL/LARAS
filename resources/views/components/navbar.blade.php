@@ -14,13 +14,49 @@
             : 'ml-[109px] gap-[86px] max-[1340px]:order-3 max-[1340px]:ml-0 max-[1340px]:flex-[1_0_100%] max-[1340px]:flex-wrap max-[1340px]:gap-6 max-[421px]:gap-4',
     ])" aria-label="Navigasi utama">
         @foreach ($items as $item)
-            <a @class([
-                'text-[20px] leading-normal whitespace-nowrap transition-colors max-[1101px]:text-[17px] max-[901px]:text-[15px] max-[421px]:text-[13px]',
-                'font-semibold text-brand' => $item['active'],
-                'text-ink hover:text-brand' => ! $item['active'],
-            ])
-               href="{{ $item['href'] }}"
-               @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
+            @if (count($item['children']) > 0)
+                {{-- Menu dropdown: tombol induk hanya membuka daftar, tidak berpindah halaman. --}}
+                <div class="relative shrink-0" data-nav-dropdown>
+                    <button @class([
+                        'inline-flex cursor-pointer items-center gap-1.5 text-[20px] leading-normal whitespace-nowrap transition-colors max-[1101px]:text-[17px] max-[901px]:text-[15px] max-[421px]:text-[13px]',
+                        'font-semibold text-brand' => $item['active'],
+                        'text-ink hover:text-brand' => ! $item['active'],
+                    ])
+                            type="button"
+                            data-nav-dropdown-toggle
+                            aria-expanded="false"
+                            aria-haspopup="true">
+                        {{ $item['label'] }}
+                        <svg class="size-[14px] shrink-0 max-[901px]:size-[12px]" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </button>
+
+                    <div class="absolute top-[calc(100%+12px)] left-0 z-50 w-[248px] overflow-hidden rounded-xl border border-line bg-white p-2 shadow-[0_18px_40px_-14px_rgba(2,1,0,0.35)]"
+                         data-nav-dropdown-panel
+                         role="menu"
+                         hidden>
+                        @foreach ($item['children'] as $child)
+                            <a @class([
+                                'block rounded-lg px-3.5 py-2.5 text-[15px] leading-snug transition-colors max-[901px]:text-[14px]',
+                                'bg-brand-soft font-semibold text-brand' => $child['active'],
+                                'text-ink hover:bg-brand-soft' => ! $child['active'],
+                            ])
+                               href="{{ $child['href'] }}"
+                               role="menuitem"
+                               @if ($child['active']) aria-current="page" @endif>{{ $child['label'] }}</a>
+                        @endforeach
+                    </div>
+                </div>
+            @else
+                <a @class([
+                    'text-[20px] leading-normal whitespace-nowrap transition-colors max-[1101px]:text-[17px] max-[901px]:text-[15px] max-[421px]:text-[13px]',
+                    'font-semibold text-brand' => $item['active'],
+                    'text-ink hover:text-brand' => ! $item['active'],
+                ])
+                   href="{{ $item['href'] }}"
+                   @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
+            @endif
         @endforeach
     </nav>
 
