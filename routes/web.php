@@ -53,7 +53,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/skripsi-final', [KelulusanController::class, 'store'])->name('skripsi-final.store');
             Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
             Route::get('/jadwal', [JadwalController::class, 'mahasiswaIndex'])->name('jadwal');
-            Route::get('/pengajuan', fn () => view('mahasiswa.pengajuan'))->name('pengajuan');
+            Route::get('/pengajuan', [PengajuanController::class, 'create'])->name('pengajuan');
             Route::get('/pendaftaran/sempro', [SeminarProposalController::class, 'create'])->name('pendaftaran.sempro');
             Route::post('/pendaftaran/sempro', [DokumenController::class, 'store'])->name('pendaftaran.sempro.store');
             Route::get('/pendaftaran/skripsi', fn () => view('mahasiswa.pendaftaran-skripsi'))->name('pendaftaran.skripsi');

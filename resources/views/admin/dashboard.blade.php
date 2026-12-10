@@ -50,31 +50,34 @@
         </section>
 
         <section class="mt-[92px] grid grid-cols-2 gap-[106px] max-[1101px]:mt-7 max-[1101px]:grid-cols-1 max-[1101px]:gap-5" aria-label="Aktivitas dan agenda">
-            <article class="h-[315px] rounded-lg bg-line p-[35px_29px_0] max-[1101px]:h-auto max-[1101px]:p-[24px_22px_26px]">
-                <h2 class="m-0 text-[24px] font-medium leading-[1.5] text-ink max-[1101px]:text-[20px] max-[421px]:text-[17px]">Aktivitas Sistem Terbaru</h2>
+            <article class="flex h-[315px] min-w-0 flex-col overflow-hidden rounded-lg bg-line p-[35px_29px_0] max-[1101px]:h-[360px] max-[1101px]:p-[24px_22px_0]">
+                <h2 class="m-0 shrink-0 text-[24px] font-medium leading-[1.5] text-ink max-[1101px]:text-[20px] max-[421px]:text-[17px]">Aktivitas Sistem Terbaru</h2>
 
                 @if ($activities)
-                    <ul class="mt-[27px] flex list-none flex-col gap-[27px] p-0">
-                        @foreach ($activities as $activity)
-                            <li class="flex min-h-[82px] items-start gap-2.5 max-[761px]:min-h-0">
-                                <span class="mt-[7px] flex size-[67px] shrink-0 items-center justify-center rounded-full bg-muted text-[22px] font-semibold text-white" aria-hidden="true">{{ mb_substr($activity['name'], 0, 1) }}</span>
-                                <div class="min-w-0">
-                                    <p class="m-0 text-base font-medium leading-[1.5] text-ink max-[421px]:text-[13px]">{{ $activity['text'] }}</p>
-                                    <p class="mt-2.5 text-base font-light leading-[1.5] text-ink max-[421px]:text-[13px]">{{ $activity['time'] }}</p>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
+                    <div class="mt-[27px] min-h-0 flex-1 overflow-y-auto pr-2 pb-6">
+                        <ul class="flex list-none flex-col gap-[27px] p-0">
+                            @foreach ($activities as $activity)
+                                <li class="flex min-h-[82px] min-w-0 items-start gap-2.5 max-[761px]:min-h-0">
+                                    <span class="mt-[7px] flex size-[67px] shrink-0 items-center justify-center rounded-full bg-muted text-[22px] font-semibold text-white" aria-hidden="true">{{ mb_substr($activity['name'], 0, 1) }}</span>
+                                    <div class="min-w-0">
+                                        <p class="m-0 text-base font-medium leading-[1.5] break-words text-ink max-[421px]:text-[13px]">{{ $activity['text'] }}</p>
+                                        <p class="mt-2.5 text-base font-light leading-[1.5] text-ink max-[421px]:text-[13px]">{{ $activity['time'] }}</p>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
                 @else
                     <p class="mt-[27px] text-base font-light leading-[1.5] text-ink">Belum ada aktivitas pengajuan.</p>
                 @endif
             </article>
 
-            <article class="h-[315px] rounded-lg bg-line p-[35px_29px_0] max-[1101px]:h-auto max-[1101px]:p-[24px_22px_26px]">
-                <h2 class="m-0 text-[24px] font-medium leading-[1.5] text-ink max-[1101px]:text-[20px] max-[421px]:text-[17px]">Agenda Terdekat</h2>
+            <article class="flex h-[315px] min-w-0 flex-col overflow-hidden rounded-lg bg-line p-[35px_29px_0] max-[1101px]:h-[360px] max-[1101px]:p-[24px_22px_0]">
+                <h2 class="m-0 shrink-0 text-[24px] font-medium leading-[1.5] text-ink max-[1101px]:text-[20px] max-[421px]:text-[17px]">Agenda Terdekat</h2>
 
                 @if ($agenda)
-                <ul class="mt-2.5 flex list-none flex-col gap-[26px] p-0">
+                <div class="mt-2.5 min-h-0 flex-1 overflow-y-auto pr-2 pb-6">
+                <ul class="flex list-none flex-col gap-[26px] p-0">
                     @foreach ($agenda as $item)
                         <li class="h-[89px] rounded-lg bg-[#bebebe] p-[9px_15px_4px_17px] max-[761px]:h-auto">
                             <div class="flex items-center justify-between gap-3">
@@ -92,6 +95,7 @@
                         </li>
                     @endforeach
                 </ul>
+                </div>
                 @else
                     <p class="mt-2.5 text-base font-light leading-[1.5] text-ink">Belum ada sidang yang dijadwalkan.</p>
                 @endif

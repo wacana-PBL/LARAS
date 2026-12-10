@@ -55,8 +55,8 @@
             </div>
         </section>
 
-        {{-- Daftar Jadwal --}}
-        <section class="mt-6 space-y-4" aria-label="Daftar jadwal sidang">
+        {{-- Daftar Jadwal: tinggi dibatasi, daftar digulir di dalam panel --}}
+        <section class="mt-6 max-h-[min(70vh,720px)] space-y-4 overflow-y-auto rounded-2xl pr-2" aria-label="Daftar jadwal sidang">
             @forelse ($jadwals as $jadwal)
                 @php
                     $namaRuang = $jadwal->ruangan

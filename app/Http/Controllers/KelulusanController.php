@@ -36,7 +36,10 @@ class KelulusanController extends Controller
             'bukti_revisi' => ['nullable', 'file', 'mimes:pdf,zip', 'max:10240'],
         ]);
 
-        $versi = 'v'.($pengajuan->dokumen()->where('kategori_dokumen', 'skripsi')->count() + 1);
+        $versi = 'v'.($pengajuan->dokumen()
+            ->where('kategori_dokumen', 'skripsi')
+            ->distinct()
+            ->count('versi_dokumen') + 1);
 
         $pengajuan->dokumen()->where('kategori_dokumen', 'skripsi')->update(['is_final' => false]);
 

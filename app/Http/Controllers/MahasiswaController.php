@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Detail_Penilaian;
+use App\Models\Konsultasi;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\User;
@@ -35,19 +35,24 @@ class MahasiswaController extends Controller
                 ->first()
             : null;
 
-        $nilaiSempro = $mahasiswa
-            ? Detail_Penilaian::whereHas('pengajuan', fn ($query) => $query
+        $sempro = $mahasiswa
+            ? Pengajuan::with('penilaians.details')
                 ->where('id_mahasiswa', $mahasiswa->id)
-                ->where('jenis_pengajuan', 'seminar proposal'))
-                ->avg('nilai_skor')
+                ->where('jenis_pengajuan', 'seminar proposal')
+                ->latest('id')
+                ->first()
+            : null;
+        $nilaiSempro = $this->nilaiSemproBerbobot($sempro);
+
+        $logbooks = $mahasiswa
+            ? Konsultasi::where(function ($query) use ($mahasiswa) {
+                $query->where('id_mahasiswa', $mahasiswa->id)
+                    ->orWhereHas('pengajuan', fn ($pengajuan) => $pengajuan->where('id_mahasiswa', $mahasiswa->id));
+            })
             : null;
 
-        $totalLogbook = $pengajuan
-            ? $pengajuan->konsultasi()->where('status_logbook', '!=', 'draft')->count()
-            : 0;
-        $logbookApproved = $pengajuan
-            ? $pengajuan->konsultasi()->where('status_approval', 'approved')->count()
-            : 0;
+        $totalLogbook = $logbooks ? (clone $logbooks)->where('status_logbook', '!=', 'draft')->count() : 0;
+        $logbookApproved = $logbooks ? (clone $logbooks)->where('status_approval', 'approved')->count() : 0;
 
         $statusAcc = match ($pengajuan?->status_pengajuan) {
             'approved' => 'ACC FULL',
@@ -91,6 +96,22 @@ class MahasiswaController extends Controller
             'pembimbing',
             'penguji',
         ));
+    }
+
+    /**
+     * Hitung nilai sempro dengan bobot rubrik, sama seperti rekap dosen.
+     */
+    private function nilaiSemproBerbobot(?Pengajuan $sempro): ?float
+    {
+        $kriteria = $sempro?->penilaians ?? collect();
+
+        if ($kriteria->isEmpty() || ! $kriteria->contains(fn ($item) => $item->details->isNotEmpty())) {
+            return null;
+        }
+
+        $nilai = $kriteria->sum(fn ($item) => ($item->details->avg('nilai_skor') ?? 0) * ((float) $item->bobot_penilaian / 100));
+
+        return round($nilai, 2);
     }
 
     /**

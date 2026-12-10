@@ -56,6 +56,28 @@ class PengajuanController extends Controller
     }
 
     /**
+     * Ambil usulan pembimbing dari pengajuan bimbingan mahasiswa.
+     */
+    private function usulanPembimbing(Request $request): array
+    {
+        $mahasiswa = $request->user()?->mahasiswa;
+        if (! $mahasiswa) {
+            return [];
+        }
+
+        $usulan = Pengajuan::where('id_mahasiswa', $mahasiswa->id)
+            ->whereIn('jenis_pengajuan', ['pembimbing', 'bimbingan'])
+            ->latest('id')
+            ->value('usulan_dosen_pembimbing');
+
+        if (is_string($usulan)) {
+            return array_values(array_filter(array_map('trim', explode(',', $usulan))));
+        }
+
+        return is_array($usulan) ? $usulan : [];
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function pending()
@@ -66,7 +88,7 @@ class PengajuanController extends Controller
             return view('admin.pengajuan', compact('pengajuan'));
         }
 
-        return view('mahasiswa.pengajuan', compact('pengajuan'));
+        return redirect()->route('mahasiswa.pengajuan');
     }
 
     public function index() {}
@@ -98,7 +120,29 @@ class PengajuanController extends Controller
             return view('mahasiswa.pendaftaran-sidang', compact('data'));
         }
 
-        return view('mahasiswa.pengajuan');
+        $mahasiswa = $request->user()->mahasiswa;
+
+        $pengajuan = $mahasiswa
+            ? Pengajuan::where('id_mahasiswa', $mahasiswa->id)
+                ->whereIn('jenis_pengajuan', ['pembimbing', 'bimbingan'])
+                ->latest('id')
+                ->first()
+            : null;
+
+        $usulan = collect($pengajuan?->usulan_dosen_pembimbing ?? [])
+            ->map(fn ($nama) => is_string($nama) ? trim($nama) : '')
+            ->filter()
+            ->values()
+            ->all();
+
+        return view('mahasiswa.pengajuan', [
+            'mahasiswa' => $mahasiswa,
+            'pengajuan' => $pengajuan,
+            'usulan' => $usulan,
+            'dosens' => Dosen::orderBy('nama_dosen')->get(['id', 'nama_dosen']),
+            'semester' => old('semester', $pengajuan?->semester ?? 1),
+            'tahunAjaran' => old('tahun_ajaran', $pengajuan?->tahun_ajaran ?? now()->year),
+        ]);
     }
 
     /**
@@ -107,6 +151,13 @@ class PengajuanController extends Controller
     public function store(StorePengajuanRequest $request)
     {
         $validated = $request->validated();
+        $usulan = $validated['usulan_dosen_pembimbing'] ?? null;
+        $usulan = is_array($usulan) ? $usulan : (is_string($usulan) ? explode(',', $usulan) : []);
+        $usulan = array_values(array_unique(array_filter(array_map(
+            fn ($nama) => is_string($nama) ? trim($nama) : '',
+            $usulan,
+        ))));
+        $validated['usulan_dosen_pembimbing'] = $usulan ?: $this->usulanPembimbing($request);
         if ($validated['jenis_pengajuan'] == 'dokumen' || $validated['jenis_pengajuan'] == 'skripsi') {
             return DB::transaction(function () use ($request, $validated) {
                 $pengajuan = Pengajuan::create($validated);
@@ -139,8 +190,8 @@ class PengajuanController extends Controller
                 $konsultasi = Konsultasi::where('id_mahasiswa', Auth::user()->mahasiswa->id)
                     ->where('status_approval', 'approved')
                     ->where('status_logbook', 'approved')
-                    ->where('status_presensi', 'approved')
-                    ->count() >= 13 ? true : false;
+                    ->where(fn ($query) => $query->whereNull('status_presensi')->orWhere('status_presensi', '!=', 'tidak_hadir'))
+                    ->count() >= 13;
                 if ($konsultasi) {
                     return DB::transaction(function () use ($request, $validated) {
                         $pengajuan = Pengajuan::create($validated);
@@ -157,8 +208,16 @@ class PengajuanController extends Controller
                         return $jadwalController->store($jadwalRequest);
                     });
                 } else {
-                    return redirect()->back()->with(['400', 'kuota bimbingan belum memenuhi syarat untuk mengajukan sidang skripsi']);
+                    return redirect()->back()->withErrors([
+                        'konsultasi' => 'Minimal 13 konsultasi yang disetujui dan tidak berstatus tidak hadir diperlukan untuk mendaftar sidang skripsi.',
+                    ]);
                 }
+            }
+
+            if (! $request->filled('tanggal_jadwal')) {
+                Pengajuan::create($validated);
+
+                return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
             }
 
             return DB::transaction(function () use ($request, $validated) {
@@ -179,7 +238,7 @@ class PengajuanController extends Controller
 
         Pengajuan::create($validated);
 
-        return redirect()->route('dashboard');
+        return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
     }
 
     /**

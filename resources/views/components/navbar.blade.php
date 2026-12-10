@@ -39,7 +39,8 @@
             </svg>
         </button>
         @if ($admin)
-            <span class="block size-[71px] rounded-full bg-muted max-[1101px]:size-[54px] max-[421px]:size-[30px]" aria-hidden="true"></span>
+            <a class="block size-[71px] shrink-0 rounded-full bg-muted max-[1101px]:size-[54px] max-[421px]:size-[30px]"
+               href="{{ route('profile.edit') }}" aria-label="Buka profil admin" title="Profil"></a>
         @else
             <a class="block size-[71px] shrink-0 rounded-full bg-muted max-[1101px]:size-[54px] max-[421px]:size-[30px]"
                href="{{ route('profile.edit') }}" aria-label="Buka profil" title="Profil"></a>
