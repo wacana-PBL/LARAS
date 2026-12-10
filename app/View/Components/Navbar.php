@@ -32,7 +32,13 @@ class Navbar extends Component
             ],
             'mahasiswa' => [
                 ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
+                ['label' => 'Pengajuan', 'href' => route('mahasiswa.pengajuan')],
                 ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
+                ['label' => 'Jadwal', 'href' => route('mahasiswa.jadwal')],
+                ['label' => 'Pendaftaran', 'children' => [
+                    ['label' => 'Seminar Proposal', 'href' => route('mahasiswa.pendaftaran.sempro')],
+                    ['label' => 'Sidang Skripsi', 'href' => route('mahasiswa.pendaftaran.skripsi')],
+                ]],
             ],
             default => [
                 ['label' => 'Dashboard', 'href' => route('dashboard')],

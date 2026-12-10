@@ -3,7 +3,7 @@
 @section('title', 'Pendaftaran Seminar Proposal — LARAS')
 
 @section('content')
-    <x-pembimbing-shell step="sempro" title="Pendaftaran Seminar Proposal" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
+    <x-pembimbing-shell step="sempro" active="Pendaftaran" title="Pendaftaran Seminar Proposal" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
         <p class="my-4">{{ $jumlahKonsultasi }} / {{ $minimalKonsultasi }} konsultasi disetujui.</p>
         @if (session('success'))
             <p role="status">{{ session('success') }}</p>

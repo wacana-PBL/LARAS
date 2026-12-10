@@ -3,7 +3,7 @@
 @section('title', 'Pendaftaran Sidang Skripsi — LARAS')
 
 @section('content')
-    <x-pembimbing-shell step="skripsi" title="Pendaftaran Sidang Skripsi" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
+    <x-pembimbing-shell step="skripsi" active="Pendaftaran" title="Pendaftaran Sidang Skripsi" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
         <x-daftar-pendaftaran
             jenis="skripsi"
             judul-label="Judul Skripsi"

@@ -11,7 +11,7 @@
         'flex min-w-0 shrink-0',
         $admin
             ? 'ml-[106px] gap-[36px] max-[1340px]:order-3 max-[1340px]:ml-0 max-[1340px]:flex-[1_0_100%] max-[1340px]:flex-wrap max-[1340px]:gap-x-6 max-[1340px]:gap-y-3 max-[421px]:gap-x-3.5 max-[421px]:gap-y-2.5'
-            : 'ml-[109px] gap-[86px] max-[1340px]:order-3 max-[1340px]:ml-0 max-[1340px]:flex-[1_0_100%] max-[1340px]:flex-wrap max-[1340px]:gap-6 max-[421px]:gap-4',
+            : 'ml-[72px] gap-[38px] max-[1340px]:order-3 max-[1340px]:ml-0 max-[1340px]:flex-[1_0_100%] max-[1340px]:flex-wrap max-[1340px]:gap-6 max-[421px]:gap-4',
     ])" aria-label="Navigasi utama">
         @foreach ($items as $item)
             @if (count($item['children']) > 0)
