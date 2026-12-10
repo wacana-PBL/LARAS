@@ -79,8 +79,11 @@
                                     'border border-muted bg-white text-ink hover:bg-brand-soft' => $variant === 'secondary',
                                     'border-0 btn-primary bg-brand text-ink' => $variant !== 'secondary',
                                 ])
-                                type="button"
-                                data-notif-act="{{ $act }}">{{ $action['label'] }}</button>
+                                @if (isset($action['form']))
+                                    type="submit" form="{{ $action['form'] }}"
+                                @else
+                                    type="button" data-notif-act="{{ $act }}"
+                                @endif>{{ $action['label'] }}</button>
                     @endif
                 @endforeach
             </div>

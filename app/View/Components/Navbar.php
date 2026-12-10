@@ -4,6 +4,7 @@ namespace App\View\Components;
 
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Component;
 
 class Navbar extends Component
@@ -27,8 +28,12 @@ class Navbar extends Component
                 ['label' => 'Penilaian', 'href' => route('dosen.detail-penilaian')],
             ],
             'mahasiswa' => [
-                ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
-                ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
+                ...(Route::has('mahasiswa.dashboard') ? [
+                    ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
+                ] : []),
+                ...(Route::has('mahasiswa.bimbingan') ? [
+                    ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
+                ] : []),
             ],
             default => [
                 ['label' => 'Dashboard', 'href' => route('dashboard')],
@@ -67,27 +72,22 @@ class Navbar extends Component
                 'unread' => false,
             ],
         ] : [
-            [
-                'title' => 'Pendaftaran sempro perlu diperbaiki',
-                'body' => 'Baca catatan pemeriksa, lalu kirim ulang pendaftaranmu.',
-                'time' => '20 menit lalu',
-                'unread' => true,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-sempro',
-            ],
-            [
-                'title' => 'Pendaftaran sidang perlu diperbaiki',
-                'body' => 'Lampiran hasil pengujian belum diunggah.',
-                'time' => '6 jam lalu',
-                'unread' => false,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-skripsi',
-            ],
-            [
-                'title' => 'Pengajuan pembimbing perlu diperbaiki',
-                'body' => 'Urutan usulan dosen belum sesuai bidang topik.',
-                'time' => '2 hari lalu',
-                'unread' => false,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-pengajuan',
-            ],
+            ...(Route::has('mahasiswa.bimbingan') ? [
+                [
+                    'title' => 'Pendaftaran sempro perlu diperbaiki',
+                    'body' => 'Baca catatan pemeriksa, lalu kirim ulang pendaftaranmu.',
+                    'time' => '20 menit lalu',
+                    'unread' => true,
+                    'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-sempro',
+                ],
+                [
+                    'title' => 'Pendaftaran sidang perlu diperbaiki',
+                    'body' => 'Lampiran hasil pengujian belum diunggah.',
+                    'time' => '6 jam lalu',
+                    'unread' => false,
+                    'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-skripsi',
+                ],
+            ] : []),
             [
                 'title' => 'Judul proposal disetujui',
                 'body' => 'Pengajuan judul kamu sudah diverifikasi Koordinator Program Studi.',

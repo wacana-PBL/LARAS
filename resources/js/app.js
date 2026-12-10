@@ -124,6 +124,27 @@ const closeDialog = () => {
     lastFocused = null;
 };
 
+const pengajuanForm = document.getElementById('pengajuan-pembimbing-form');
+
+pengajuanForm?.addEventListener('submit', (event) => {
+    if (event.submitter?.getAttribute('form') === pengajuanForm.id) {
+        return;
+    }
+
+    event.preventDefault();
+    openDialog('notif-konfirmasi-pengajuan');
+});
+
+pengajuanForm?.addEventListener('formdata', ({ formData }) => {
+    for (const index of [1, 2]) {
+        const field = 'usulan_dosen_ids[' + index + ']';
+
+        if (formData.get(field) === '') {
+            formData.delete(field);
+        }
+    }
+});
+
 // Tombol pemicu: data-notif-open, dengan cek isian kosong atau centang syarat.
 document.addEventListener('click', (event) => {
     const opener = event.target.closest('[data-notif-open]');
@@ -151,11 +172,6 @@ document.addEventListener('click', (event) => {
 
     if (action) {
         const act = action.dataset.notifAct;
-
-        if (act === 'pengajuan-kirim') {
-            openDialog(navigator.onLine ? 'notif-pengajuan-mengirim' : 'notif-pengajuan-gagal');
-            return;
-        }
 
         if (act.startsWith('open:')) {
             openDialog(act.slice(5));

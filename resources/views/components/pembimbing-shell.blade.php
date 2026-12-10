@@ -7,7 +7,7 @@
 
 @php
     $tabs = [
-        'pembimbing' => ['label' => 'Pembimbing', 'route' => 'pengajuan'],
+        'pembimbing' => ['label' => 'Pembimbing', 'route' => 'mahasiswa.pengajuan.pembimbing'],
         'sempro' => ['label' => 'Seminar Proposal', 'route' => 'pendaftaran.sempro'],
         'skripsi' => ['label' => 'Sidang Skripsi', 'route' => 'pendaftaran.skripsi'],
     ];
@@ -22,13 +22,19 @@
             <nav class="mt-[43px] flex h-12 items-end gap-[51px] border-b border-stage max-[1101px]:mt-[26px] max-[1101px]:h-11 max-[1101px]:gap-6 max-[1101px]:overflow-x-auto max-[761px]:mt-[22px] max-[761px]:gap-[18px] max-[421px]:gap-3.5"
                  aria-label="Tahap pembimbing">
                 @foreach ($tabs as $key => $tab)
-                    <a @class([
-                        'relative pb-1.5 text-[20px] leading-6 whitespace-nowrap transition-colors max-[1101px]:text-[16px] max-[421px]:text-[14px]',
-                        'font-semibold text-brand after:absolute after:inset-x-0 after:-bottom-[7px] after:h-0.5 after:bg-brand' => $step === $key,
-                        'text-ink hover:text-brand' => $step !== $key,
-                    ])
-                       href="{{ route($tab['route']) }}"
-                       @if ($step === $key) aria-current="page" @endif>{{ $tab['label'] }}</a>
+                    @php
+                        $tabClass = \Illuminate\Support\Arr::toCssClasses([
+                            'relative pb-1.5 text-[20px] leading-6 whitespace-nowrap transition-colors max-[1101px]:text-[16px] max-[421px]:text-[14px]',
+                            'font-semibold text-brand after:absolute after:inset-x-0 after:-bottom-[7px] after:h-0.5 after:bg-brand' => $step === $key,
+                            'text-ink hover:text-brand' => $step !== $key,
+                        ]);
+                    @endphp
+
+                    @if (Route::has($tab['route']))
+                        <a class="{{ $tabClass }}" href="{{ route($tab['route']) }}" @if ($step === $key) aria-current="page" @endif>{{ $tab['label'] }}</a>
+                    @else
+                        <span class="{{ $tabClass }} opacity-60" aria-disabled="true">{{ $tab['label'] }}</span>
+                    @endif
                 @endforeach
             </nav>
 
