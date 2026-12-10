@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\Dokumen;
 use App\Models\Dosen;
 use App\Models\Konsultasi;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -50,7 +52,10 @@ class PendaftaranSemproTest extends TestCase
         ];
 
         $this->actingAs($mahasiswa->user)->get(route('mahasiswa.pendaftaran.sempro'))
-            ->assertOk()->assertSee('2 / 3')->assertDontSee('Daftar Sempro');
+            ->assertOk()
+            ->assertSee('2 / 3')
+            ->assertSee('Kamu belum pernah mendaftar Sempro.')
+            ->assertDontSee('Daftar Sempro');
         $this->postJson($url, $form())->assertUnprocessable()->assertJsonValidationErrors('konsultasi');
         $this->assertDatabaseEmpty('dokumens');
 
@@ -65,6 +70,10 @@ class PendaftaranSemproTest extends TestCase
         $this->assertDatabaseHas('pengajuans', [
             'id' => $dokumen['id_pengajuan'], 'id_mahasiswa' => $mahasiswa->id, 'jenis_pengajuan' => 'seminar proposal',
         ]);
+        $this->get(route('mahasiswa.pendaftaran.sempro'))
+            ->assertOk()
+            ->assertSee('proposal.pdf')
+            ->assertSee('Belum diverifikasi');
 
         $this->post(route('mahasiswa.logbook.store'), [
             'id_pengajuan' => $bimbingan->id, 'tanggal_konsultasi' => '2026-12-08',
@@ -73,5 +82,67 @@ class PendaftaranSemproTest extends TestCase
         $this->assertDatabaseHas('konsultasis', [
             'id_pengajuan' => $bimbingan->id, 'id_mahasiswa' => $mahasiswa->id, 'status_logbook' => 'draft',
         ]);
+    }
+
+    public function test_mahasiswa_melihat_riwayat_dan_hasil_verifikasi_milik_sendiri(): void
+    {
+        $mahasiswa = Mahasiswa::factory()->create();
+        $terdahulu = Pengajuan::factory()->create([
+            'id_mahasiswa' => $mahasiswa->id,
+            'jenis_pengajuan' => 'seminar proposal',
+            'judul_penelitian' => 'Proposal Sebelumnya',
+            'is_active' => false,
+        ]);
+        $terbaru = Pengajuan::factory()->create([
+            'id_mahasiswa' => $mahasiswa->id,
+            'jenis_pengajuan' => 'seminar proposal',
+            'judul_penelitian' => 'Proposal Terbaru',
+        ]);
+        $berkasLama = Dokumen::factory()->for($terdahulu, 'pengajuan')->create([
+            'kategori_dokumen' => 'seminar_proposal',
+            'nama_file' => 'proposal-lama.pdf',
+        ]);
+        $berkasBaru = Dokumen::factory()->for($terbaru, 'pengajuan')->create([
+            'kategori_dokumen' => 'seminar_proposal',
+            'nama_file' => 'proposal-revisi.pdf',
+        ]);
+        $pengajuanLain = Pengajuan::factory()->create([
+            'jenis_pengajuan' => 'seminar proposal',
+            'judul_penelitian' => 'Proposal Mahasiswa Lain',
+        ]);
+        Dokumen::factory()->for($pengajuanLain, 'pengajuan')->create([
+            'kategori_dokumen' => 'seminar_proposal',
+            'nama_file' => 'proposal-mahasiswa-lain.pdf',
+        ]);
+        Pengajuan::factory()->create([
+            'id_mahasiswa' => $mahasiswa->id,
+            'jenis_pengajuan' => 'bimbingan',
+            'judul_penelitian' => 'Judul Pengajuan Bimbingan',
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->patchJson(route('admin.dokumen.verify', $berkasLama), [
+            'status_verifikasi' => 'ditolak',
+            'alasan_verifikasi' => 'Lampiran belum lengkap.',
+        ])->assertOk();
+        $this->patchJson(route('admin.dokumen.verify', $berkasBaru), [
+            'status_verifikasi' => 'diterima',
+        ])->assertOk();
+
+        $this->actingAs($mahasiswa->user)->get(route('mahasiswa.pendaftaran.sempro'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Riwayat Pendaftaran',
+                'Proposal Terbaru',
+                'proposal-revisi.pdf',
+                'Diterima',
+                'Proposal Sebelumnya',
+                'proposal-lama.pdf',
+                'Ditolak',
+                'Lampiran belum lengkap.',
+            ])
+            ->assertDontSee('Proposal Mahasiswa Lain')
+            ->assertDontSee('proposal-mahasiswa-lain.pdf')
+            ->assertDontSee('Judul Pengajuan Bimbingan');
     }
 }
