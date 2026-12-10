@@ -41,12 +41,6 @@
         <form id="logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
             @csrf
         </form>
-        <x-notif-dialog id="logout-confirm" title="Keluar" tone="stage" :actions="[
-            ['label' => 'Batal', 'variant' => 'secondary', 'act' => 'close'],
-            ['label' => 'Keluar', 'act' => 'submit:#logout-form'],
-        ]">
-            Yakin ingin keluar dari akun ini?
-        </x-notif-dialog>
         @if ($admin)
             <a class="block size-[71px] shrink-0 rounded-full bg-muted max-[1101px]:size-[54px] max-[421px]:size-[30px]"
                href="{{ route('profile.edit') }}" aria-label="Buka profil admin" title="Profil"></a>
@@ -56,3 +50,11 @@
         @endif
     </div>
 </header>
+
+{{-- Dialog di luar <header>: backdrop-blur di header membuat elemen fixed terkurung di dalamnya. --}}
+<x-notif-dialog id="logout-confirm" title="Keluar" tone="stage" :actions="[
+    ['label' => 'Batal', 'variant' => 'secondary', 'act' => 'close'],
+    ['label' => 'Keluar', 'act' => 'submit:#logout-form'],
+]">
+    Yakin ingin keluar dari akun ini?
+</x-notif-dialog>

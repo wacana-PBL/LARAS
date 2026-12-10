@@ -45,12 +45,6 @@
             <form id="logout-form-dosen" method="POST" action="{{ route('logout') }}" class="hidden">
                 @csrf
             </form>
-            <x-notif-dialog id="logout-confirm-dosen" title="Keluar" tone="stage" :actions="[
-                ['label' => 'Batal', 'variant' => 'secondary', 'act' => 'close'],
-                ['label' => 'Keluar', 'act' => 'submit:#logout-form-dosen'],
-            ]">
-                Yakin ingin keluar dari akun ini?
-            </x-notif-dialog>
 
             <!-- Profile Avatar Circle -->
             <a href="{{ route('dosen.profil') }}" title="Profil Dosen"
@@ -61,3 +55,11 @@
 
     </div>
 </header>
+
+{{-- Dialog di luar <header>: backdrop-blur di header membuat elemen fixed terkurung di dalamnya. --}}
+<x-notif-dialog id="logout-confirm-dosen" title="Keluar" tone="stage" :actions="[
+    ['label' => 'Batal', 'variant' => 'secondary', 'act' => 'close'],
+    ['label' => 'Keluar', 'act' => 'submit:#logout-form-dosen'],
+]">
+    Yakin ingin keluar dari akun ini?
+</x-notif-dialog>
