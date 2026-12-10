@@ -6,6 +6,9 @@ document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
 });
 
 // Menu dropdown navigasi: tombol induk hanya membuka daftar, tidak membuka halaman.
+// Di perangkat bermouse, menu langsung muncul saat kursor diarahkan ke tombol.
+const canHover = window.matchMedia('(hover: hover)').matches;
+
 document.querySelectorAll('[data-nav-dropdown]').forEach((dropdown) => {
     const toggle = dropdown.querySelector('[data-nav-dropdown-toggle]');
     const panel = dropdown.querySelector('[data-nav-dropdown-panel]');
@@ -14,12 +17,23 @@ document.querySelectorAll('[data-nav-dropdown]').forEach((dropdown) => {
         return;
     }
 
+    let closeTimer = null;
+
     const setOpen = (open) => {
+        window.clearTimeout(closeTimer);
         panel.hidden = !open;
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
 
     toggle.addEventListener('click', () => setOpen(panel.hidden));
+
+    if (canHover) {
+        dropdown.addEventListener('mouseenter', () => setOpen(true));
+        // Jeda kecil supaya kursor sempat pindah dari tombol ke panel menu.
+        dropdown.addEventListener('mouseleave', () => {
+            closeTimer = window.setTimeout(() => setOpen(false), 180);
+        });
+    }
 
     document.addEventListener('click', (event) => {
         if (!dropdown.contains(event.target)) {
