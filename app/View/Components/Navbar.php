@@ -83,13 +83,6 @@ class Navbar extends Component
                 'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-skripsi',
             ],
             [
-                'title' => 'Pengajuan pembimbing perlu diperbaiki',
-                'body' => 'Urutan usulan dosen belum sesuai bidang topik.',
-                'time' => '2 hari lalu',
-                'unread' => false,
-                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-pengajuan',
-            ],
-            [
                 'title' => 'Judul proposal disetujui',
                 'body' => 'Pengajuan judul kamu sudah diverifikasi Koordinator Program Studi.',
                 'time' => '2 jam lalu',

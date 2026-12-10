@@ -3,6 +3,15 @@
 @section('title', 'Pengajuan — LARAS')
 
 @section('content')
+    @php
+        $statusPengajuan = match ($pengajuan?->status_pengajuan) {
+            'pending' => 'Menunggu pemeriksaan',
+            'approved' => 'Disetujui',
+            'rejected' => 'Ditolak',
+            default => ucfirst($pengajuan?->status_pengajuan ?? ''),
+        };
+    @endphp
+
     <x-pembimbing-shell step="pembimbing" title="Pengajuan Pembimbing" subtitle="Isi topik dan usulan dosen, lalu periksa data sebelum mengirim.">
 
         @if (session('success'))
@@ -11,17 +20,28 @@
 
         @if ($pengajuan)
             <p class="mt-3 text-[14px] leading-[1.45] text-ink">
-                Pengajuan terakhir berstatus <strong>{{ ucfirst($pengajuan->status_pengajuan) }}</strong>.
+                Pengajuan terakhir berstatus <strong>{{ $statusPengajuan }}</strong>.
                 Mengirim form ini membuat pengajuan baru.
             </p>
+            @if ($pengajuan->status_pengajuan === 'rejected' && filled($pengajuan->alasan_penolakan))
+                <div class="mt-2 text-[14px] leading-[1.45]">
+                    <p class="font-semibold">Alasan penolakan</p>
+                    <p class="break-words whitespace-pre-line">{{ $pengajuan->alasan_penolakan }}</p>
+                </div>
+            @endif
+        @elseif ($mahasiswa)
+            <p class="mt-3 text-[14px] leading-[1.45] text-ink">Belum ada pengajuan pembimbing.</p>
         @endif
 
         @if (! $mahasiswa)
             <p class="mt-4 text-[14px] leading-[1.45]" role="alert">Akun ini belum memiliki data mahasiswa, jadi pengajuan belum bisa dikirim.</p>
         @endif
 
-        @foreach ($errors->all() as $error)
-            <p class="mt-2 text-[14px] leading-[1.45]" role="alert">{{ $error }}</p>
+        @foreach ($errors->getMessages() as $field => $messages)
+            @continue($field === 'judul_penelitian' || str_starts_with($field, 'usulan_dosen_pembimbing.'))
+            @foreach ($messages as $message)
+                <p class="mt-2 text-[14px] leading-[1.45] text-red-800" role="alert">{{ $message }}</p>
+            @endforeach
         @endforeach
 
         <form id="form-pengajuan" method="POST" action="{{ route('mahasiswa.create.pengajuan.pembimbing') }}">
@@ -55,7 +75,11 @@
                         <input class="block h-12 w-full rounded-lg border border-muted bg-white px-[15px] text-[14px] text-ink outline-offset-2 placeholder:text-ink"
                                id="pgj-judul" name="judul_penelitian" type="text" maxlength="255" required
                                value="{{ old('judul_penelitian', $pengajuan?->judul_penelitian) }}"
-                               placeholder="Masukkan judul proposal">
+                               placeholder="Masukkan judul proposal"
+                               @error('judul_penelitian') aria-invalid="true" aria-describedby="pgj-judul-error" @enderror>
+                        @error('judul_penelitian')
+                            <p class="mt-1 text-sm text-red-800" id="pgj-judul-error">{{ $message }}</p>
+                        @enderror
                     </div>
                 </div>
             </section>
@@ -67,17 +91,22 @@
                             type="button" data-notif-open="notif-petunjuk-pengajuan">Petunjuk</button>
                 </div>
                 <p class="mt-[5px] text-[14px] leading-[1.45]">Urutkan hingga 3 usulan dosen. Pembimbing ditetapkan setelah proses persetujuan.</p>
+                @if ($dosens->isEmpty())
+                    <p class="mt-2 text-sm">Daftar dosen pembimbing belum tersedia.</p>
+                @endif
 
                 <div class="mt-5 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-5 max-[1101px]:grid-cols-1 max-[1101px]:gap-3.5">
                     @foreach ([1, 2, 3] as $i)
+                        @php($dosenField = 'usulan_dosen_pembimbing.'.($i - 1))
                         <div>
                             <label class="block text-base leading-6" for="pgj-dosen-{{ $i }}">Dosen {{ $i }}</label>
                             <div class="relative mt-[7px]">
                                 <select class="h-[39px] w-full cursor-pointer appearance-none rounded-lg border border-muted bg-white pr-9 pl-[15px] text-base text-ink"
-                                        id="pgj-dosen-{{ $i }}" name="usulan_dosen_pembimbing[]">
+                                        id="pgj-dosen-{{ $i }}" name="usulan_dosen_pembimbing[]"
+                                        @error($dosenField) aria-invalid="true" aria-describedby="pgj-dosen-{{ $i }}-error" @enderror>
                                     <option value="">Pilih dosen</option>
                                     @foreach ($dosens as $dosen)
-                                        <option value="{{ $dosen->nama_dosen }}" @selected(($usulan[$i - 1] ?? null) === $dosen->nama_dosen)>
+                                        <option value="{{ $dosen->nama_dosen }}" @selected(old($dosenField, $usulan[$i - 1] ?? null) === $dosen->nama_dosen)>
                                             {{ $dosen->nama_dosen }}
                                         </option>
                                     @endforeach
@@ -86,6 +115,9 @@
                                     <path d="M1 1l6 5 6-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
                             </div>
+                            @error($dosenField)
+                                <p class="mt-1 text-sm text-red-800" id="pgj-dosen-{{ $i }}-error">{{ $message }}</p>
+                            @enderror
                         </div>
                     @endforeach
                 </div>
@@ -114,13 +146,6 @@
     ]">
         <p class="m-0">Judul proposal masih kosong.</p>
         <p class="m-0">Isi judul proposal sebelum mengirim pengajuan.</p>
-    </x-notif-dialog>
-
-    <x-notif-dialog id="notif-perbaikan-pengajuan" title="Pengajuan perlu diperbaiki" tone="line" :actions="[
-        ['label' => 'Perbaiki data'],
-    ]">
-        <p class="m-0">Baca catatan pemeriksa sebelum mengirim ulang.</p>
-        <p class="m-0">Catatan pemeriksa: urutan usulan dosen belum sesuai bidang topik.</p>
     </x-notif-dialog>
 
     <x-notif-dialog id="notif-petunjuk-pengajuan" title="Petunjuk pengajuan pembimbing" tone="line" :actions="[
