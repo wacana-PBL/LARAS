@@ -34,17 +34,23 @@
         <!-- User & Logout Pill -->
         <div class="flex items-center bg-[#EE7816] rounded-full p-1.5 pl-3 space-x-3 shadow-sm">
             <!-- Logout Button -->
-            <form method="POST" action="{{ route('logout') }}" class="m-0">
+            <button type="button" title="Keluar" data-notif-open="logout-confirm-dosen"
+                class="w-9 h-9 rounded-lg bg-[#D35D53] hover:bg-red-600 text-white flex items-center justify-center transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+            </button>
+            <form id="logout-form-dosen" method="POST" action="{{ route('logout') }}" class="hidden">
                 @csrf
-                <button type="submit" title="Keluar"
-                    class="w-9 h-9 rounded-lg bg-[#D35D53] hover:bg-red-600 text-white flex items-center justify-center transition cursor-pointer">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                    </svg>
-                </button>
             </form>
+            <x-notif-dialog id="logout-confirm-dosen" title="Keluar" tone="stage" :actions="[
+                ['label' => 'Batal', 'variant' => 'secondary', 'act' => 'close'],
+                ['label' => 'Keluar', 'act' => 'submit:#logout-form-dosen'],
+            ]">
+                Yakin ingin keluar dari akun ini?
+            </x-notif-dialog>
 
             <!-- Profile Avatar Circle -->
             <a href="{{ route('dosen.profil') }}" title="Profil Dosen"
