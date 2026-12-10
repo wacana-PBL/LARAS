@@ -9,6 +9,11 @@
             ['title' => 'Siap Dijadwalkan', 'value' => $counts['approved'], 'link' => 'Data Sudah Diapprove →', 'href' => route('admin.jadwal'), 'icon' => 'schedule'],
             ['title' => 'Sidang Hari Ini', 'value' => $counts['today'], 'link' => 'Lihat detail jadwal →', 'href' => route('admin.jadwal'), 'icon' => 'today'],
         ];
+        $statusAkhir = [
+            'belum lulus' => ['BELUM LULUS', 'bg-white text-[#555b65]'],
+            'lulus' => ['LULUS', 'bg-sand text-ink'],
+            'selesai' => ['SELESAI', 'bg-[#daffe0] text-[#067400]'],
+        ];
     @endphp
 
     <x-admin-shell active="Dashboard">
@@ -47,6 +52,34 @@
                        href="{{ $stat['href'] }}">{{ $stat['link'] }}</a>
                 </article>
             @endforeach
+        </section>
+
+        <section class="mt-8 rounded-[15px] bg-line p-6 max-[761px]:p-4" aria-labelledby="admin-status-akhir">
+            <h2 class="m-0 text-lg font-semibold text-ink" id="admin-status-akhir">Status Akhir Skripsi</h2>
+            @if (isset($kelulusanDashboard))
+                <dl class="mt-4 grid grid-cols-3 gap-3 max-[480px]:grid-cols-1">
+                    @foreach ($statusAkhir as $status => [$label, $badge])
+                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3" data-status-kelulusan="{{ $status }}">
+                            <dt class="rounded-lg px-2 py-1 text-sm font-semibold {{ $badge }}">{{ $label }}</dt>
+                            <dd class="m-0 text-xl font-semibold tabular-nums">{{ $kelulusanDashboard['jumlah'][$status] ?? '—' }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+
+                <ul class="mt-4 flex list-none flex-col gap-2 p-0">
+                    @forelse ($kelulusanDashboard['mahasiswa'] ?? [] as $mahasiswa)
+                        @php([$label, $badge] = $statusAkhir[$mahasiswa['status_kelulusan'] ?? ''] ?? ['Status belum tersedia', 'bg-line text-ink'])
+                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
+                            <span class="min-w-0 wrap-anywhere">{{ $mahasiswa['nama_mahasiswa'] }}</span>
+                            <span class="rounded-lg px-2 py-1 text-sm font-semibold {{ $badge }}">{{ $label }}</span>
+                        </li>
+                    @empty
+                        <li class="text-sm text-ink">Belum ada pengajuan skripsi.</li>
+                    @endforelse
+                </ul>
+            @else
+                <p class="mt-3 text-sm text-ink">Data kelulusan belum tersedia.</p>
+            @endif
         </section>
 
         <section class="mt-[92px] grid grid-cols-2 gap-[106px] max-[1101px]:mt-7 max-[1101px]:grid-cols-1 max-[1101px]:gap-5" aria-label="Aktivitas dan agenda">
