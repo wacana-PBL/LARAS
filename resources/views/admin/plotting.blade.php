@@ -20,6 +20,9 @@
                 <p class="mt-2.5 text-[20px] font-normal leading-[1.5] text-ink max-[1101px]:text-[15px] max-[761px]:text-[14px] max-[421px]:text-[13px]">Pilih dosen pembimbing dan penguji untuk setiap pengajuan mahasiswa.</p>
             </div>
 
+            <a class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-brand px-4 text-[16px] font-semibold leading-[1.5] whitespace-nowrap text-ink max-[1101px]:h-[38px] max-[1101px]:px-3.5 max-[1101px]:text-[14px]"
+               href="{{ route('admin.account') }}">Kelola Akun</a>
+
             <span class="inline-flex h-11 w-auto shrink-0 items-center justify-center rounded-lg bg-sand px-3 text-[16px] font-medium leading-[1.5] whitespace-nowrap text-ink max-[1101px]:h-[38px] max-[1101px]:px-3.5 max-[1101px]:text-[14px]">{{ $pengajuans->total() }} Pengajuan</span>
         </section>
 
@@ -67,17 +70,17 @@
                 </div>
             </div>
 
-            <div class="mt-5 overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_#b8b8b8] max-[1339px]:overflow-x-auto max-[761px]:overflow-visible max-[761px]:shadow-none">
+            <div class="mt-5 overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_#b8b8b8] max-[761px]:overflow-visible max-[761px]:shadow-none">
                 @if (session('success')) <p class="m-4 rounded bg-green-50 p-3 text-green-800" role="status">{{ session('success') }}</p> @endif
                 @if ($errors->any()) <div class="m-4 rounded bg-red-50 p-3 text-red-800" role="alert"><p class="font-semibold">Penugasan belum disimpan.</p><ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div> @endif
-                <div class="grid h-[46px] grid-cols-[minmax(220px,1.1fr)_minmax(240px,1fr)_minmax(240px,1fr)_minmax(240px,1fr)_minmax(240px,1fr)] items-center gap-4 bg-line px-6 max-[1101px]:hidden">
+                <div class="grid h-[46px] grid-cols-[minmax(180px,1.1fr)_repeat(4,minmax(0,1fr))] items-center gap-4 bg-line px-6 max-[1101px]:hidden">
                     <span class="text-sm font-semibold text-muted">MAHASISWA / PENGAJUAN</span>
                     @foreach ($roles as $label)<span class="text-sm font-semibold text-muted">{{ strtoupper($label) }}</span>@endforeach
                 </div>
 
                 @forelse ($pengajuans as $pengajuan)
                     @php $assigned = $pengajuan->plotting_dosen_pengajuan->keyBy('role'); @endphp
-                    <form method="POST" action="{{ route('admin.plotting.update', $pengajuan) }}" class="grid grid-cols-[minmax(220px,1.1fr)_repeat(4,minmax(240px,1fr))] items-center gap-4 border-b border-line bg-white px-6 py-5 max-[1101px]:grid-cols-1 max-[1101px]:gap-3 max-[1101px]:px-4">
+                    <form method="POST" action="{{ route('admin.plotting.update', $pengajuan) }}" class="grid grid-cols-[minmax(180px,1.1fr)_repeat(4,minmax(0,1fr))] items-center gap-4 border-b border-line bg-white px-6 py-5 max-[1101px]:grid-cols-1 max-[1101px]:gap-3 max-[1101px]:px-4">
                         @csrf @method('PUT')
                         <div class="min-w-0">
                             <p class="font-medium text-ink">{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }}</p>
@@ -139,8 +142,8 @@
                 </div>
             </div>
 
-            <div class="mt-6 max-[1340px]:overflow-x-auto max-[761px]:overflow-visible">
-                <div class="grid h-[21px] grid-cols-[723px_220px_120px_120px] items-center gap-4 rounded-lg bg-line px-6 text-[14px] font-semibold leading-[1.5] text-muted max-[1101px]:w-max max-[1101px]:min-w-full max-[1101px]:grid-cols-[300px_220px_100px_90px] max-[1101px]:px-4 max-[761px]:hidden">
+            <div class="mt-6 max-[761px]:overflow-visible">
+                <div class="grid h-[21px] grid-cols-[minmax(0,1fr)_220px_100px_90px] items-center gap-4 rounded-lg bg-line px-6 text-[14px] font-semibold leading-[1.5] text-muted max-[1101px]:w-max max-[1101px]:min-w-full max-[1101px]:grid-cols-[300px_220px_100px_90px] max-[1101px]:px-4 max-[761px]:hidden">
                     <span>Kriteria Penilaian</span>
                     <span>Deskripsi Penilaian</span>
                     <span>Bobot</span>
@@ -148,7 +151,7 @@
                 </div>
 
                 @foreach ($rubrik as $row)
-                    <div class="mt-6 grid min-h-[60px] grid-cols-[723px_220px_120px_120px] items-center gap-4 rounded-[2px] bg-white px-6 shadow-[inset_0_0_0_1px_#e5e7eb] max-[1101px]:w-max max-[1101px]:min-w-full max-[1101px]:grid-cols-[300px_220px_100px_90px] max-[1101px]:px-4 max-[1101px]:py-3 max-[761px]:w-full max-[761px]:grid-cols-[minmax(0,1fr)_auto] max-[761px]:gap-y-2.5 max-[761px]:p-[14px]">
+                    <div class="mt-6 grid min-h-[60px] grid-cols-[minmax(0,1fr)_220px_100px_90px] items-center gap-4 rounded-[2px] bg-white px-6 shadow-[inset_0_0_0_1px_#e5e7eb] max-[1101px]:w-max max-[1101px]:min-w-full max-[1101px]:grid-cols-[300px_220px_100px_90px] max-[1101px]:px-4 max-[1101px]:py-3 max-[761px]:w-full max-[761px]:grid-cols-[minmax(0,1fr)_auto] max-[761px]:gap-y-2.5 max-[761px]:p-[14px]">
                         <div class="min-w-0">
                             <p class="m-0 text-base font-medium leading-[1.5] text-[#1a1a1a]">{{ $row['name'] }}</p>
                             <p class="mt-1 text-[13px] font-normal leading-[1.5] text-slate">{{ $row['text'] }}</p>
@@ -167,7 +170,7 @@
                     </div>
                 @endforeach
 
-                <div class="mt-6 grid min-h-12 grid-cols-[723px_220px_120px_120px] items-center gap-4 rounded-lg bg-brand-soft px-6 shadow-[inset_0_0_0_1px_#ed7a1c] max-[1101px]:w-max max-[1101px]:min-w-full max-[1101px]:grid-cols-[300px_220px_100px_90px] max-[1101px]:px-4 max-[1101px]:py-3 max-[761px]:w-full max-[761px]:grid-cols-[minmax(0,1fr)_auto] max-[761px]:gap-y-2.5 max-[761px]:p-[14px]">
+                <div class="mt-6 grid min-h-12 grid-cols-[minmax(0,1fr)_220px_100px_90px] items-center gap-4 rounded-lg bg-brand-soft px-6 shadow-[inset_0_0_0_1px_#ed7a1c] max-[1101px]:w-max max-[1101px]:min-w-full max-[1101px]:grid-cols-[300px_220px_100px_90px] max-[1101px]:px-4 max-[1101px]:py-3 max-[761px]:w-full max-[761px]:grid-cols-[minmax(0,1fr)_auto] max-[761px]:gap-y-2.5 max-[761px]:p-[14px]">
                     <div class="min-w-0">
                         <p class="m-0 text-base font-medium leading-[1.5] text-[#1a1a1a]">Tambah Kriteria Baru</p>
                         <p class="mt-1 text-[13px] font-normal leading-[1.5] text-slate">Tambahkan kriteria penilaian lain untuk dosen penguji.</p>
