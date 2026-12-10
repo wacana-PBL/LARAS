@@ -140,7 +140,7 @@ class PenilaianController extends Controller
                 'id_pengajuan' => $pengajuan->id,
                 'jenis_penilaian' => 'a',
                 'status_kelulusan' => 'lulus',
-                'catatan_revisi' => $validated['catatan_revisi'] ?? null,
+                'catatan_revisi' => $validated['catatan_revisi'] ?? '',
             ]);
         }
 
