@@ -1,17 +1,11 @@
 @props([
-    'jenis' => 'sempro',
-    'judulLabel' => 'Judul Proposal',
-    'syarat' => [],
-    'ghostLabel',
-    'solidLabel',
-    'ghostOpen' => null,
-    'solidOpen' => null,
-    'uncheckedOpen' => null,
+    'syarat',
+    'mahasiswa',
+    'judul',
+    'pembimbing',
+    'jadwal',
+    'bisaDaftar',
 ])
-
-@php
-    $step = $jenis === 'skripsi' ? 'skripsi' : 'sempro';
-@endphp
 
 <div class="mt-[26px] max-[1101px]:mt-[22px]">
     <section class="min-h-[160px] rounded-[12px] border border-stage bg-line p-6 max-[761px]:p-[20px_18px]" aria-labelledby="dfs-status">
@@ -19,13 +13,23 @@
 
         <div class="mt-[33px] grid grid-cols-[repeat(3,minmax(0,1fr))] gap-x-[60px] gap-y-6 max-[1101px]:mt-[22px] max-[1101px]:grid-cols-1 max-[1101px]:gap-3.5">
             @foreach ($syarat as $item)
-                <p class="flex items-center gap-5 text-base font-normal leading-[1.5] max-[761px]:gap-3 max-[761px]:text-[14px]">
-                    <svg class="size-6 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
-                        <path d="M8 12.3l2.7 2.7L16 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                    {{ $item }}
-                </p>
+                <div>
+                    <p class="font-semibold">{{ $item['label'] }}</p>
+                    <p @class([
+                        'mt-1 text-sm font-medium',
+                        'text-green-800' => $item['terpenuhi'] === true,
+                        'text-red-800' => $item['terpenuhi'] === false,
+                    ])>
+                        {{ match ($item['terpenuhi']) {
+                            true => 'Terpenuhi',
+                            false => 'Belum terpenuhi',
+                            default => 'Belum dapat diperiksa',
+                        } }}
+                    </p>
+                    @if (filled($item['catatan']))
+                        <p class="mt-1 text-sm">{{ $item['catatan'] }}</p>
+                    @endif
+                </div>
             @endforeach
         </div>
     </section>
@@ -46,31 +50,26 @@
             <div class="mt-7 grid grid-cols-[372px_minmax(0,1fr)] gap-x-6 max-[1101px]:grid-cols-1 max-[1101px]:gap-3.5">
                 <div class="flex flex-col">
                     <span class="text-base font-normal leading-[1.5]">Nama Mahasiswa</span>
-                    <span class="text-[20px] font-normal leading-[1.5] max-[761px]:text-[17px]">Nadra Saputra</span>
+                    <span class="wrap-anywhere text-[20px] font-normal leading-[1.5] max-[761px]:text-[17px]">{{ $mahasiswa?->nama_mahasiswa ?? auth()->user()?->name ?? 'Belum tersedia' }}</span>
                 </div>
                 <div class="flex flex-col">
                     <span class="text-base font-normal leading-[1.5]">NIM</span>
-                    <span class="text-[20px] font-normal leading-[1.5] max-[761px]:text-[17px]">2507411071</span>
+                    <span class="text-[20px] font-normal leading-[1.5] max-[761px]:text-[17px]">{{ $mahasiswa?->nim ?? 'Belum tersedia' }}</span>
                 </div>
             </div>
 
             <div class="my-[18px] h-px bg-muted/85"></div>
 
             <div class="flex flex-col">
-                <span class="text-base font-normal leading-[1.5]">{{ $judulLabel }}</span>
-                <span class="text-base font-normal leading-[1.5]">
-                    Pengembangan Aplikasi Point of Sales (POS) untuk UMKM Kuliner &ldquo;Warung Mak Dara&rdquo;
-                </span>
+                <span class="text-base font-normal leading-[1.5]">Judul Skripsi</span>
+                <span class="wrap-anywhere text-base font-normal leading-[1.5]">{{ $judul ?? 'Judul belum tersedia.' }}</span>
             </div>
 
             <div class="my-[18px] h-px bg-muted/85"></div>
 
             <div class="flex flex-col">
                 <span class="text-base font-normal leading-[1.5]">Dosen Pembimbing</span>
-                <div class="flex items-center gap-4">
-                    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-sand text-[15px] font-medium text-ink" aria-hidden="true">BW</span>
-                    <span class="text-[15px] font-light leading-[1.4]">Bambang Warsuta, S.Kom., M.T.I.</span>
-                </div>
+                <p class="wrap-anywhere text-[15px] leading-[1.4]">{{ $pembimbing ?? 'Belum tersedia.' }}</p>
             </div>
         </section>
 
@@ -86,8 +85,12 @@
                 <h2 class="m-0 text-[18px] font-semibold leading-[1.5] max-[421px]:text-[16px]" id="dfs-info">Informasi Penjadwalan</h2>
             </div>
 
-            <span class="mt-5 inline-flex h-8 max-w-full items-center rounded-2xl bg-sand px-[14px] text-[13px] font-semibold whitespace-nowrap text-brand">Belum Dijadwalkan</span>
-            <p class="mt-[14px] text-base font-normal leading-[1.4]">Admin menginput jadwal setelah pendaftaran diproses.</p>
+            <span class="mt-5 inline-flex h-8 max-w-full items-center rounded-2xl bg-sand px-[14px] text-[13px] font-semibold whitespace-nowrap text-ink">
+                {{ $jadwal ? 'Sudah dijadwalkan' : 'Belum dijadwalkan' }}
+            </span>
+            @unless ($jadwal)
+                <p class="mt-[14px] text-base font-normal leading-[1.4]">Admin menginput jadwal setelah pendaftaran diproses.</p>
+            @endunless
 
             <div class="mt-[30px] grid gap-6">
                 <div class="flex items-center gap-3">
@@ -98,7 +101,7 @@
                         </svg>
                     </span>
                     <span class="flex-[0_0_120px] text-[14px] font-medium tracking-[0.02em] max-[421px]:flex-none">TANGGAL</span>
-                    <span class="text-base font-normal">Belum Tersedia</span>
+                    <span class="text-base font-normal">{{ $jadwal?->tanggal_jadwal?->format('d/m/Y') ?? 'Belum tersedia' }}</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="flex shrink-0 text-ink">
@@ -108,7 +111,9 @@
                         </svg>
                     </span>
                     <span class="flex-[0_0_120px] text-[14px] font-medium tracking-[0.02em] max-[421px]:flex-none">WAKTU</span>
-                    <span class="text-base font-normal">Belum Tersedia</span>
+                    <span class="text-base font-normal">
+                        {{ $jadwal ? substr($jadwal->waktu_mulai, 0, 5).'–'.substr($jadwal->waktu_selesai, 0, 5) : 'Belum tersedia' }}
+                    </span>
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="flex shrink-0 text-ink">
@@ -118,24 +123,17 @@
                         </svg>
                     </span>
                     <span class="flex-[0_0_120px] text-[14px] font-medium tracking-[0.02em] max-[421px]:flex-none">TEMPAT</span>
-                    <span class="text-base font-normal">Belum Tersedia</span>
+                    <span class="text-base font-normal">{{ $jadwal?->ruangan?->kode_ruangan ?? $jadwal?->lokasi_jadwal ?? 'Belum tersedia' }}</span>
                 </div>
             </div>
         </section>
     </div>
 
-    <label class="mt-8 flex cursor-pointer items-center gap-3 text-base font-normal leading-[1.4] max-[761px]:items-start max-[761px]:text-[14px]">
-        <input class="size-6 shrink-0 accent-[#ed7a1c]" id="dfs-kesesuaian" type="checkbox" name="kesesuaian" checked>
-        Data dan persyaratan pengajuan sudah sesuai.
-    </label>
-
-    <div class="mt-[35px] flex items-center justify-end gap-[21px] max-[1101px]:mt-6 max-[1101px]:gap-3">
-        <button class="h-11 w-[200px] cursor-pointer rounded-lg border border-muted bg-white text-[14px] font-bold tracking-[0.01em] text-ink max-[761px]:h-12 max-[761px]:w-auto max-[761px]:flex-1"
-                type="button"
-                @if ($ghostOpen) data-notif-open="{{ $ghostOpen }}" @endif>{{ $ghostLabel }}</button>
-        <button class="h-[53px] w-[181px] cursor-pointer rounded-[10px] border-0 btn-primary bg-brand text-base font-semibold text-ink max-[761px]:h-12 max-[761px]:w-auto max-[761px]:flex-1"
-                type="button"
-                @if ($solidOpen) data-notif-open="{{ $solidOpen }}" @endif
-                @if ($uncheckedOpen) data-notif-unchecked="{{ $uncheckedOpen }}" data-notif-checkbox="#dfs-kesesuaian" @endif>{{ $solidLabel }}</button>
+    <div class="mt-[35px] flex flex-wrap items-center justify-end gap-[21px] max-[1101px]:mt-6 max-[1101px]:gap-3">
+        <button class="min-h-11 rounded-lg border border-muted bg-white px-5 text-sm font-bold text-ink"
+                type="button" data-notif-open="notif-periksa-data">Periksa Data</button>
+        <button class="btn-primary min-h-11 rounded-[10px] bg-brand px-5 font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                type="button" id="skripsi-daftar" @disabled(! $bisaDaftar)
+                @if ($bisaDaftar) data-notif-open="notif-konfirmasi-sidang" @endif>Daftar Sidang</button>
     </div>
 </div>
