@@ -31,13 +31,16 @@
     ])>
         <x-notification-menu :items="$notifications" :unread="count(array_filter($notifications, fn ($notification) => $notification['unread']))" />
 
-        <button class="flex size-12 items-center justify-center rounded-lg bg-danger text-white transition-colors hover:bg-danger-dark max-[1101px]:size-10 max-[1101px]:rounded-[7px] max-[421px]:size-7 max-[421px]:rounded-md"
-                type="button" aria-label="Keluar">
+        <form method="POST" action="{{ route('logout') }}" class="m-0">
+            @csrf
+            <button class="flex size-12 items-center justify-center rounded-lg bg-danger text-white transition-colors hover:bg-danger-dark max-[1101px]:size-10 max-[1101px]:rounded-[7px] max-[421px]:size-7 max-[421px]:rounded-md"
+                    type="submit" aria-label="Keluar">
             <svg class="size-[35px] max-[1101px]:size-[27px] max-[421px]:size-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M9.4 3.9H6.2a1.9 1.9 0 0 0-1.9 1.9v12.4a1.9 1.9 0 0 0 1.9 1.9h3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 <path d="M11.4 12h8.4M16.2 8.4 19.8 12l-3.6 3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
         </button>
+        </form>
         @if ($admin)
             <a class="block size-[71px] shrink-0 rounded-full bg-muted max-[1101px]:size-[54px] max-[421px]:size-[30px]"
                href="{{ route('profile.edit') }}" aria-label="Buka profil admin" title="Profil"></a>
