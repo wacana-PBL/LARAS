@@ -159,8 +159,12 @@ document.addEventListener('click', (event) => {
     if (action) {
         const act = action.dataset.notifAct;
 
-        if (act === 'pengajuan-kirim') {
-            openDialog(navigator.onLine ? 'notif-pengajuan-mengirim' : 'notif-pengajuan-gagal');
+        // Kirim form sungguhan: data-notif-act="submit:#id-form".
+        if (act.startsWith('submit:')) {
+            const form = document.querySelector(act.slice(7));
+
+            closeDialog();
+            form?.requestSubmit();
             return;
         }
 

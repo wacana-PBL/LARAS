@@ -31,7 +31,8 @@ class StorePengajuanRequest extends FormRequest
             'judul_penelitian' => ['required', 'string', 'max:255'],
             'jenis_pengajuan' => ['required', Rule::in(['bimbingan', 'sidang skripsi', 'seminar proposal', 'pembimbing', 'preferensi', 'skripsi', 'dokumen'])],
             'id_mahasiswa' => ['required', 'exists:mahasiswas,id'],
-            'usulan_dosen_pembimbing' => ['nullable', 'string', 'max:255'],
+            'usulan_dosen_pembimbing' => ['nullable'],
+            'usulan_dosen_pembimbing.*' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

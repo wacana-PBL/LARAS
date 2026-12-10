@@ -88,7 +88,7 @@ class PengajuanController extends Controller
             return view('admin.pengajuan', compact('pengajuan'));
         }
 
-        return view('mahasiswa.pengajuan', compact('pengajuan'));
+        return redirect()->route('mahasiswa.pengajuan');
     }
 
     public function index() {}
@@ -120,7 +120,29 @@ class PengajuanController extends Controller
             return view('mahasiswa.pendaftaran-sidang', compact('data'));
         }
 
-        return view('mahasiswa.pengajuan');
+        $mahasiswa = $request->user()->mahasiswa;
+
+        $pengajuan = $mahasiswa
+            ? Pengajuan::where('id_mahasiswa', $mahasiswa->id)
+                ->whereIn('jenis_pengajuan', ['pembimbing', 'bimbingan'])
+                ->latest('id')
+                ->first()
+            : null;
+
+        $usulan = collect($pengajuan?->usulan_dosen_pembimbing ?? [])
+            ->map(fn ($nama) => is_string($nama) ? trim($nama) : '')
+            ->filter()
+            ->values()
+            ->all();
+
+        return view('mahasiswa.pengajuan', [
+            'mahasiswa' => $mahasiswa,
+            'pengajuan' => $pengajuan,
+            'usulan' => $usulan,
+            'dosens' => Dosen::orderBy('nama_dosen')->get(['id', 'nama_dosen']),
+            'semester' => old('semester', $pengajuan?->semester ?? 1),
+            'tahunAjaran' => old('tahun_ajaran', $pengajuan?->tahun_ajaran ?? now()->year),
+        ]);
     }
 
     /**
@@ -130,9 +152,11 @@ class PengajuanController extends Controller
     {
         $validated = $request->validated();
         $usulan = $validated['usulan_dosen_pembimbing'] ?? null;
-        if (is_string($usulan)) {
-            $usulan = array_values(array_filter(array_map('trim', explode(',', $usulan))));
-        }
+        $usulan = is_array($usulan) ? $usulan : (is_string($usulan) ? explode(',', $usulan) : []);
+        $usulan = array_values(array_unique(array_filter(array_map(
+            fn ($nama) => is_string($nama) ? trim($nama) : '',
+            $usulan,
+        ))));
         $validated['usulan_dosen_pembimbing'] = $usulan ?: $this->usulanPembimbing($request);
         if ($validated['jenis_pengajuan'] == 'dokumen' || $validated['jenis_pengajuan'] == 'skripsi') {
             return DB::transaction(function () use ($request, $validated) {
@@ -214,7 +238,7 @@ class PengajuanController extends Controller
 
         Pengajuan::create($validated);
 
-        return redirect()->route('dashboard');
+        return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
     }
 
     /**
