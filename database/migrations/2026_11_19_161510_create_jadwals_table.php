@@ -11,16 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('jadwals')) {
+            return;
+        }
+
         Schema::create('jadwals', function (Blueprint $table) {
             $table->id();
             $table->timestamps();
-            $table->foreignId('id_pengajuan')->nullable()->constrained('pengajuans');
+            $table->foreignId('id_pengajuan')->nullable()->unique()->constrained('pengajuans')->cascadeOnDelete();
             $table->date('tanggal_jadwal');
             $table->time('waktu_mulai');
             $table->time('waktu_selesai');
-            $table->foreignId('id_ruangan')->constrained('ruangans');
+            $table->string('lokasi_jadwal');
             $table->foreignId('id_dosen')->constrained('dosens');
-            $table->unique(['tanggal_jadwal', 'waktu_mulai', 'waktu_selesai', 'id_ruangan'], 'unique_jadwal_per_dosen');
         });
     }
 

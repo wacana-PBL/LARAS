@@ -84,6 +84,25 @@ class RoleProfileAndDashboardTest extends TestCase
         $this->assertSame('Web Development', $dosen->fresh()->keahlian);
     }
 
+    public function test_admin_profile_uses_the_laras_page_and_updates_the_email(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'email' => 'admin.laras@example.com']);
+
+        $this->actingAs($admin)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('Profil Admin')
+            ->assertSee('admin.laras@example.com')
+            ->assertDontSee('Profile Information');
+
+        $this->actingAs($admin)
+            ->patch('/profile', ['email' => 'koordinator.laras@example.com'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('koordinator.laras@example.com', $admin->fresh()->email);
+    }
+
     public function test_mahasiswa_dashboard_uses_the_active_pengajuan(): void
     {
         $user = User::factory()->create(['role' => 'mahasiswa']);

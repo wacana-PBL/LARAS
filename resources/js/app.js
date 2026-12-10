@@ -1,3 +1,10 @@
+document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
+    const close = toast.querySelector('[data-flash-toast-close]');
+
+    close.hidden = false;
+    close.addEventListener('click', () => toast.remove());
+});
+
 // Preferensi warna aksen: pilihan disimpan per perangkat, token brand digeser
 // lewat atribut data-accent di <html> (lihat resources/css/app.css).
 const ACCENT_KEY = 'laras:accent';
@@ -27,6 +34,29 @@ accentOptions.forEach((option) => {
         applyAccent(name);
         paintAccent(name);
         window.localStorage.setItem(ACCENT_KEY, name);
+    });
+});
+
+// Tombol mata di kolom password: tampilkan atau sembunyikan isi kolom.
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+
+    if (!input) {
+        return;
+    }
+
+    const eyeOpen = button.querySelector('[data-eye-open]');
+    const eyeClosed = button.querySelector('[data-eye-closed]');
+
+    button.addEventListener('click', () => {
+        const shown = input.type === 'password';
+
+        input.type = shown ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(shown));
+        button.setAttribute('aria-label', shown ? 'Sembunyikan password' : 'Tampilkan password');
+        eyeOpen?.classList.toggle('hidden', shown);
+        eyeClosed?.classList.toggle('hidden', !shown);
+        input.focus();
     });
 });
 
@@ -124,27 +154,6 @@ const closeDialog = () => {
     lastFocused = null;
 };
 
-const pengajuanForm = document.getElementById('pengajuan-pembimbing-form');
-
-pengajuanForm?.addEventListener('submit', (event) => {
-    if (event.submitter?.getAttribute('form') === pengajuanForm.id) {
-        return;
-    }
-
-    event.preventDefault();
-    openDialog('notif-konfirmasi-pengajuan');
-});
-
-pengajuanForm?.addEventListener('formdata', ({ formData }) => {
-    for (const index of [1, 2]) {
-        const field = 'usulan_dosen_ids[' + index + ']';
-
-        if (formData.get(field) === '') {
-            formData.delete(field);
-        }
-    }
-});
-
 // Tombol pemicu: data-notif-open, dengan cek isian kosong atau centang syarat.
 document.addEventListener('click', (event) => {
     const opener = event.target.closest('[data-notif-open]');
@@ -172,6 +181,15 @@ document.addEventListener('click', (event) => {
 
     if (action) {
         const act = action.dataset.notifAct;
+
+        // Kirim form sungguhan: data-notif-act="submit:#id-form".
+        if (act.startsWith('submit:')) {
+            const form = document.querySelector(act.slice(7));
+
+            closeDialog();
+            form?.requestSubmit();
+            return;
+        }
 
         if (act.startsWith('open:')) {
             openDialog(act.slice(5));

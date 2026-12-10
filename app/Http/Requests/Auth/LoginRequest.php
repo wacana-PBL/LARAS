@@ -30,6 +30,19 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'consent' => ['accepted'],
+        ];
+    }
+
+    /**
+     * Get the custom validation messages for the login form.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'consent.accepted' => 'Centang pernyataan kepemilikan akun sebelum masuk.',
         ];
     }
 

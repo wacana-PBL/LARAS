@@ -102,7 +102,7 @@
                     </form>
                 @empty
                     <p class="p-8 text-center text-muted">Belum ada pengajuan aktif untuk ditugaskan.</p>
-                @endforeach
+                @endforelse
 
                 <div class="p-4">{{ $pengajuans->links() }}</div>
             </div>

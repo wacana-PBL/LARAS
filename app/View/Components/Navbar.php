@@ -4,7 +4,6 @@ namespace App\View\Components;
 
 use Closure;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Route;
 use Illuminate\View\Component;
 
 class Navbar extends Component
@@ -16,8 +15,9 @@ class Navbar extends Component
     {
         $items = $items ?: ($variant === 'admin' ? [
             ['label' => 'Dashboard', 'href' => route('admin.dashboard')],
-            ['label' => 'Verifikasi', 'href' => route('admin.verifikasi')],
+            ['label' => 'Verifikasi', 'href' => \Illuminate\Support\Facades\Route::has('admin.verifikasi') ? route('admin.verifikasi') : route('admin.pengajuan.antrean')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
+            ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
             ['label' => 'Manajemen Data', 'href' => route('admin.plotting')],
         ] : match (auth()->user()?->role) {
             'dosen' => [
@@ -28,19 +28,15 @@ class Navbar extends Component
                 ['label' => 'Penilaian', 'href' => route('dosen.detail-penilaian')],
             ],
             'mahasiswa' => [
-                ...(Route::has('mahasiswa.dashboard') ? [
-                    ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
-                ] : []),
-                ...(Route::has('mahasiswa.bimbingan') ? [
-                    ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
-                ] : []),
+                ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
+                ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
             ],
             default => [
                 ['label' => 'Dashboard', 'href' => route('dashboard')],
             ],
         });
 
-        $this->items = array_map(fn (array $item) => [
+        $this->items = array_map(fn(array $item) => [
             'label' => $item['label'],
             'href' => $item['href'] ?? '#',
             'active' => $active !== null && strcasecmp($item['label'], $active) === 0,
@@ -72,22 +68,20 @@ class Navbar extends Component
                 'unread' => false,
             ],
         ] : [
-            ...(Route::has('mahasiswa.bimbingan') ? [
-                [
-                    'title' => 'Pendaftaran sempro perlu diperbaiki',
-                    'body' => 'Baca catatan pemeriksa, lalu kirim ulang pendaftaranmu.',
-                    'time' => '20 menit lalu',
-                    'unread' => true,
-                    'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-sempro',
-                ],
-                [
-                    'title' => 'Pendaftaran sidang perlu diperbaiki',
-                    'body' => 'Lampiran hasil pengujian belum diunggah.',
-                    'time' => '6 jam lalu',
-                    'unread' => false,
-                    'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-skripsi',
-                ],
-            ] : []),
+            [
+                'title' => 'Pendaftaran sempro perlu diperbaiki',
+                'body' => 'Baca catatan pemeriksa, lalu kirim ulang pendaftaranmu.',
+                'time' => '20 menit lalu',
+                'unread' => true,
+                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-sempro',
+            ],
+            [
+                'title' => 'Pendaftaran sidang perlu diperbaiki',
+                'body' => 'Lampiran hasil pengujian belum diunggah.',
+                'time' => '6 jam lalu',
+                'unread' => false,
+                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-skripsi',
+            ],
             [
                 'title' => 'Judul proposal disetujui',
                 'body' => 'Pengajuan judul kamu sudah diverifikasi Koordinator Program Studi.',

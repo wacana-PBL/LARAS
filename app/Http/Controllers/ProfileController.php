@@ -86,7 +86,7 @@ class ProfileController extends Controller
             return view('dosen.profil', compact('user', 'dosen', 'bimbinganAktif'));
         }
 
-        return view('profile.edit', ['user' => $user]);
+        return view('admin.profil', compact('user'));
     }
 
     /**

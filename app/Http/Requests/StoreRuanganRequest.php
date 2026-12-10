@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRuanganRequest extends FormRequest
 {
@@ -12,7 +13,7 @@ class StoreRuanganRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user()?->role === 'admin';
     }
 
     /**
@@ -23,7 +24,8 @@ class StoreRuanganRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'kode_ruangan' => ['required', 'string', 'max:255', Rule::unique('ruangans', 'kode_ruangan')],
+            'nama_gedung' => ['required', 'string', 'max:255'],
         ];
     }
 }

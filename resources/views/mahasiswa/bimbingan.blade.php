@@ -3,6 +3,8 @@
 @section('title', 'Bimbingan — LARAS')
 
 @section('content')
+    <x-flash-toast validation-message="Periksa isian logbook." />
+
     <main class="flex min-h-screen bg-white px-[53px] pt-[25px] pb-[67px] pl-[60px] font-sans text-ink max-[1101px]:p-[26px_28px_48px] max-[421px]:p-[20px_16px_32px]">
         <div class="mx-auto flex w-full max-w-[1327px] flex-1 flex-col">
 
@@ -11,9 +13,6 @@
                 ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
             ]" />
 
-            @if (session('success'))
-                <p class="mt-5 rounded-lg bg-green-50 p-4 text-green-800" role="status">{{ session('success') }}</p>
-            @endif
             @if ($errors->any())
                 <div class="mt-5 rounded-lg bg-red-50 p-4 text-red-800" role="alert"><ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif
