@@ -3,7 +3,7 @@
     $orange = $variant === 'orange';
 @endphp
 
-<header class="flex min-h-[92px] items-center font-sans max-[1340px]:min-h-0 max-[1340px]:flex-wrap max-[1340px]:gap-x-5 max-[1340px]:gap-y-4 max-[1340px]:pb-2.5">
+<header class="sticky top-0 z-40 flex min-h-[92px] items-center font-sans backdrop-blur-md bg-white/75 max-[1340px]:min-h-0 max-[1340px]:flex-wrap max-[1340px]:gap-x-5 max-[1340px]:gap-y-4 max-[1340px]:pb-2.5">
     <a class="font-display text-[40px] leading-none whitespace-nowrap text-black max-[1101px]:text-[32px] max-[901px]:text-[28px] max-[421px]:text-[22px]"
        href="{{ route('dashboard') }}">LARAS</a>
 
