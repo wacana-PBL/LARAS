@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="id">
 
+@php
+    $statusAkhir = [
+        'belum lulus' => ['BELUM LULUS', 'status-belum-lulus'],
+        'lulus' => ['LULUS', 'status-lulus'],
+        'selesai' => ['SELESAI', 'status-selesai'],
+    ];
+    $pendingGrades = array_filter($pendingGrades, fn ($exam) => ! in_array(
+        $exam['status_kelulusan'] ?? null,
+        ['lulus', 'selesai'],
+        true,
+    ));
+@endphp
+
 <style>
     body {
         margin: 0;
@@ -215,6 +228,34 @@
                 @endif
             </section>
         </div>
+
+        <section class="kelulusan-panel" aria-labelledby="dosen-status-akhir">
+            <h2 id="dosen-status-akhir">Status Akhir Skripsi</h2>
+            @if (isset($kelulusanDashboard))
+                <dl class="kelulusan-ringkasan">
+                    @foreach ($statusAkhir as $status => [$label, $badge])
+                        <div data-status-kelulusan="{{ $status }}">
+                            <dt class="kelulusan-badge {{ $badge }}">{{ $label }}</dt>
+                            <dd>{{ $kelulusanDashboard['jumlah'][$status] ?? '—' }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+
+                <ul class="kelulusan-mahasiswa">
+                    @forelse ($kelulusanDashboard['mahasiswa'] ?? [] as $mahasiswa)
+                        @php([$label, $badge] = $statusAkhir[$mahasiswa['status_kelulusan'] ?? ''] ?? ['Status belum tersedia', 'status-tidak-tersedia'])
+                        <li>
+                            <span>{{ $mahasiswa['nama_mahasiswa'] }}</span>
+                            <span class="kelulusan-badge {{ $badge }}">{{ $label }}</span>
+                        </li>
+                    @empty
+                        <li>Belum ada pengajuan skripsi.</li>
+                    @endforelse
+                </ul>
+            @else
+                <p class="kelulusan-empty">Data kelulusan belum tersedia.</p>
+            @endif
+        </section>
     </main>
 </body>
 
