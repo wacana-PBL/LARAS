@@ -19,13 +19,21 @@ document.querySelectorAll('[data-nav-dropdown]').forEach((dropdown) => {
 
     let closeTimer = null;
 
+    const isOpen = () => dropdown.hasAttribute('data-open');
+
     const setOpen = (open) => {
         window.clearTimeout(closeTimer);
-        panel.hidden = !open;
+
+        if (open) {
+            dropdown.setAttribute('data-open', '');
+        } else {
+            dropdown.removeAttribute('data-open');
+        }
+
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
 
-    toggle.addEventListener('click', () => setOpen(panel.hidden));
+    toggle.addEventListener('click', () => setOpen(! isOpen()));
 
     if (canHover) {
         dropdown.addEventListener('mouseenter', () => setOpen(true));
@@ -42,7 +50,7 @@ document.querySelectorAll('[data-nav-dropdown]').forEach((dropdown) => {
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !panel.hidden) {
+        if (event.key === 'Escape' && isOpen()) {
             setOpen(false);
             toggle.focus();
         }

@@ -27,15 +27,14 @@
                             aria-expanded="false"
                             aria-haspopup="true">
                         {{ $item['label'] }}
-                        <svg class="size-[14px] shrink-0 max-[901px]:size-[12px]" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <svg class="size-4 shrink-0 max-[901px]:size-[13px]" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" data-nav-dropdown-icon>
                             <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </button>
 
                     <div class="absolute top-[calc(100%+12px)] left-0 z-50 w-[248px] overflow-hidden rounded-xl border border-line bg-white p-2 shadow-[0_18px_40px_-14px_rgba(2,1,0,0.35)]"
                          data-nav-dropdown-panel
-                         role="menu"
-                         hidden>
+                         role="menu">
                         @foreach ($item['children'] as $child)
                             <a @class([
                                 'block rounded-lg px-3.5 py-2.5 text-[15px] leading-snug transition-colors max-[901px]:text-[14px]',
