@@ -8,10 +8,7 @@
     <main class="flex min-h-screen bg-white px-[53px] pt-[25px] pb-[67px] pl-[60px] font-sans text-ink max-[1101px]:p-[26px_28px_48px] max-[421px]:p-[20px_16px_32px]">
         <div class="mx-auto flex w-full max-w-[1327px] flex-1 flex-col">
 
-            <x-navbar active="Bimbingan" :items="[
-                ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
-                ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
-            ]" />
+            <x-navbar active="Bimbingan" />
 
             @if ($errors->any())
                 <div class="mt-5 rounded-lg bg-red-50 p-4 text-red-800" role="alert"><ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
