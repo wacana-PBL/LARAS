@@ -5,6 +5,50 @@ document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
     close.addEventListener('click', () => toast.remove());
 });
 
+const semproUpload = document.querySelector('[data-sempro-upload]');
+
+if (semproUpload) {
+    const fileInput = semproUpload.querySelector('#sempro-file');
+    const fileError = semproUpload.querySelector('#sempro-file-error');
+    const submitButton = semproUpload.querySelector('button[type="submit"]');
+    const submitLabel = submitButton.textContent;
+
+    const validateProposalFile = () => {
+        const file = fileInput.files[0];
+        let error = '';
+
+        if (file && !fileInput.accept.split(',').some((extension) => file.name.toLowerCase().endsWith(extension))) {
+            error = 'Pilih berkas PDF, DOC, atau DOCX.';
+        } else if (file?.size > Number(fileInput.dataset.maxBytes)) {
+            error = 'Ukuran berkas maksimal 10 MB.';
+        }
+
+        fileError.textContent = error;
+        fileInput.setAttribute('aria-invalid', String(Boolean(error)));
+
+        return !error;
+    };
+
+    fileInput.addEventListener('change', validateProposalFile);
+
+    semproUpload.addEventListener('submit', (event) => {
+        if (submitButton.disabled || !validateProposalFile()) {
+            event.preventDefault();
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = 'Mengunggah…';
+        semproUpload.setAttribute('aria-busy', 'true');
+    });
+
+    window.addEventListener('pageshow', () => {
+        submitButton.disabled = false;
+        submitButton.textContent = submitLabel;
+        semproUpload.removeAttribute('aria-busy');
+    });
+}
+
 // Preferensi warna aksen: pilihan disimpan per perangkat, token brand digeser
 // lewat atribut data-accent di <html> (lihat resources/css/app.css).
 const ACCENT_KEY = 'laras:accent';

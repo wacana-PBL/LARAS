@@ -69,13 +69,6 @@ class Navbar extends Component
             ],
         ] : [
             [
-                'title' => 'Pendaftaran sempro perlu diperbaiki',
-                'body' => 'Baca catatan pemeriksa, lalu kirim ulang pendaftaranmu.',
-                'time' => '20 menit lalu',
-                'unread' => true,
-                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-sempro',
-            ],
-            [
                 'title' => 'Pendaftaran sidang perlu diperbaiki',
                 'body' => 'Lampiran hasil pengujian belum diunggah.',
                 'time' => '6 jam lalu',
