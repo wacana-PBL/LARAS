@@ -128,9 +128,9 @@
             </div>
 
             <section class="mt-[43px] flex flex-col gap-4 rounded-[15px] bg-line p-[19px_22px_24px] max-[901px]:mt-4 max-[901px]:p-[18px] max-[421px]:p-4"
-                     aria-label="Status akhir studi">
+                     aria-labelledby="mahasiswa-status-akhir">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]">Status Akhir</h2>
+                    <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]" id="mahasiswa-status-akhir">Status Akhir Skripsi</h2>
                     <span @class([
                         'rounded-lg px-3 py-1 text-base font-semibold leading-[1.4]',
                         'bg-[#daffe0] text-[#067400]' => $statusKelulusan === 'selesai',
@@ -153,7 +153,7 @@
                             Tanggal lulus {{ $pengajuan->tanggal_lulus->locale('id')->translatedFormat('d M Y') }}.
                         @endif
                     @elseif ($statusKelulusan === 'lulus')
-                        Kamu sudah dinyatakan lulus. Unggah skripsi final dan bukti revisi supaya alur studimu ditutup.
+                        Kamu sudah dinyatakan lulus. Unggah skripsi final untuk diverifikasi admin. Bukti revisi bisa dilampirkan jika ada.
                     @else
                         Status akhir ditetapkan admin setelah berita acara sidang diterbitkan.
                     @endif
@@ -167,18 +167,19 @@
                             <input id="file_skripsi" name="file_skripsi" type="file" accept="application/pdf" required class="block w-full text-base text-black">
                         </div>
                         <div>
-                            <label class="mb-1 block text-base font-medium text-black" for="bukti_revisi">Bukti revisi (PDF/ZIP, opsional)</label>
+                            <label class="mb-1 block text-base font-medium text-black" for="bukti_revisi">Bukti revisi (PDF/ZIP, maks. 10 MB, opsional)</label>
                             <input id="bukti_revisi" name="bukti_revisi" type="file" accept="application/pdf,application/zip" class="block w-full text-base text-black">
                         </div>
-                        <button class="self-start rounded-lg bg-brand px-5 py-2 font-semibold text-white" type="submit">Unggah Skripsi Final</button>
+                        <button class="min-h-11 cursor-pointer self-start rounded-lg bg-sand px-5 py-2 font-semibold text-ink hover:bg-brand-light" type="submit">Unggah Skripsi Final</button>
                     </form>
                 @endif
 
+                <h3 class="m-0 text-base font-semibold text-ink">Arsip Skripsi Final</h3>
                 @if ($dokumenSkripsi->isNotEmpty())
                     <ul class="m-0 flex list-none flex-col gap-2 p-0">
                         @foreach ($dokumenSkripsi as $dokumen)
                             <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-[10px_14px]">
-                                <span class="text-base text-black">
+                                <span class="min-w-0 wrap-anywhere text-base text-black">
                                     {{ $dokumen->nama_file }}
                                     @if ($dokumen->is_final)
                                         <span class="ml-2 rounded bg-sand px-2 py-0.5 text-sm">final</span>
@@ -191,14 +192,16 @@
                                         'text-red-700' => $dokumen->status_verifikasi === 'ditolak',
                                         'text-[#555b65]' => $dokumen->status_verifikasi === 'belum diverifikasi',
                                     ])>{{ $dokumen->status_verifikasi }}</span>
-                                    <a class="text-brand hover:underline" href="{{ route('mahasiswa.dokumen.unduh', $dokumen) }}">Unduh</a>
+                                    <a class="font-medium text-ink underline underline-offset-2" href="{{ route('mahasiswa.dokumen.unduh', $dokumen) }}">Unduh</a>
                                 </span>
+                                @if ($dokumen->catatan_verifikasi)
+                                    <p class="m-0 basis-full wrap-anywhere whitespace-pre-line text-sm text-red-700">{{ $dokumen->catatan_verifikasi }}</p>
+                                @endif
                             </li>
-                            @if ($dokumen->catatan_verifikasi)
-                                <li class="m-0 text-sm font-light text-red-700">{{ $dokumen->catatan_verifikasi }}</li>
-                            @endif
                         @endforeach
                     </ul>
+                @else
+                    <p class="m-0 text-sm text-[#555b65]">Skripsi final dan bukti revisi akan muncul di sini setelah diunggah.</p>
                 @endif
             </section>
         </div>

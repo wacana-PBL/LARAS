@@ -155,6 +155,38 @@ h1 { font-size: 1.5rem; font-weight: 500; }
 }
 .grade:hover { background: #dd6f15; }
 .empty { margin-top: 20px; }
+.kelulusan-panel {
+    margin-top: 28px;
+    padding: clamp(16px, 2.5vw, 24px);
+    border-radius: 15px;
+    background: var(--panel);
+}
+.kelulusan-panel h2 { font-size: 1.125rem; font-weight: 600; }
+.kelulusan-ringkasan {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 12px;
+    margin: 16px 0 0;
+}
+.kelulusan-mahasiswa { display: grid; gap: 8px; margin-top: 16px; padding: 0; list-style: none; }
+.kelulusan-ringkasan > div, .kelulusan-mahasiswa > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+.kelulusan-ringkasan dd { margin: 0; font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kelulusan-badge { border-radius: 8px; padding: 4px 8px; font-size: .875rem; font-weight: 600; }
+.kelulusan-badge.status-belum-lulus { background: #fff; color: #555b65; }
+.kelulusan-badge.status-lulus { background: #fcc781; color: #020100; }
+.kelulusan-badge.status-selesai { background: #daffe0; color: #067400; }
+.kelulusan-badge.status-tidak-tersedia { background: var(--panel); color: #020100; }
+.kelulusan-empty { margin-top: 12px; font-size: .875rem; }
 [popover] { width: min(26rem, 90vw); padding: 1.5rem; border: 1px solid #747474; border-radius: 12px; }
 [popover] p { margin-top: .75rem; }
 [popover]::backdrop { background: #0004; }
