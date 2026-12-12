@@ -14,6 +14,7 @@ use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\Konsultasi;
 use App\Models\Pengajuan;
+use App\Models\Plotting_Dosen_Pengajuan;
 use App\Services\PersyaratanSempro;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -89,6 +90,48 @@ class PengajuanController extends Controller
         }
 
         return redirect()->route('mahasiswa.pengajuan');
+    }
+
+    /**
+     * Daftar pengajuan yang ditugaskan kepada dosen yang sedang masuk.
+     */
+    public function dosenIndex(Request $request)
+    {
+        $dosen = $request->user()?->dosen;
+
+        abort_unless($dosen, 403, 'Akun ini belum terhubung ke data dosen.');
+
+        $plots = Plotting_Dosen_Pengajuan::with(['pengajuan.mahasiswa', 'pengajuan.beritaAcara'])
+            ->where('id_dosen', $dosen->id)
+            ->latest('id')
+            ->get()
+            ->filter(fn ($plot) => $plot->pengajuan !== null)
+            ->values();
+
+        return view('dosen.pengajuan', [
+            'dosen' => $dosen,
+            'plots' => $plots,
+            'roles' => ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'],
+        ]);
+    }
+
+    /**
+     * Dosen menerima atau menolak penugasan pada satu pengajuan.
+     */
+    public function decidePlotting(Request $request, Plotting_Dosen_Pengajuan $plotting)
+    {
+        $validated = $request->validate([
+            'status_plotting' => ['required', Rule::in(['diterima', 'ditolak'])],
+        ]);
+
+        abort_unless($plotting->id_dosen === $request->user()?->dosen?->id, 403, 'Penugasan ini bukan milik Anda.');
+        abort_if($plotting->pengajuan?->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+
+        $plotting->update(['status_plotting' => $validated['status_plotting']]);
+
+        return back()->with('success', $validated['status_plotting'] === 'diterima'
+            ? 'Penugasan berhasil diterima.'
+            : 'Penugasan berhasil ditolak.');
     }
 
     public function index() {}

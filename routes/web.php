@@ -57,7 +57,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/pendaftaran/sempro', [SeminarProposalController::class, 'create'])->name('pendaftaran.sempro');
             Route::post('/pendaftaran/sempro', [DokumenController::class, 'store'])->name('pendaftaran.sempro.store');
             Route::get('/pendaftaran/skripsi', fn () => view('mahasiswa.pendaftaran-skripsi'))->name('pendaftaran.skripsi');
-            Route::get('/profile', fn () => view('mahasiswa.profile'))->name('profile');
+            Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
 
         });
     Route::middleware('Role:dosen')
@@ -71,7 +71,8 @@ Route::middleware('auth')->group(function () {
             Route::patch('/logbook/{konsultasi}/review', [KonsultasiController::class, 'review'])->name('logbook.review');
             Route::patch('/logbook/{konsultasi}/presensi', [KonsultasiController::class, 'attendance'])->name('logbook.presensi');
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
-            Route::get('/pengajuan', fn () => view('dosen.pengajuan'))->name('pengajuan');
+            Route::get('/pengajuan', [PengajuanController::class, 'dosenIndex'])->name('pengajuan');
+            Route::patch('/pengajuan/{plotting}/keputusan', [PengajuanController::class, 'decidePlotting'])->name('pengajuan.keputusan');
             Route::get('/jadwal', [JadwalController::class, 'dosenIndex'])->name('jadwal');
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');

@@ -46,6 +46,39 @@
     }
 }
 
+/* Dropdown navigasi: menu muncul dengan animasi halus, panahnya ikut berputar */
+[data-nav-dropdown-panel] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top;
+    pointer-events: none;
+    transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+}
+
+[data-nav-dropdown][data-open] [data-nav-dropdown-panel] {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+    transition: opacity 160ms ease, transform 160ms ease, visibility 0s;
+}
+
+[data-nav-dropdown-icon] {
+    transition: transform 200ms ease;
+}
+
+[data-nav-dropdown][data-open] [data-nav-dropdown-icon] {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-nav-dropdown-panel],
+    [data-nav-dropdown-icon] {
+        transition: none;
+    }
+}
+
 /* Tombol pilihan warna aksen di halaman profil */
 [data-accent-option] {
     transition: border-color 150ms, background-color 150ms, color 150ms;

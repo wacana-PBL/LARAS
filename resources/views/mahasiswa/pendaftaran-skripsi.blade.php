@@ -27,7 +27,7 @@
             && $checklist->every(fn ($item) => $item['terpenuhi'] === true);
     @endphp
 
-    <x-pembimbing-shell step="skripsi" title="Pendaftaran Sidang Skripsi" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
+    <x-pembimbing-shell step="skripsi" active="Pendaftaran" title="Pendaftaran Sidang Skripsi" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
         @if (session('success'))
             <p class="mt-5 rounded-lg bg-green-50 p-4 text-green-800" role="status">{{ session('success') }}</p>
         @endif

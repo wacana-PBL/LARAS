@@ -12,7 +12,7 @@
         ];
     @endphp
 
-    <x-pembimbing-shell step="sempro" title="Pendaftaran Seminar Proposal" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
+    <x-pembimbing-shell step="sempro" active="Pendaftaran" title="Pendaftaran Seminar Proposal" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
         @if (session('success'))
             <p class="mt-5 rounded-lg bg-green-50 p-4 text-green-800" role="status">{{ session('success') }}</p>
         @endif
