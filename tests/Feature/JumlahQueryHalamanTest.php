@@ -34,7 +34,7 @@ class JumlahQueryHalamanTest extends TestCase
         'dosen.pengajuan' => 5,
         'dosen.jadwal' => 7,
         'dosen.detail-penilaian' => 5,
-        'mahasiswa.dashboard' => 9,
+        'mahasiswa.dashboard' => 10, // +1: eager load beritaAcara untuk nilai BA terbit.
     ];
 
     private User $admin;
