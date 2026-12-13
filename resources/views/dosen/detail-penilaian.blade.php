@@ -37,7 +37,7 @@
         $isTerbit = $hasPengajuan && $pengajuan->beritaAcara?->status === 'terbit';
         $sudahDinilai = $hasPengajuan && ($sudahDinilai ?? collect($rubrikList)->contains(fn ($r) => $r['skor'] !== null));
         $isLocked = $isTerbit || $sudahDinilai;
-        $formAction = $hasPengajuan ? route('dosen.detail-penilaian.update', $pengajuan->id) : '#';
+        $formAction = $hasPengajuan ? route('dosen.detail-penilaian.store', $pengajuan->id) : '#';
     @endphp
 
     <div class="mt-2 space-y-6">
@@ -124,9 +124,6 @@
         <form id="form-penilaian" action="{{ $formAction }}" method="POST"
             class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             @csrf
-            @if($hasPengajuan)
-                @method('PUT')
-            @endif
         @endif
 
             <!-- LEFT COLUMN (7 Cols): Penilaian per Kriteria -->

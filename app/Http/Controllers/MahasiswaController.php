@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreMahasiswaRequest;
+use App\Http\Requests\UpdateMahasiswaRequest;
+use App\Models\Jadwal;
 use App\Models\Konsultasi;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\User;
-use App\Http\Requests\StoreMahasiswaRequest;
-use App\Http\Requests\UpdateMahasiswaRequest;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -21,62 +23,46 @@ class MahasiswaController extends Controller
     {
         $mahasiswa = $request->user()->mahasiswa;
 
-        $pengajuan = $mahasiswa
-            ? Pengajuan::with([
-                ...Pengajuan::ROLE_RELATIONS,
-                'seminar_proposal',
-                'skripsi',
-                'jadwal',
-                'dokumen',
-            ])
+        $pengajuans = $mahasiswa
+            ? Pengajuan::with(['seminar_proposal', 'skripsi', 'jadwal', 'dokumen', 'penilaians.details.dosen'])
                 ->where('id_mahasiswa', $mahasiswa->id)
-                ->where('is_active', true)
                 ->latest('id')
-                ->first()
-            : null;
+                ->get()
+            : new EloquentCollection;
+        Pengajuan::muatDosenPeran($pengajuans);
+        $sidangJenis = ['seminar proposal', 'sidang skripsi'];
 
-        $sempro = $mahasiswa
-            ? Pengajuan::with([...Pengajuan::ROLE_RELATIONS, 'jadwal', 'penilaians.details.dosen'])
-                ->where('id_mahasiswa', $mahasiswa->id)
-                ->where('jenis_pengajuan', 'seminar proposal')
-                ->latest('id')
-                ->first()
-            : null;
+        $pengajuan = $pengajuans->first(fn (Pengajuan $item) => (bool) $item->is_active);
+        $sempro = $pengajuans->firstWhere('jenis_pengajuan', 'seminar proposal');
         $semproSummary = $this->ringkasanPenilaian($sempro);
         $nilaiSempro = ($semproSummary && $semproSummary['lengkap'])
             ? $semproSummary['nilai_akhir']
             : $this->nilaiSemproBerbobot($sempro);
 
-        $skripsiPengajuan = $mahasiswa
-            ? Pengajuan::with([...Pengajuan::ROLE_RELATIONS, 'jadwal', 'penilaians.details.dosen'])
-                ->where('id_mahasiswa', $mahasiswa->id)
-                ->where('jenis_pengajuan', 'sidang skripsi')
-                ->latest('id')
-                ->first()
-            : null;
+        $skripsiPengajuan = $pengajuans->firstWhere('jenis_pengajuan', 'sidang skripsi');
         $rincianNilai = array_values(array_filter([
             $semproSummary,
             $this->ringkasanPenilaian($skripsiPengajuan),
         ]));
 
-        $logbooks = $mahasiswa
+        $logbook = $mahasiswa
             ? Konsultasi::where(function ($query) use ($mahasiswa) {
                 $query->where('id_mahasiswa', $mahasiswa->id)
                     ->orWhereHas('pengajuan', fn ($pengajuan) => $pengajuan->where('id_mahasiswa', $mahasiswa->id));
             })
-            : null;
-
-        $totalLogbook = $logbooks ? (clone $logbooks)->where('status_logbook', '!=', 'draft')->count() : 0;
-        $logbookApproved = $logbooks ? (clone $logbooks)->where('status_approval', 'approved')->count() : 0;
-        $logbookTarget = ($pengajuan?->jenis_pengajuan === 'sidang skripsi' || $pengajuan?->skripsi !== null) ? 10 : 3;
-
-        $pengajuanSidang = $mahasiswa
-            ? Pengajuan::where('id_mahasiswa', $mahasiswa->id)
-                ->where('is_active', true)
-                ->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
-                ->latest('id')
+                ->toBase()
+                ->selectRaw("sum(case when status_logbook != 'draft' then 1 else 0 end) as total")
+                ->selectRaw("sum(case when status_approval = 'approved' then 1 else 0 end) as approved")
                 ->first()
             : null;
+
+        $totalLogbook = (int) ($logbook->total ?? 0);
+        $logbookApproved = (int) ($logbook->approved ?? 0);
+        $logbookTarget = ($pengajuan?->jenis_pengajuan === 'sidang skripsi' || $pengajuan?->skripsi !== null) ? 10 : 3;
+
+        $pengajuanSidang = $pengajuans->first(
+            fn (Pengajuan $item) => (bool) $item->is_active && in_array($item->jenis_pengajuan, $sidangJenis, true)
+        );
 
         $statusAcc = match ($pengajuanSidang?->status_pengajuan) {
             'approved' => 'ACC FULL',
@@ -85,11 +71,8 @@ class MahasiswaController extends Controller
             default => 'BELUM MENDAFTAR',
         };
 
-        $sidang = $pengajuan?->seminar_proposal ?? $pengajuan?->skripsi;
-        $tanggalSidang = $sidang?->tanggal_sidang ?? $pengajuan?->jadwal?->tanggal_jadwal;
-        $jadwalSidang = $tanggalSidang
-            ? $tanggalSidang->locale('id')->translatedFormat('d M Y')
-            : 'Belum dijadwalkan';
+        $jadwalSidang = $this->jadwalTerdekat($pengajuans)?->tanggal_jadwal
+            ?->locale('id')->translatedFormat('d M Y') ?? 'Belum dijadwalkan';
 
         $plotting = $pengajuan?->assignedRoles() ?? collect();
 
@@ -122,6 +105,19 @@ class MahasiswaController extends Controller
             'pembimbing',
             'penguji',
         ));
+    }
+
+    /**
+     * Jadwal yang sama dengan halaman Jadwal mahasiswa: yang terdekat mulai hari ini, atau yang terakhir bila semua sudah lewat.
+     *
+     * @param  EloquentCollection<int, Pengajuan>  $pengajuans
+     */
+    private function jadwalTerdekat(EloquentCollection $pengajuans): ?Jadwal
+    {
+        $jadwals = $pengajuans->pluck('jadwal')->filter()->sortBy(fn (Jadwal $jadwal) => $jadwal->tanggal_jadwal?->toDateString().' '.$jadwal->waktu_mulai);
+        $hariIni = Jadwal::hariIni();
+
+        return $jadwals->first(fn (Jadwal $jadwal) => $jadwal->tanggal_jadwal?->toDateString() >= $hariIni) ?? $jadwals->last();
     }
 
     /**
@@ -272,7 +268,7 @@ class MahasiswaController extends Controller
                 'password' => Hash::make($validated['password']),
                 'role' => 'mahasiswa',
                 'nim' => $validated['nim'],
-                'program_studi' => $validated['program_studi']
+                'program_studi' => $validated['program_studi'],
             ]);
 
             Mahasiswa::create([

@@ -167,16 +167,16 @@ class AlurEndToEndTest extends TestCase
                 $criterion = $sempro->penilaians()->create(['kriteria_penilaian' => 'QA '.($i+1), 'bobot_penilaian' => $weight, 'id_jadwal' => $sempro->jadwal->id]);
                 $scores[$criterion->id] = [100, 80, 70, 60][$i];
             }
-            $this->actingAs($supervisor->user)->putJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus'])
+            $this->actingAs($supervisor->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus'])
                 ->assertOk()->assertJsonPath('data.nilai_akhir', 79);
             $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk()->assertViewHas('nilaiSempro', fn ($value) => (float) $value === 79.0);
             return 'HTTP 200; nilai akhir=79; dashboard=79';
         });
         $this->check('5b', 'Sempro dengan catatan valid menghasilkan 79 dan dashboard juga 79; dosen tidak bisa input ulang', function () use ($sempro, $supervisor, $panel, $student) {
             $scores = array_combine($sempro->penilaians()->orderBy('id')->pluck('id')->all(), [100, 80, 70, 60]);
-            $this->actingAs($supervisor->user)->putJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Ubah paksa'])
+            $this->actingAs($supervisor->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Ubah paksa'])
                 ->assertConflict();
-            $this->actingAs($panel[1]->user)->putJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Tidak ada revisi'])
+            $this->actingAs($panel[1]->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Tidak ada revisi'])
                 ->assertOk()->assertJsonPath('data.nilai_akhir', 79);
             $dashboard = $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk();
             $actual = $dashboard->viewData('nilaiSempro');
@@ -242,11 +242,11 @@ class AlurEndToEndTest extends TestCase
             $rubric = $this->getJson($url)->assertOk()->json('data.rubrik');
             $this->assertCount(4, $rubric); $this->assertEquals(100, array_sum(array_column($rubric, 'bobot')));
             foreach ([-1, 101] as $bad) {
-                $this->putJson($url, ['scores' => array_fill_keys(array_keys($rubric), $bad), 'keputusan' => 'lulus'])->assertUnprocessable()->assertJsonValidationErrors('scores.'.array_key_first($rubric));
+                $this->postJson($url, ['scores' => array_fill_keys(array_keys($rubric), $bad), 'keputusan' => 'lulus'])->assertUnprocessable()->assertJsonValidationErrors('scores.'.array_key_first($rubric));
             }
             foreach ([30, 25, 20, 24] as $i => $weight) { $sidang->penilaians()->create(['kriteria_penilaian' => 'QA '.($i+1), 'bobot_penilaian' => $weight, 'id_jadwal' => $sidang->jadwal->id]); }
             $ids = $sidang->penilaians()->orderBy('id')->pluck('id')->all();
-            $this->putJson($url, ['scores' => array_fill_keys($ids, 80), 'keputusan' => 'lulus'])->assertUnprocessable()->assertJsonValidationErrors('scores');
+            $this->postJson($url, ['scores' => array_fill_keys($ids, 80), 'keputusan' => 'lulus'])->assertUnprocessable()->assertJsonValidationErrors('scores');
             $this->assertSame(0, DB::table('detail__penilaians')->where('id_pengajuan', $sidang->id)->count());
             // Restore fixture rubric to 100 for the positive path, not an application fix.
             $sidang->penilaians()->latest('id')->first()->update(['bobot_penilaian' => 25]);
@@ -256,7 +256,7 @@ class AlurEndToEndTest extends TestCase
             foreach ([$panel[1], $panel[2], $panel[3], $panel[0]] as $i => $lecturer) {
                 $this->actingAs($lecturer->user)->get($url)->assertOk();
                 $rubric = $this->getJson($url)->assertOk()->json('data.rubrik');
-                $this->putJson($url, ['scores' => array_fill_keys(array_keys($rubric), 80), 'keputusan' => 'lulus'])
+                $this->postJson($url, ['scores' => array_fill_keys(array_keys($rubric), 80), 'keputusan' => 'lulus'])
                     ->assertOk()->assertJsonPath('data.lengkap', $i === 3)->assertJsonPath('data.nilai_akhir', $i === 3 ? 80 : null);
                 if ($i === 2) {
                     $this->actingAs($admin)->postJson('/admin/berita-acara/'.$sidang->id.'/draft')->assertUnprocessable()->assertJsonValidationErrors('berita_acara');
@@ -276,7 +276,7 @@ class AlurEndToEndTest extends TestCase
             $this->putJson('/admin/update/jadwal/'.$sidang->jadwal->id, $sidangSlot)->assertConflict();
             $this->postJson('/admin/store/jadwal', $sidangSlot)->assertConflict();
             $keys = $sidang->penilaians()->pluck('id')->all();
-            $this->actingAs($panel[1]->user)->putJson($url, ['scores' => array_fill_keys($keys, 90), 'keputusan' => 'lulus'])->assertConflict();
+            $this->actingAs($panel[1]->user)->postJson($url, ['scores' => array_fill_keys($keys, 90), 'keputusan' => 'lulus'])->assertConflict();
             $this->assertEquals(80, $sidang->penilaians()->first()->nilai_akhir); return 'Draf/terbit 302; PDF %PDF-; unduh 200; nilai/plotting/update+create jadwal 409; nilai tetap 80';
         });
         $this->check('10', 'Pending tidak boleh lulus; approved boleh lulus', function () use ($admin, $other, $sidang) {
@@ -328,7 +328,7 @@ class AlurEndToEndTest extends TestCase
             $this->actingAs($stranger->user)->get('/mahasiswa/dokumen/'.$document->id.'/unduh')->assertForbidden();
             $outsider = Dosen::factory()->create(); $keys = $sidang->penilaians()->pluck('id')->all();
             $this->actingAs($outsider->user)->getJson($url)->assertNotFound();
-            $this->putJson($url, ['scores' => array_fill_keys($keys, 80), 'keputusan' => 'lulus'])->assertNotFound();
+            $this->postJson($url, ['scores' => array_fill_keys($keys, 80), 'keputusan' => 'lulus'])->assertNotFound();
             return 'Admin GET x6 + POST 403; unduh lintas mahasiswa 403; nonpanel GET/PUT 404';
         });
         $destination = getenv('LARAS_QA_OUTPUT');

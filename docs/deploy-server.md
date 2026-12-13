@@ -78,6 +78,11 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
   Route ubah pengajuan yang tidak dipakai UI dihapus: `GET /dosen/pengajuan/update/{id}`,
   `GET /admin/pengajuan/update/{id}`, `PUT /mahasiswa/update/pengajuan/jadwal`.
   Test: `tests/Feature/CelahPenjadwalanPlottingTest.php`.
+- Perbaikan bug testing tahap 2 (backend, belum di-deploy): otorisasi penilaian tidak dilonggarkan, tombol
+  "Input Nilai" kini hanya tampil bagi dosen penilai. Route penilaian berganti dari `PUT` menjadi `POST`
+  (`dosen.penilaian.store`, `dosen.detail-penilaian.store`). Ada migrasi tambahan
+  `2026_12_14_000001_create_penolakan_penugasans_table` (hanya membuat tabel baru, aman dijalankan dengan
+  `migrate --force`). Rincian: `docs/perbaikan-bug-testing-backend-2.md`.
 
 ## Riwayat
 

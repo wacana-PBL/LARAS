@@ -38,7 +38,8 @@
         <div class="bg-[#DFE2E6] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
             @php
                 $dosen = $dosen ?? \App\Models\Dosen::where('id_pengguna', auth()->id())->first();
-                $daftarJadwal = ($jadwals ?? collect())->map(function ($j) use ($dosen) {
+                $urlPenilaian = $urlPenilaian ?? collect();
+                $daftarJadwal = ($jadwals ?? collect())->map(function ($j) use ($dosen, $urlPenilaian) {
                     $tgl = $j->tanggal_jadwal ? \Carbon\Carbon::parse($j->tanggal_jadwal)->locale('id') : null;
                     $plottingDosen = $j->pengajuan?->assignedRoles()
                         ->firstWhere('id_dosen', $dosen?->id);
@@ -62,6 +63,7 @@
                         'jenis' => ucwords($j->pengajuan->jenis_pengajuan ?? 'Sidang'),
                         'peran' => $peran,
                         'sudah_dinilai' => $sudahDinilai,
+                        'url_penilaian' => $urlPenilaian->get($j->id),
                     ];
                 });
             @endphp
@@ -101,10 +103,14 @@
                     </div>
 
                     <div class="flex items-center justify-end shrink-0">
-                        <a href="{{ strtolower($jadwal['jenis']) === 'sidang skripsi' ? route('dosen.penilaian.show', $jadwal['id_pengajuan']) : route('dosen.detail-penilaian.form', $jadwal['id_pengajuan']) }}"
+                        @if ($jadwal['url_penilaian'])
+                        <a href="{{ $jadwal['url_penilaian'] }}"
                             class="{{ $jadwal['sudah_dinilai'] ? 'bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300' : 'bg-[#EE7816] hover:bg-[#d9690d] text-white' }} text-xs font-semibold px-5 py-2.5 rounded-xl transition">
                             {{ $jadwal['sudah_dinilai'] ? 'Lihat Nilai' : 'Input Nilai' }}
                         </a>
+                        @else
+                        <span class="text-xs font-medium text-gray-500">Anda tidak termasuk penilai jadwal ini</span>
+                        @endif
                     </div>
                 </div>
             @empty

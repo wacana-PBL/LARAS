@@ -45,7 +45,7 @@ class SidangSkripsiTest extends TestCase
         $this->actingAs($panel['penguji 1']->user)->get(route('dosen.detail-penilaian'))->assertOk()->assertSee($sidang->judul_penelitian);
         $this->get($penilaian)->assertOk()->assertSee('Kualitas Konsep');
         $rubrikAwal = $this->getJson($penilaian)->assertOk()->json('data.rubrik');
-        $this->putJson($penilaian, ['scores' => ['default-1' => 95], 'keputusan' => 'lulus'])
+        $this->postJson($penilaian, ['scores' => ['default-1' => 95], 'keputusan' => 'lulus'])
             ->assertUnprocessable()->assertJsonValidationErrors('scores');
         $this->assertDatabaseEmpty('detail__penilaians');
 
@@ -56,7 +56,7 @@ class SidangSkripsiTest extends TestCase
                 : $this->getJson($penilaian)->assertOk()->json('data.rubrik');
             $bersyarat = $role === 'penguji 2';
             $scores = array_combine(array_keys($rubrik), $bersyarat ? [60, 60, 60, 60] : [100, 80, 70, 64]);
-            $response = $this->putJson($penilaian, [
+            $response = $this->postJson($penilaian, [
                 'scores' => $scores,
                 'keputusan' => $bersyarat ? 'lulus bersyarat' : 'lulus',
                 'catatan_revisi' => $bersyarat ? 'Perbaiki analisis (Bab 4).' : null,
@@ -84,7 +84,7 @@ class SidangSkripsiTest extends TestCase
         $this->assertStringContainsString('BERITA ACARA SIDANG SKRIPSI', Storage::disk('local')->get($berita->file_path));
         $this->get($unduh)->assertOk()->assertDownload($berita->nomor.'.pdf');
         $this->get(route('admin.berita-acara'))->assertOk()->assertSee('75.00')->assertSee('Lulus bersyarat');
-        $this->actingAs($panel['penguji 1']->user)->putJson($penilaian, [
+        $this->actingAs($panel['penguji 1']->user)->postJson($penilaian, [
             'scores' => $scores, 'keputusan' => 'lulus',
         ])->assertConflict();
     }
@@ -103,7 +103,7 @@ class SidangSkripsiTest extends TestCase
             [$idColumn, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
             $sidang->update([$idColumn => $dosen->id, $statusColumn => 'pending']);
             $keys = array_keys($this->actingAs($dosen->user)->getJson($url)->json('data.rubrik'));
-            $this->putJson($url, ['scores' => array_fill_keys($keys, 90), 'keputusan' => 'lulus'])
+            $this->postJson($url, ['scores' => array_fill_keys($keys, 90), 'keputusan' => 'lulus'])
                 ->assertOk()->assertJsonPath('data.lengkap', $role === 'penguji 3');
         }
     }

@@ -22,7 +22,8 @@ class BeritaAcaraController extends Controller
     public function index(): View
     {
         $pengajuans = Pengajuan::whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
-            ->with(PenilaianSidang::RELASI)->latest('id')->paginate(20);
+            ->with(array_diff(PenilaianSidang::RELASI, Pengajuan::ROLE_RELATIONS))->latest('id')->paginate(20);
+        Pengajuan::muatDosenPeran($pengajuans->getCollection());
         $rekap = $pengajuans->getCollection()->mapWithKeys(fn (Pengajuan $pengajuan) => [
             $pengajuan->id => $this->penilaian->rekap($pengajuan),
         ]);
