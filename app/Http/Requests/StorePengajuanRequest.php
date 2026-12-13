@@ -18,6 +18,19 @@ class StorePengajuanRequest extends FormRequest
     }
 
     /**
+     * Mahasiswa hanya boleh mengajukan atas nama dirinya sendiri dan status awal selalu pending.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->user()?->role === 'mahasiswa') {
+            $this->merge([
+                'id_mahasiswa' => $this->user()->mahasiswa?->id,
+                'status_pengajuan' => 'pending',
+            ]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
