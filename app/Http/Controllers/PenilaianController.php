@@ -24,7 +24,7 @@ class PenilaianController extends Controller
                     ->orWhere(fn ($query) => $query->whereHas('jadwal', fn ($jadwal) => $jadwal->where('pembimbing_hadir', true))
                         ->withActivePembimbing($dosenId));
             })
-            ->with('mahasiswa')->latest('id')->paginate(20);
+            ->with(['mahasiswa', 'beritaAcara', 'penilaians.details'])->latest('id')->paginate(20);
 
         return view('dosen.penilaian-sidang', compact('pengajuans'));
     }
@@ -110,8 +110,15 @@ class PenilaianController extends Controller
             return view('dosen.detail-penilaian');
         }
 
-        $pengajuan->load(['mahasiswa', 'jadwal.penilaian.details', 'penilaians.details']);
         $dosenId = $request->user()?->dosen?->id;
+        abort_unless(
+            $dosenId
+            && $pengajuan->jenis_pengajuan === 'seminar proposal'
+            && $pengajuan->assignedRoles()->contains(fn ($plot) => $plot->id_dosen === $dosenId),
+            404
+        );
+
+        $pengajuan->load(['mahasiswa', 'jadwal.penilaian.details', 'penilaians.details']);
         $rubrik = $this->penilaian->rubrik($pengajuan);
 
         if ($request->wantsJson()) {
@@ -141,6 +148,12 @@ class PenilaianController extends Controller
 
         [$weighted, $statusKelulusan] = DB::transaction(function () use ($pengajuan, $dosen, $validated, $rubrik) {
             $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+            abort_unless(
+                $pengajuan->jenis_pengajuan === 'seminar proposal'
+                && $pengajuan->assignedRoles()->contains(fn ($plot) => $plot->id_dosen === $dosen->id),
+                404
+            );
+            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
 
             foreach ($validated['scores'] as $criterionId => $score) {
                 if ($rubrik->has($criterionId) && ! $pengajuan->penilaians->contains('id', (int) $criterionId)) {
@@ -160,7 +173,7 @@ class PenilaianController extends Controller
                     'nilai_skor' => $score,
                     'id_pengajuan' => $pengajuan->id,
                     'jenis_penilaian' => 'a',
-                    'status_kelulusan' => 'lulus',
+                    'status_kelulusan' => $validated['keputusan'] ?? 'lulus',
                     'catatan_revisi' => $validated['catatan_revisi'] ?? '',
                 ]);
             }

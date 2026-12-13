@@ -182,11 +182,11 @@
                                     <tfoot>
                                         @if ($rekap['rata_penguji'] !== null && $rekap['nilai_pembimbing'] !== null)
                                             <tr class="border-t border-line text-xs text-[#555b65]">
-                                                <td class="pt-3 pr-3" colspan="3">Rata-rata Nilai Penguji (&times; 2)</td>
+                                                <td class="pt-3 pr-3" colspan="3">Rata-rata Nilai Penguji</td>
                                                 <td class="pt-3 pl-3 text-right tabular-nums">{{ number_format($rekap['rata_penguji'], 2, ',', '.') }}</td>
                                             </tr>
                                             <tr class="text-xs text-[#555b65]">
-                                                <td class="py-1 pr-3" colspan="3">Nilai Pembimbing (&times; 1)</td>
+                                                <td class="py-1 pr-3" colspan="3">Nilai Pembimbing</td>
                                                 <td class="py-1 pl-3 text-right tabular-nums">{{ number_format($rekap['nilai_pembimbing'], 2, ',', '.') }}</td>
                                             </tr>
                                         @endif

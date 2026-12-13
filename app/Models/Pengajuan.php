@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Database\Factories\PengajuanFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,24 +11,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
-#[Fillable([
-    'semester',
-    'status_pengajuan',
-    'judul_penelitian',
-    'jenis_pengajuan',
-    'id_mahasiswa',
-    'tahun_ajaran',
-    'usulan_dosen_pembimbing',
-    'is_active',
-    'id_pembimbing',
-    'status_pembimbing',
-    'id_penguji_1',
-    'status_penguji_1',
-    'id_penguji_2',
-    'status_penguji_2',
-    'id_penguji_3',
-    'status_penguji_3',
-])]
 class Pengajuan extends Model
 {
     /** @use HasFactory<PengajuanFactory> */

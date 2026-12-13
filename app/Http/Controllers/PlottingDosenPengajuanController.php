@@ -117,8 +117,11 @@ class PlottingDosenPengajuanController extends Controller
                         }
                     }
 
+                    $unchanged = (int) ($pengajuan->{$idColumn} ?? 0) === $dosen->id;
                     $updates[$idColumn] = $dosen->id;
-                    $updates[$statusColumn] = 'pending';
+                    $updates[$statusColumn] = ($unchanged && filled($pengajuan->{$statusColumn}))
+                        ? $pengajuan->{$statusColumn}
+                        : 'pending';
                 }
 
                 $pengajuan->update($updates);

@@ -17,10 +17,11 @@ class Penjadwalan
             $pengajuan = Pengajuan::whereKey($data['id_pengajuan'])->lockForUpdate()->firstOrFail();
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
             if (empty($data['id_dosen'])) {
-                $data['id_dosen'] = $pengajuan->id_penguji_1
-                    ?? $pengajuan->id_penguji_2
-                    ?? $pengajuan->id_penguji_3
-                    ?? $pengajuan->id_pembimbing;
+                $activeByRole = $pengajuan->assignedRoles()->pluck('id_dosen', 'role');
+                $data['id_dosen'] = $activeByRole->get('penguji 1')
+                    ?? $activeByRole->get('penguji 2')
+                    ?? $activeByRole->get('penguji 3')
+                    ?? $activeByRole->get('pembimbing');
             }
             if (empty($data['id_dosen'])) {
                 throw ValidationException::withMessages([

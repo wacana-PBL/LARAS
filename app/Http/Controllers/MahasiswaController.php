@@ -220,15 +220,12 @@ class MahasiswaController extends Controller
             ->first(fn ($dosen) => $dosen['peran'] === 'Pembimbing' && $dosen['sudah_menilai'] && $dosen['nilai'] !== null);
         $nilaiPembimbing = $pembimbingEntry ? (float) $pembimbingEntry['nilai'] : null;
 
-        if ($rataPenguji !== null && $nilaiPembimbing !== null) {
-            $nilaiAkhirFormula = round((($rataPenguji * 2) + $nilaiPembimbing) / 3, 2);
-        } elseif ($rataPenguji !== null) {
-            $nilaiAkhirFormula = $rataPenguji;
-        } elseif ($nilaiPembimbing !== null) {
-            $nilaiAkhirFormula = $nilaiPembimbing;
-        } else {
-            $nilaiAkhirFormula = $this->nilaiSemproBerbobot($pengajuan);
-        }
+        $nilaiSemuaPenilai = collect($perDosenList)
+            ->filter(fn ($dosen) => $dosen['sudah_menilai'] && $dosen['nilai'] !== null)
+            ->pluck('nilai');
+        $nilaiAkhirFormula = $nilaiSemuaPenilai->isNotEmpty()
+            ? round((float) $nilaiSemuaPenilai->avg(), 2)
+            : $this->nilaiSemproBerbobot($pengajuan);
 
         return [
             'jenis' => ucwords($pengajuan->jenis_pengajuan ?? 'Sidang'),

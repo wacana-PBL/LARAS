@@ -229,9 +229,8 @@ flowchart LR
 | `users` | Akun dan peran (`admin`, `dosen`, `mahasiswa`). |
 | `mahasiswas`, `dosens` | Profil yang terhubung ke `users`. `dosens` menyimpan NIDN dan kuota bimbingan. |
 | `ruangans` | Daftar ruangan untuk jadwal. |
-| `pengajuans` | Judul, jenis pengajuan, status, usulan pembimbing, status kelulusan. |
+| `pengajuans` | Judul, jenis pengajuan, status, usulan pembimbing, plotting pembimbing &amp; penguji 1–3 beserta statusnya, status kelulusan. |
 | `jadwals` | Tanggal, jam, ruangan, dosen, dan status kehadiran pembimbing. |
-| `plotting__dosen__pengajuans` | Peran dosen pada satu pengajuan: pembimbing atau penguji 1–3. |
 | `konsultasis` | Logbook bimbingan: status logbook, approval, presensi, dan berkas draf. |
 | `dokumens` | Berkas pendaftaran dan skripsi final, termasuk versi dan status verifikasi. |
 | `penilaians`, `detail__penilaians` | Kriteria rubrik, bobot, nilai per dosen, dan rekap nilai akhir. |
