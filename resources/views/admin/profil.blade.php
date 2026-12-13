@@ -5,6 +5,9 @@
 @section('content')
     @php
         $inisial = \Illuminate\Support\Str::of($user->email)->substr(0, 1)->upper();
+        $label = 'block text-[12px] leading-[1.4] text-ink';
+        $field = 'mt-1 block w-full rounded-lg border border-[#b8b8b8] bg-white px-3 py-2 text-[14px] text-ink focus:border-ink focus:outline-none';
+        $passwordField = 'block w-full rounded-lg border border-[#b8b8b8] bg-white py-2 pr-11 pl-3 text-[14px] text-ink focus:border-ink focus:outline-none';
     @endphp
 
     <x-admin-shell active="Profil">
@@ -34,18 +37,18 @@
                 @csrf
                 @method('PATCH')
 
-                <div class="rounded-[10px] bg-white px-5 py-3.5">
-                    <label class="block text-[12px] leading-[1.4] text-ink" for="adm-email">Email admin</label>
-                    <input class="mt-1 block w-full border-0 bg-transparent p-0 text-[14px] font-medium leading-[1.4] text-ink focus:ring-0"
+                <div>
+                    <label class="{{ $label }}" for="adm-email">Email admin</label>
+                    <input class="{{ $field }}"
                            id="adm-email" name="email" type="email" value="{{ old('email', $user->email) }}" required autocomplete="username">
                     @error('email')
                         <span class="mt-1 block text-[12px] leading-[1.4] text-danger">{{ $message }}</span>
                     @enderror
                 </div>
 
-                <div class="rounded-[10px] bg-white px-5 py-3.5">
-                    <span class="block text-[12px] leading-[1.4] text-ink">Peran</span>
-                    <span class="mt-1 block text-[14px] font-medium leading-[1.4] text-ink">{{ ucfirst($user->role) }}</span>
+                <div>
+                    <span class="{{ $label }}">Peran</span>
+                    <span class="mt-1 block rounded-lg border border-[#b8b8b8] bg-white/60 px-3 py-2 text-[14px] text-ink">{{ ucfirst($user->role) }}</span>
                 </div>
 
                 <div class="flex justify-end">
@@ -62,29 +65,38 @@
                 @csrf
                 @method('PUT')
 
-                <div class="rounded-[10px] bg-white px-5 py-3.5">
-                    <label class="block text-[12px] leading-[1.4] text-ink" for="adm-sandi-lama">Kata sandi saat ini</label>
-                    <input class="mt-1 block w-full border-0 bg-transparent p-0 text-[14px] font-medium leading-[1.4] text-ink focus:ring-0"
-                           id="adm-sandi-lama" name="current_password" type="password" autocomplete="current-password" required>
+                <div>
+                    <label class="{{ $label }}" for="adm-sandi-lama">Kata sandi saat ini</label>
+                    <div class="relative mt-1">
+                        <input class="{{ $passwordField }}"
+                               id="adm-sandi-lama" name="current_password" type="password" autocomplete="current-password" required>
+                        <x-password-toggle for="adm-sandi-lama" />
+                    </div>
                     @error('current_password', 'updatePassword')
                         <span class="mt-1 block text-[12px] leading-[1.4] text-danger">{{ $message }}</span>
                     @enderror
                 </div>
 
                 <div class="grid gap-4 md:grid-cols-2">
-                    <div class="rounded-[10px] bg-white px-5 py-3.5">
-                        <label class="block text-[12px] leading-[1.4] text-ink" for="adm-sandi-baru">Kata sandi baru</label>
-                        <input class="mt-1 block w-full border-0 bg-transparent p-0 text-[14px] font-medium leading-[1.4] text-ink focus:ring-0"
-                               id="adm-sandi-baru" name="password" type="password" autocomplete="new-password" required>
+                    <div>
+                        <label class="{{ $label }}" for="adm-sandi-baru">Kata sandi baru</label>
+                        <div class="relative mt-1">
+                            <input class="{{ $passwordField }}"
+                                   id="adm-sandi-baru" name="password" type="password" autocomplete="new-password" required>
+                            <x-password-toggle for="adm-sandi-baru" />
+                        </div>
                         @error('password', 'updatePassword')
                             <span class="mt-1 block text-[12px] leading-[1.4] text-danger">{{ $message }}</span>
                         @enderror
                     </div>
 
-                    <div class="rounded-[10px] bg-white px-5 py-3.5">
-                        <label class="block text-[12px] leading-[1.4] text-ink" for="adm-sandi-ulang">Ulangi kata sandi baru</label>
-                        <input class="mt-1 block w-full border-0 bg-transparent p-0 text-[14px] font-medium leading-[1.4] text-ink focus:ring-0"
-                               id="adm-sandi-ulang" name="password_confirmation" type="password" autocomplete="new-password" required>
+                    <div>
+                        <label class="{{ $label }}" for="adm-sandi-ulang">Ulangi kata sandi baru</label>
+                        <div class="relative mt-1">
+                            <input class="{{ $passwordField }}"
+                                   id="adm-sandi-ulang" name="password_confirmation" type="password" autocomplete="new-password" required>
+                            <x-password-toggle for="adm-sandi-ulang" />
+                        </div>
                     </div>
                 </div>
 

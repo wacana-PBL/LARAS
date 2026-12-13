@@ -88,7 +88,7 @@
                         </a>
                     @endif
 
-                    <div class="mt-[59px] flex justify-end max-[421px]:mt-5">
+                    <div class="mt-[59px] flex justify-center max-[421px]:mt-5">
                         <button id="login-submit"
                                 @disabled(! old('consent'))
                                 class="h-8 w-[110px] cursor-pointer rounded-[15px] btn-primary bg-brand text-[20px] font-medium leading-none text-black focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#111111] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:shadow-none max-[421px]:w-full"
