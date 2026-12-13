@@ -10,7 +10,12 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
   Jangan tertukar dengan app **LARAS Laravel** (lama, tidak dipakai) atau app beranda.
 - Dockerfile inline melakukan `git fetch` ke **hash commit tetap** dari `wacana-PBL/LARAS`,
   lalu `npm run build` dan `composer install --no-dev`. Mendorong ke `main` saja **tidak** men-deploy.
-- Database: Neon Postgres (connection string di env `DB_URL` Coolify). `.env.production` lokal tidak sama dengan server.
+- Database: Neon Postgres **Singapura** (`ap-southeast-1`), endpoint `ep-young-feather-…` (host langsung, tanpa `-pooler`),
+  database **`laras_production`**. Connection string di env `DB_URL` Coolify. `.env.production` lokal tidak sama dengan server.
+  Database `neondb` di project yang sama dipakai untuk pengembangan lokal: **jangan** arahkan produksi ke sana,
+  dan jangan arahkan `.env` lokal ke `laras_production`.
+- Database lama: Neon US (`us-east-2`), endpoint `ep-nameless-queen-…`, database `neondb`. Tidak dipakai sejak
+  2026-12-13 18:24 UTC, tetapi **jangan dihapus atau diubah**: itu cadangan rollback (lihat bagian Rollback).
 - Volume persisten hanya `/app/storage/app`. Sesi (`storage/framework/sessions`) hilang saat redeploy,
   jadi pengguna perlu login ulang setelah deploy.
 - Container **tidak** menjalankan migrasi saat start; migrasi dijalankan manual setelah deploy.
@@ -52,6 +57,19 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
 4. Data bisa dipulihkan dari dump (`pg_restore`), tetapi itu menimpa data baru; lakukan hanya bila perlu
    dan sebaiknya ke branch Neon baru dulu.
 
+### Rollback pindah database (Neon Singapura → Neon US)
+
+Data di US berhenti pada 2026-12-13 18:23 UTC; data yang masuk ke Singapura sesudahnya tidak ikut kembali.
+
+1. `php artisan down` di container LARAS Production.
+2. Bila data baru perlu dibawa: `pg_dump -Fc` database `laras_production` ke `/root/backups`, lalu restore ke US
+   (sebaiknya ke branch/database Neon US baru dulu, bukan langsung menimpa `neondb`).
+3. Ambil URL US lama dari `/root/backups/coolify-laras-production-db-url-us-20261213T182304Z.secret` (rahasia, jangan dicetak)
+   dan pasang sebagai `DB_URL` app LARAS Production di Coolify (Configuration → Environment Variables), lalu Deploy
+   tanpa mengubah Dockerfile.
+4. Periksa `docker exec <container> printenv DB_URL` menunjuk host `ep-nameless-queen-…us-east-2`, situs tidak maintenance,
+   `/login` → 200.
+
 ## Backup
 
 - Lokasi: `/root/backups` di server (folder `chmod 700`, file `chmod 600`).
@@ -65,6 +83,9 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
     sh -c 'pg_dump -Fc --no-owner -d "$U" -f /b/laras-neondb-manual-$(date -u +%Y%m%dT%H%M%SZ).dump'
   docker run --rm -v /root/backups:/b postgres:18-alpine pg_restore -l /b/<file>.dump | head
   ```
+- Backup terakhir dari database US sebelum pindah: `laras-neondb-pra-pindah-sg-20261213T182304Z.dump`, beserta
+  `counts-us-…`/`counts-sg-…` (jumlah baris semua tabel dan nilai sequence; keduanya identik saat pindah).
+- Untuk backup database produksi sekarang, nama file pakai `laras-production-<keterangan>-<UTC timestamp>.dump`.
 - Di folder yang sama juga ada salinan Dockerfile Coolify dan daftar env non-rahasia sebelum deploy.
 
 ## Catatan perbaikan keamanan
@@ -89,3 +110,4 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
 | 2026-12-13 | `bcf995e` | mahasiswa hanya bisa mengajukan atas nama sendiri dengan status `pending` (PR #35), tanpa migrasi |
 | 2026-12-13 | `aa8f62e` | pill profil navbar dikecilkan (PR #37), hanya view, tanpa migrasi |
 | 2026-12-13 | `26010ae` | hanya admin yang menjadwalkan, hapus plotting dosen dan route ubah pengajuan (PR #38), tanpa migrasi |
+| 2026-12-13 | `26010ae` | DB pindah ke Neon Singapura, database `laras_production` (commit sama, tanpa migrasi); query ~730 ms → ~6 ms |
