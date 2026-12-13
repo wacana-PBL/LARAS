@@ -67,6 +67,18 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
   ```
 - Di folder yang sama juga ada salinan Dockerfile Coolify dan daftar env non-rahasia sebelum deploy.
 
+## Catatan perbaikan keamanan
+
+- 2026-12-13, penjadwalan dan plotting: hanya admin yang boleh membuat jadwal (`JadwalPolicy::create`);
+  route mahasiswa `GET /mahasiswa/pengajuan/jadwal` dan `POST /mahasiswa/create/pengajuan/jadwal` dihapus,
+  dan pengajuan mahasiswa (bimbingan, sempro, sidang) hanya disimpan tanpa membuat jadwal.
+  Route `GET/PUT /dosen/plotting` dihapus (plotting hanya di menu admin); dosen tetap menerima/menolak
+  penugasannya lewat `PATCH /dosen/pengajuan/{id}/keputusan`, yang hanya berlaku bagi dosen yang ditugaskan.
+  `id_pengajuan` dan `id_dosen` jadwal wajib angka sehingga input asal-asalan jadi error validasi.
+  Route ubah pengajuan yang tidak dipakai UI dihapus: `GET /dosen/pengajuan/update/{id}`,
+  `GET /admin/pengajuan/update/{id}`, `PUT /mahasiswa/update/pengajuan/jadwal`.
+  Test: `tests/Feature/CelahPenjadwalanPlottingTest.php`.
+
 ## Riwayat
 
 | Tanggal | Commit main | Catatan |
@@ -75,3 +87,4 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
 | 2026-12-13 | `c4ad3e2` | perbaikan 5 bug testing (PR #32), migrasi `rubrik_kriterias`, sesi/cache `file` |
 | 2026-12-13 | `a000479` | tolak dosen usulan ganda dan pengajuan pembimbing dobel (PR #34), tanpa migrasi |
 | 2026-12-13 | `bcf995e` | mahasiswa hanya bisa mengajukan atas nama sendiri dengan status `pending` (PR #35), tanpa migrasi |
+| 2026-12-13 | `aa8f62e` | pill profil navbar dikecilkan (PR #37), hanya view, tanpa migrasi |

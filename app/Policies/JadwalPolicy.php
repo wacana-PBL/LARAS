@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Jadwal;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class JadwalPolicy
 {
@@ -21,13 +20,14 @@ class JadwalPolicy
      */
     public function view(User $user, Jadwal $jadwal): bool
     {
-        if($user->role === 'admin') {
+        if ($user->role === 'admin') {
             return true;
-        }elseif($user->role === 'dosen') {
+        } elseif ($user->role === 'dosen') {
             return $jadwal->dosen->id_pengguna === $user->id;
-        }elseif($user->role === 'mahasiswa') {
+        } elseif ($user->role === 'mahasiswa') {
             return $jadwal->pengajuan?->mahasiswa->id_pengguna === $user->id;
         }
+
         return false;
     }
 
@@ -36,10 +36,7 @@ class JadwalPolicy
      */
     public function create(User $user): bool
     {
-        if($user->role === 'dosen'){
-            return false;
-        }
-        return true;
+        return $user->role === 'admin';
     }
 
     /**
@@ -47,7 +44,7 @@ class JadwalPolicy
      */
     public function update(User $user, Jadwal $jadwal): bool
     {
-        if($user->role === 'admin') {
+        if ($user->role === 'admin') {
             return true;
         }
 
@@ -59,9 +56,10 @@ class JadwalPolicy
      */
     public function delete(User $user, Jadwal $jadwal): bool
     {
-        if($user->role === 'admin') {
+        if ($user->role === 'admin') {
             return true;
         }
+
         return false;
     }
 
@@ -70,9 +68,10 @@ class JadwalPolicy
      */
     public function restore(User $user, Jadwal $jadwal): bool
     {
-        if($user->role === 'admin') {
+        if ($user->role === 'admin') {
             return true;
         }
+
         return false;
     }
 
