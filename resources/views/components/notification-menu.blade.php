@@ -6,7 +6,7 @@
             data-notif-toggle
             aria-expanded="false"
             aria-controls="notif-panel"
-            aria-label="Notifikasi, {{ $unread }} belum dibaca">
+            aria-label="{{ $unread > 0 ? 'Notifikasi, '.$unread.' belum dibaca' : 'Notifikasi, tidak ada yang belum dibaca' }}">
         <svg class="size-5 max-[1101px]:size-[18px] max-[421px]:size-[15px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 3.4a5.6 5.6 0 0 0-5.6 5.6v3.3L4.9 15.4h14.2l-1.5-3.1V9A5.6 5.6 0 0 0 12 3.4Z"
                   stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
@@ -33,31 +33,37 @@
             @endif
         </div>
 
-        <ul class="m-0 max-h-[326px] list-none overflow-y-auto p-0">
-            @foreach ($items as $notification)
-                <li class="border-b border-line last:border-b-0"
-                    data-notif-item
-                    @if (! $notification['unread']) data-read="true" @endif>
-                    <div class="flex gap-2.5 px-[18px] py-[13px] transition-colors @if (! empty($notification['href'])) cursor-pointer hover:bg-brand-soft @endif"
-                         @if (! empty($notification['href'])) data-notif-href="{{ $notification['href'] }}" @endif>
-                    <span @class([
-                        'mt-[7px] size-2 shrink-0 rounded-full',
-                        'bg-brand' => $notification['unread'],
-                        'bg-transparent' => ! $notification['unread'],
-                    ]) data-notif-dot></span>
+        @if (count($items) > 0)
+            <ul class="m-0 max-h-[326px] list-none overflow-y-auto p-0">
+                @foreach ($items as $notification)
+                    <li class="border-b border-line last:border-b-0"
+                        data-notif-item
+                        @if (! $notification['unread']) data-read="true" @endif>
+                        <div class="flex gap-2.5 px-[18px] py-[13px] transition-colors @if (! empty($notification['href'])) cursor-pointer hover:bg-brand-soft @endif"
+                             @if (! empty($notification['href'])) data-notif-href="{{ $notification['href'] }}" @endif>
+                        <span @class([
+                            'mt-[7px] size-2 shrink-0 rounded-full',
+                            'bg-brand' => $notification['unread'],
+                            'bg-transparent' => ! $notification['unread'],
+                        ]) data-notif-dot></span>
 
-                    <div class="min-w-0 flex-1">
-                        <p @class([
-                            'm-0 text-[14px] leading-[1.35]',
-                            'font-semibold text-ink-panel' => $notification['unread'],
-                            'font-normal text-[#3c414a]' => ! $notification['unread'],
-                        ]) data-notif-title>{{ $notification['title'] }}</p>
-                        <p class="mt-1 mb-0 text-[13px] leading-[1.45] text-[#555b65]">{{ $notification['body'] }}</p>
-                        <p class="mt-1.5 mb-0 text-[12px] leading-none text-slate">{{ $notification['time'] }}</p>
-                    </div>
-                    </div>
-                </li>
-            @endforeach
-        </ul>
+                        <div class="min-w-0 flex-1">
+                            <p @class([
+                                'm-0 text-[14px] leading-[1.35]',
+                                'font-semibold text-ink-panel' => $notification['unread'],
+                                'font-normal text-[#3c414a]' => ! $notification['unread'],
+                            ]) data-notif-title>{{ $notification['title'] }}</p>
+                            <p class="mt-1 mb-0 text-[13px] leading-[1.45] text-[#555b65]">{{ $notification['body'] }}</p>
+                            <p class="mt-1.5 mb-0 text-[12px] leading-none text-slate">{{ $notification['time'] }}</p>
+                        </div>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <div class="px-[18px] py-6 text-center">
+                <p class="m-0 text-[13px] leading-[1.45] text-[#555b65]">Belum ada notifikasi.</p>
+            </div>
+        @endif
     </div>
 </div>

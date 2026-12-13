@@ -4,7 +4,6 @@ namespace App\View\Components;
 
 use Closure;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Route;
 use Illuminate\View\Component;
 
 class Navbar extends Component
@@ -62,32 +61,9 @@ class Navbar extends Component
             ];
         }, $items);
 
-        $this->notifications = $variant === 'admin' ? [
-            [
-                'title' => 'Pengajuan judul baru',
-                'body' => 'Nadra Saputra mengajukan judul skripsi dan menunggu verifikasi.',
-                'time' => '30 menit lalu',
-                'unread' => true,
-            ],
-            [
-                'title' => 'Berkas sempro masuk',
-                'body' => 'Tiga mahasiswa mengunggah berkas pendaftaran seminar proposal.',
-                'time' => '2 jam lalu',
-                'unread' => true,
-            ],
-            [
-                'title' => 'Berita acara belum lengkap',
-                'body' => 'Sempro 18 Nov 2026 belum memiliki berita acara yang diunggah.',
-                'time' => '1 hari lalu',
-                'unread' => false,
-            ],
-            [
-                'title' => 'Permintaan ganti jadwal',
-                'body' => 'Bambang Warsuta mengajukan penggeseran jadwal bimbingan.',
-                'time' => '2 hari lalu',
-                'unread' => false,
-            ],
-        ] : [
+        $isAdmin = $variant === 'admin' || auth()->user()?->role === 'admin';
+
+        $this->notifications = $isAdmin ? [] : [
             [
                 'title' => 'Pendaftaran sidang perlu diperbaiki',
                 'body' => 'Lampiran hasil pengujian belum diunggah.',

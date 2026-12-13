@@ -65,7 +65,7 @@
         'bg-brand hover:bg-brand-dark' => $orange,
         'bg-stage hover:bg-brand' => ! $orange,
     ])>
-        <x-notification-menu :items="$notifications" :unread="count(array_filter($notifications, fn ($notification) => $notification['unread']))" />
+        <x-notification-menu :items="$notifications" :unread="count(array_filter($notifications, fn ($notification) => ! empty($notification['unread'])))" />
 
         <button class="flex size-10 items-center justify-center rounded-lg bg-danger text-white transition-colors hover:bg-danger-dark max-[1101px]:size-9 max-[1101px]:rounded-[7px] max-[421px]:size-7 max-[421px]:rounded-md"
                 type="button" aria-label="Keluar" data-notif-open="logout-confirm">

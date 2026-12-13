@@ -8,6 +8,8 @@ use App\Models\Dosen;
 use App\Models\Konsultasi;
 use App\Models\Pengajuan;
 use App\Models\User;
+use App\Services\PersyaratanSkripsi;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -118,6 +120,58 @@ class DosenController extends Controller
             ->all();
 
         return view('dosen.dashboard', compact('dosen', 'metrics', 'activities', 'pendingGrades'));
+    }
+
+    /**
+     * Daftar mahasiswa bimbingan milik dosen yang login, memakai relasi pembimbing yang sama dengan dashboard.
+     */
+    public function pantauanMahasiswa(Request $request, PersyaratanSkripsi $persyaratanSkripsi): View
+    {
+        $dosen = $request->user()->dosen;
+
+        $pengajuanTerbaru = $dosen
+            ? $dosen->pengajuanPembimbing()
+                ->where('status_pembimbing', 'diterima')
+                ->with('mahasiswa')
+                ->latest('id')
+                ->get()
+                ->filter(fn (Pengajuan $pengajuan) => $pengajuan->mahasiswa !== null)
+                ->unique('id_mahasiswa')
+                ->values()
+            : collect();
+
+        $kesiapanPerMahasiswa = $persyaratanSkripsi->periksaBanyak($pengajuanTerbaru->pluck('mahasiswa'));
+
+        $mahasiswaBimbingan = $pengajuanTerbaru->map(function (Pengajuan $pengajuan) use ($kesiapanPerMahasiswa) {
+            $kesiapan = $kesiapanPerMahasiswa[$pengajuan->id_mahasiswa] ?? null;
+            $siapSidang = $kesiapan !== null
+                && collect($kesiapan['syarat'])->every(fn (array $item) => $item['terpenuhi']);
+
+            return [
+                'nama' => $pengajuan->mahasiswa->nama_mahasiswa ?? 'Mahasiswa',
+                'nim' => $pengajuan->mahasiswa->nim ?? '-',
+                'judul' => $pengajuan->judul_penelitian ?? '-',
+                'tahap' => Str::headline($pengajuan->jenis_pengajuan ?? 'Pengajuan'),
+                'bimbingan_valid' => $kesiapan['jumlah_konsultasi'] ?? 0,
+                'status' => $siapSidang ? 'Siap Sidang' : 'Dalam Bimbingan',
+            ];
+        });
+
+        $ringkasan = [
+            'total' => $mahasiswaBimbingan->count(),
+            'siap_sidang' => $mahasiswaBimbingan->where('status', 'Siap Sidang')->count(),
+            'menunggu_acc' => $dosen
+                ? Konsultasi::where('id_dosen', $dosen->id)
+                    ->where('status_logbook', 'submitted')
+                    ->where('status_approval', 'pending')
+                    ->count()
+                : 0,
+        ];
+
+        return view('dosen.pantauan-mahasiswa', [
+            'mahasiswaBimbingan' => $mahasiswaBimbingan->all(),
+            'ringkasan' => $ringkasan,
+        ]);
     }
 
     /**
