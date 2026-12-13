@@ -18,13 +18,13 @@ class PersyaratanSkripsi
      *
      * @return array{sempro: ?Pengajuan, jumlah_konsultasi: int, syarat: array, pengajuan_aktif: ?Pengajuan, alasan_blokir: array, boleh_daftar: bool}
      */
-    public function periksa(Mahasiswa $mahasiswa, ?Collection $pengajuans = null): array
+    public function periksa(Mahasiswa $mahasiswa, ?Collection $pengajuans = null, ?int $jumlahKonsultasi = null): array
     {
         $pengajuans ??= $mahasiswa->pengajuan()->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
             ->with(['beritaAcara', 'pembimbing'])->latest('id')->get();
         $pengajuans = $pengajuans->where('id_mahasiswa', $mahasiswa->id)->sortByDesc('id');
         $sempro = $pengajuans->firstWhere('jenis_pengajuan', 'seminar proposal');
-        $jumlah = Konsultasi::where(function ($query) use ($mahasiswa) {
+        $jumlah = $jumlahKonsultasi ?? Konsultasi::where(function ($query) use ($mahasiswa) {
             $query->where('id_mahasiswa', $mahasiswa->id)
                 ->orWhere(fn ($legacy) => $legacy->whereNull('id_mahasiswa')
                     ->whereHas('pengajuan', fn ($pengajuan) => $pengajuan->where('id_mahasiswa', $mahasiswa->id)));
@@ -66,6 +66,57 @@ class PersyaratanSkripsi
             'sempro' => $sempro, 'jumlah_konsultasi' => $jumlah, 'syarat' => $syarat,
             'pengajuan_aktif' => $aktif, 'alasan_blokir' => $alasan, 'boleh_daftar' => $alasan === [],
         ];
+    }
+
+    /**
+     * Periksa persyaratan skripsi untuk banyak mahasiswa tanpa query N+1.
+     *
+     * @param  iterable<int, Mahasiswa|null>  $mahasiswas
+     * @return array<int, array{sempro: ?Pengajuan, jumlah_konsultasi: int, syarat: array, pengajuan_aktif: ?Pengajuan, alasan_blokir: array, boleh_daftar: bool}>
+     */
+    public function periksaBanyak(iterable $mahasiswas): array
+    {
+        $daftar = collect($mahasiswas)->filter()->unique('id')->values();
+        if ($daftar->isEmpty()) {
+            return [];
+        }
+
+        $ids = $daftar->pluck('id')->all();
+
+        $pengajuanPerMahasiswa = Pengajuan::whereIn('id_mahasiswa', $ids)
+            ->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
+            ->with(['beritaAcara', 'pembimbing'])
+            ->latest('id')
+            ->get()
+            ->groupBy('id_mahasiswa');
+
+        $jumlahPerMahasiswa = Konsultasi::query()
+            ->leftJoin('pengajuans', 'pengajuans.id', '=', 'konsultasis.id_pengajuan')
+            ->where('konsultasis.status_approval', 'approved')
+            ->where('konsultasis.status_logbook', 'approved')
+            ->where(fn ($query) => $query
+                ->whereNull('konsultasis.status_presensi')
+                ->orWhere('konsultasis.status_presensi', '!=', 'tidak_hadir'))
+            ->where(fn ($query) => $query
+                ->whereIn('konsultasis.id_mahasiswa', $ids)
+                ->orWhere(fn ($legacy) => $legacy
+                    ->whereNull('konsultasis.id_mahasiswa')
+                    ->whereIn('pengajuans.id_mahasiswa', $ids)))
+            ->selectRaw('COALESCE(konsultasis.id_mahasiswa, pengajuans.id_mahasiswa) as mahasiswa_id, COUNT(*) as total')
+            ->groupBy(DB::raw('COALESCE(konsultasis.id_mahasiswa, pengajuans.id_mahasiswa)'))
+            ->pluck('total', 'mahasiswa_id')
+            ->map(fn ($total) => (int) $total);
+
+        $hasil = [];
+        foreach ($daftar as $mahasiswa) {
+            $hasil[$mahasiswa->id] = $this->periksa(
+                $mahasiswa,
+                new Collection($pengajuanPerMahasiswa->get($mahasiswa->id, [])),
+                $jumlahPerMahasiswa->get($mahasiswa->id, 0),
+            );
+        }
+
+        return $hasil;
     }
 
     public function daftarkan(Mahasiswa $mahasiswa): Pengajuan

@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreDosenRequest;
+use App\Http\Requests\UpdateDosenRequest;
 use App\Models\Dosen;
 use App\Models\Konsultasi;
 use App\Models\Pengajuan;
-use App\Http\Requests\StoreDosenRequest;
-use App\Http\Requests\UpdateDosenRequest;
 use App\Models\User;
+use App\Services\PersyaratanSkripsi;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -121,6 +123,58 @@ class DosenController extends Controller
     }
 
     /**
+     * Daftar mahasiswa bimbingan milik dosen yang login, memakai relasi pembimbing yang sama dengan dashboard.
+     */
+    public function pantauanMahasiswa(Request $request, PersyaratanSkripsi $persyaratanSkripsi): View
+    {
+        $dosen = $request->user()->dosen;
+
+        $pengajuanTerbaru = $dosen
+            ? $dosen->pengajuanPembimbing()
+                ->where('status_pembimbing', 'diterima')
+                ->with('mahasiswa')
+                ->latest('id')
+                ->get()
+                ->filter(fn (Pengajuan $pengajuan) => $pengajuan->mahasiswa !== null)
+                ->unique('id_mahasiswa')
+                ->values()
+            : collect();
+
+        $kesiapanPerMahasiswa = $persyaratanSkripsi->periksaBanyak($pengajuanTerbaru->pluck('mahasiswa'));
+
+        $mahasiswaBimbingan = $pengajuanTerbaru->map(function (Pengajuan $pengajuan) use ($kesiapanPerMahasiswa) {
+            $kesiapan = $kesiapanPerMahasiswa[$pengajuan->id_mahasiswa] ?? null;
+            $siapSidang = $kesiapan !== null
+                && collect($kesiapan['syarat'])->every(fn (array $item) => $item['terpenuhi']);
+
+            return [
+                'nama' => $pengajuan->mahasiswa->nama_mahasiswa ?? 'Mahasiswa',
+                'nim' => $pengajuan->mahasiswa->nim ?? '-',
+                'judul' => $pengajuan->judul_penelitian ?? '-',
+                'tahap' => Str::headline($pengajuan->jenis_pengajuan ?? 'Pengajuan'),
+                'bimbingan_valid' => $kesiapan['jumlah_konsultasi'] ?? 0,
+                'status' => $siapSidang ? 'Siap Sidang' : 'Dalam Bimbingan',
+            ];
+        });
+
+        $ringkasan = [
+            'total' => $mahasiswaBimbingan->count(),
+            'siap_sidang' => $mahasiswaBimbingan->where('status', 'Siap Sidang')->count(),
+            'menunggu_acc' => $dosen
+                ? Konsultasi::where('id_dosen', $dosen->id)
+                    ->where('status_logbook', 'submitted')
+                    ->where('status_approval', 'pending')
+                    ->count()
+                : 0,
+        ];
+
+        return view('dosen.pantauan-mahasiswa', [
+            'mahasiswaBimbingan' => $mahasiswaBimbingan->all(),
+            'ringkasan' => $ringkasan,
+        ]);
+    }
+
+    /**
      * Show the form for creating a new resource.
      */
     public function create()
@@ -158,17 +212,14 @@ class DosenController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Dosen $dosen, $id)
-    {
-
-    }
+    public function show(Dosen $dosen, $id) {}
 
     /**
      * Show the form for editing the specified resource.
      */
     public function edit(Dosen $dosen)
     {
-       $dosen = Dosen::with('user')->findOrFail($dosen->id);
+        $dosen = Dosen::with('user')->findOrFail($dosen->id);
 
         return view('dosen.show', compact('dosen'));
     }
@@ -180,7 +231,7 @@ class DosenController extends Controller
     {
         $validated = $request->validate([
             'nama_dosen' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $dosen->user->id,
+            'email' => 'required|email|unique:users,email,'.$dosen->user->id,
             'password' => 'required|string|min:8',
         ]);
         $dosen = Dosen::with('user')->findOrFail($dosen->id);
@@ -195,6 +246,7 @@ class DosenController extends Controller
                 'nama_dosen' => $validated['nama_dosen'],
             ]);
         });
+
         return redirect()->route('dosen.show', $dosen->id)->with('success', 'Dosen berhasil diperbarui.');
 
     }
@@ -204,19 +256,20 @@ class DosenController extends Controller
      */
     public function destroy(Dosen $dosen)
     {
-        if($dosen->id) {
+        if ($dosen->id) {
             $dosen = Dosen::with('user')->findOrFail($dosen->id);
             DB::transaction(function () use ($dosen) {
                 $dosen->user->delete();
                 $dosen->delete();
             });
-        }elseif(!$dosen->id) {
-        DB::transaction(function () {
-            $userIDs = Dosen::pluck('id_pengguna')->filter();
-            Dosen::query()->delete();
-            User::whereIn('id', $userIDs)->delete();
-        });
+        } elseif (! $dosen->id) {
+            DB::transaction(function () {
+                $userIDs = Dosen::pluck('id_pengguna')->filter();
+                Dosen::query()->delete();
+                User::whereIn('id', $userIDs)->delete();
+            });
         }
+
         return redirect()->route('admin.dashboard')->with('success', 'Dosen berhasil dihapus.');
 
     }

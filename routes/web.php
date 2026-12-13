@@ -95,7 +95,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
             Route::get('/detail-penilaian/{pengajuan?}', [PenilaianController::class, 'detailSempro'])->name('detail-penilaian.form');
             Route::post('/detail-penilaian/{pengajuan}', [PenilaianController::class, 'storeSempro'])->name('detail-penilaian.store');
-            Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
+            Route::get('/pantauan-mahasiswa', [DosenController::class, 'pantauanMahasiswa'])->name('pantauan-mahasiswa');
             Route::get('/penilaian/{pengajuan}', [PenilaianController::class, 'show'])->name('penilaian.show');
             Route::post('/penilaian/{pengajuan}', [PenilaianController::class, 'store'])->name('penilaian.store');
         });
