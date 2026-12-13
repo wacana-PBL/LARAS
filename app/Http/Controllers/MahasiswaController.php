@@ -25,7 +25,7 @@ class MahasiswaController extends Controller
         $mahasiswa = $request->user()->mahasiswa;
 
         $pengajuans = $mahasiswa
-            ? Pengajuan::with(['seminar_proposal', 'skripsi', 'jadwal', 'dokumen', 'penilaians.details.dosen'])
+            ? Pengajuan::with(['seminar_proposal', 'skripsi', 'jadwal', 'dokumen', 'beritaAcara', 'penilaians.details.dosen'])
                 ->where('id_mahasiswa', $mahasiswa->id)
                 ->latest('id')
                 ->get()
@@ -200,6 +200,13 @@ class MahasiswaController extends Controller
         $nilaiAkhirFormula = $nilaiSemuaPenilai->isNotEmpty()
             ? round((float) $nilaiSemuaPenilai->avg(), 2)
             : $this->nilaiSemproBerbobot($pengajuan);
+
+        // Berita acara yang sudah terbit adalah dokumen resmi: tampilkan nilainya, bukan hasil hitung ulang.
+        $beritaTerbit = $pengajuan->beritaAcara?->status === 'terbit' ? $pengajuan->beritaAcara : null;
+        if ($beritaTerbit) {
+            $lengkap = true;
+            $nilaiAkhirFormula = (float) $beritaTerbit->nilai_akhir;
+        }
 
         return [
             'jenis' => ucwords($pengajuan->jenis_pengajuan ?? 'Sidang'),

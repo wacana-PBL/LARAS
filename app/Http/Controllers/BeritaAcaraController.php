@@ -7,6 +7,7 @@ use App\Models\Pengajuan;
 use App\Services\BeritaAcaraPdf;
 use App\Services\PenilaianSidang;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -25,10 +26,32 @@ class BeritaAcaraController extends Controller
             ->with(array_diff(PenilaianSidang::RELASI, Pengajuan::ROLE_RELATIONS))->latest('id')->paginate(20);
         Pengajuan::muatDosenPeran($pengajuans->getCollection());
         $rekap = $pengajuans->getCollection()->mapWithKeys(fn (Pengajuan $pengajuan) => [
-            $pengajuan->id => $this->penilaian->rekap($pengajuan),
+            $pengajuan->id => $this->rekapTampil($pengajuan),
         ]);
 
         return view('admin.berita-acara', compact('pengajuans', 'rekap'));
+    }
+
+    /**
+     * Rekap untuk kartu admin. Berita acara yang sudah terbit adalah dokumen resmi, jadi nilai dan
+     * keputusannya diambil dari berita acara, bukan dari hitung ulang nilai.
+     *
+     * @return array{lengkap: bool, nilai_akhir: ?float, keputusan: ?string, panel: Collection}
+     */
+    private function rekapTampil(Pengajuan $pengajuan): array
+    {
+        $rekap = $this->penilaian->rekap($pengajuan);
+        $berita = $pengajuan->beritaAcara;
+        if ($berita?->status !== 'terbit') {
+            return $rekap;
+        }
+
+        return [
+            ...$rekap,
+            'lengkap' => true,
+            'nilai_akhir' => (float) $berita->nilai_akhir,
+            'keputusan' => $berita->keputusan ?? $rekap['keputusan'],
+        ];
     }
 
     public function draft(Pengajuan $pengajuan): RedirectResponse

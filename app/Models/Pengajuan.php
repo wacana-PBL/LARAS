@@ -26,6 +26,8 @@ class Pengajuan extends Model
 
     public const ROLE_RELATIONS = ['pembimbing', 'penguji1', 'penguji2', 'penguji3'];
 
+    public const ALASAN_DITOLAK_SEMUA_DOSEN = 'Semua dosen usulan menolak pengajuan ini. Silakan kirim pengajuan baru dengan judul atau dosen lain.';
+
     protected $fillable = [
         'semester', 'status_pengajuan', 'status_kelulusan', 'tanggal_lulus',
         'judul_penelitian', 'jenis_pengajuan',
@@ -218,6 +220,23 @@ class Pengajuan extends Model
         }
 
         return $items;
+    }
+
+    /**
+     * Buang pengajuan pembimbing yang sudah ditolak semua dosen usulan. Data lama bisa masih
+     * berstatus pending karena dulu penolakan terakhir tidak mengubah status pengajuan.
+     */
+    public function scopeTidakDitolakSemuaDosen(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereNull('status_pembimbing')->orWhere('status_pembimbing', '!=', 'ditolak'));
+    }
+
+    /**
+     * Semua dosen usulan menolak (status pengajuan bisa masih pending pada data lama).
+     */
+    public function ditolakSemuaDosen(): bool
+    {
+        return in_array($this->jenis_pengajuan, ['pembimbing', 'bimbingan'], true) && $this->status_pembimbing === 'ditolak';
     }
 
     public function scopeForDosen(Builder $query, int $dosenId, bool $excludeRejected = false): Builder

@@ -6,7 +6,8 @@
     <x-flash-toast validation-message="Periksa isian pengajuan pembimbing." />
 
     @php
-        [$statusPengajuan, $statusBadge] = match ($pengajuan?->status_pengajuan) {
+        $ditolakSemuaDosen = (bool) $pengajuan?->ditolakSemuaDosen();
+        [$statusPengajuan, $statusBadge] = match ($ditolakSemuaDosen ? 'rejected' : $pengajuan?->status_pengajuan) {
             'pending' => ['Menunggu Verifikasi', 'bg-sand text-ink'],
             'approved' => ['Disetujui', 'bg-[#daffe0] text-[#067400]'],
             'rejected' => ['Ditolak', 'bg-red-50 text-red-700'],
@@ -36,10 +37,10 @@
                     @endif
                 </div>
 
-                @if ($pengajuan->status_pengajuan === 'rejected' && filled($pengajuan->alasan_penolakan))
+                @if (($pengajuan->status_pengajuan === 'rejected' && filled($pengajuan->alasan_penolakan)) || $ditolakSemuaDosen)
                     <div class="mt-3 rounded-lg bg-red-50 p-3 text-[13px] leading-[1.45] text-red-800">
                         <p class="m-0 font-semibold">Alasan penolakan</p>
-                        <p class="mt-1 m-0 break-words whitespace-pre-line">{{ $pengajuan->alasan_penolakan }}</p>
+                        <p class="mt-1 m-0 break-words whitespace-pre-line">{{ $pengajuan->alasan_penolakan ?: \App\Models\Pengajuan::ALASAN_DITOLAK_SEMUA_DOSEN }}</p>
                     </div>
                 @endif
 

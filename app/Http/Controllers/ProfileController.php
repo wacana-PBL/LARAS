@@ -23,7 +23,7 @@ class ProfileController extends Controller
     public function index(): View
     {
         $counts = [
-            'pending' => Pengajuan::where('is_active', true)->where('status_pengajuan', 'pending')->count(),
+            'pending' => Pengajuan::where('is_active', true)->where('status_pengajuan', 'pending')->tidakDitolakSemuaDosen()->count(),
             'approved' => Pengajuan::siapDijadwalkan()->count(),
             'today' => Jadwal::whereDate('tanggal_jadwal', Jadwal::hariIni())->count(),
         ];

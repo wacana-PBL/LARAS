@@ -51,15 +51,39 @@ class StorePengajuanRequest extends FormRequest
     }
 
     /**
-     * Get custom messages for validator errors.
+     * Pesan ditulis langsung dalam bahasa Indonesia agar tidak bergantung pada APP_LOCALE server.
      *
      * @return array<string, string>
      */
     public function messages(): array
     {
         return [
+            'required' => ':Attribute wajib diisi.',
+            'string' => ':Attribute harus berupa teks.',
+            'integer' => ':Attribute tidak valid.',
+            'max' => ':Attribute maksimal :max karakter.',
+            'in' => ':Attribute yang dipilih tidak valid.',
+            'exists' => ':Attribute yang dipilih tidak ditemukan.',
+            'judul_penelitian.required_without' => 'Judul penelitian wajib diisi bila tidak memilih judul tawaran dosen.',
             'id_judul_tawaran.prohibited_unless' => 'Judul tawaran dosen hanya dapat dipilih pada pengajuan pembimbing.',
             'usulan_dosen_pembimbing.*.distinct' => 'Dosen usulan tidak boleh sama. Pilih dosen yang berbeda untuk setiap usulan.',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [
+            'semester' => 'semester',
+            'tahun_ajaran' => 'tahun ajaran',
+            'status_pengajuan' => 'status pengajuan',
+            'judul_penelitian' => 'judul penelitian',
+            'jenis_pengajuan' => 'jenis pengajuan',
+            'id_mahasiswa' => 'mahasiswa',
+            'id_judul_tawaran' => 'judul tawaran',
+            'usulan_dosen_pembimbing.*' => 'dosen usulan',
         ];
     }
 }
