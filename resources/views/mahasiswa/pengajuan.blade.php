@@ -25,6 +25,9 @@
 
                 <div class="mt-3 space-y-1.5 text-[14px] leading-[1.45] text-ink">
                     <p class="m-0"><strong>Judul:</strong> {{ $pengajuan->judul_penelitian }}</p>
+                    @if ($pengajuan->judulTawaran)
+                        <p class="m-0 text-[13px] text-muted">Judul tawaran dari {{ $pengajuan->judulTawaran->dosen?->nama_dosen ?? 'dosen' }}</p>
+                    @endif
                     @if ($pengajuan->created_at)
                         <p class="m-0 text-[13px] text-muted">Dikirim pada {{ $pengajuan->created_at->locale('id')->translatedFormat('d M Y, H:i') }}</p>
                     @endif
@@ -51,7 +54,7 @@
         @endif
 
         @foreach ($errors->getMessages() as $field => $messages)
-            @continue($field === 'judul_penelitian' || str_starts_with($field, 'usulan_dosen_pembimbing.'))
+            @continue(in_array($field, ['judul_penelitian', 'id_judul_tawaran'], true) || str_starts_with($field, 'usulan_dosen_pembimbing.'))
             @foreach ($messages as $message)
                 <p class="mt-2 text-[14px] leading-[1.45] text-red-800" role="alert">{{ $message }}</p>
             @endforeach
@@ -83,6 +86,41 @@
                 <h2 class="m-0 text-[18px] font-semibold leading-[1.5] max-[421px]:text-[16px]" id="pgj-topic">Data Topik</h2>
 
                 <div class="mt-[25px] flex items-start gap-4 max-[1101px]:flex-col max-[1101px]:items-stretch max-[1101px]:gap-1.5">
+                    <label class="flex-[0_0_184px] pt-3 text-base font-normal leading-[1.5] max-[1101px]:flex-none max-[1101px]:text-[15px]" for="pgj-judul-tawaran">Sumber Judul</label>
+                    <div class="min-w-0 flex-1">
+                        <div class="relative">
+                            <select class="h-12 w-full cursor-pointer appearance-none rounded-lg border border-muted bg-white pr-9 pl-[15px] text-[14px] text-ink"
+                                    id="pgj-judul-tawaran" name="id_judul_tawaran" data-judul-tawaran-select
+                                    @error('id_judul_tawaran') aria-invalid="true" aria-describedby="pgj-judul-tawaran-error" @enderror>
+                                <option value="">Topik mandiri (isi judul sendiri)</option>
+                                @foreach ($judulTawarans as $judulTawaran)
+                                    <option value="{{ $judulTawaran->id }}"
+                                            data-judul="{{ $judulTawaran->judul }}"
+                                            data-dosen="{{ $judulTawaran->dosen?->nama_dosen }}"
+                                            data-deskripsi="{{ $judulTawaran->deskripsi }}"
+                                            @selected((string) old('id_judul_tawaran') === (string) $judulTawaran->id)>
+                                        {{ $judulTawaran->judul }} — {{ $judulTawaran->dosen?->nama_dosen }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <svg class="pointer-events-none absolute top-1/2 right-3 h-[7px] w-[14px] -translate-y-1/2 text-ink" viewBox="0 0 14 7" fill="none" aria-hidden="true">
+                                <path d="M1 1l6 5 6-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <p class="mt-1 text-[13px] leading-[1.45] text-muted" data-judul-tawaran-info>
+                            @if ($judulTawarans->isEmpty())
+                                Belum ada judul yang ditawarkan dosen.
+                            @else
+                                Pilih judul dari dosen untuk otomatis mengusulkan dosen tersebut sebagai pembimbing.
+                            @endif
+                        </p>
+                        @error('id_judul_tawaran')
+                            <p class="mt-1 text-sm text-red-800" id="pgj-judul-tawaran-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="mt-[25px] flex items-start gap-4 max-[1101px]:flex-col max-[1101px]:items-stretch max-[1101px]:gap-1.5">
                     <label class="flex-[0_0_184px] pt-3 text-base font-normal leading-[1.5] max-[1101px]:flex-none max-[1101px]:text-[15px]" for="pgj-judul">Judul Proposal</label>
                     <div class="min-w-0 flex-1">
                         <input class="block h-12 w-full rounded-lg border border-muted bg-white px-[15px] text-[14px] text-ink outline-offset-2 placeholder:text-ink"
@@ -104,6 +142,7 @@
                             type="button" data-notif-open="notif-petunjuk-pengajuan">Petunjuk</button>
                 </div>
                 <p class="mt-[5px] text-[14px] leading-[1.45]">Urutkan hingga 3 usulan dosen. Pembimbing ditetapkan setelah proses persetujuan.</p>
+                <p class="mt-1 text-[13px] leading-[1.45] text-muted" data-judul-tawaran-usulan hidden>Judul tawaran dipilih: usulan pembimbing otomatis dosen pemilik judul.</p>
                 @if ($dosens->isEmpty())
                     <p class="mt-2 text-sm">Daftar dosen pembimbing belum tersedia.</p>
                 @endif
@@ -168,4 +207,53 @@
         <p class="m-0">Topik dari Dosen: pilih topik yang ditawarkan dosen.</p>
         <p class="m-0">Isi data topik, lalu usulkan dosen pembimbing.</p>
     </x-notif-dialog>
+
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const select = document.querySelector('[data-judul-tawaran-select]');
+                const judulInput = document.getElementById('pgj-judul');
+                const info = document.querySelector('[data-judul-tawaran-info]');
+                const usulanNote = document.querySelector('[data-judul-tawaran-usulan]');
+                const dosenSelects = document.querySelectorAll('select[name="usulan_dosen_pembimbing[]"]');
+
+                if (!select || !judulInput) {
+                    return;
+                }
+
+                const defaultInfo = info ? info.textContent.trim() : '';
+                let judulMandiri = judulInput.value;
+
+                const terapkan = () => {
+                    const option = select.selectedOptions[0];
+                    const dipilih = Boolean(select.value);
+
+                    if (dipilih) {
+                        if (!judulInput.readOnly) {
+                            judulMandiri = judulInput.value;
+                        }
+                        judulInput.value = option.dataset.judul || '';
+                    } else if (judulInput.readOnly) {
+                        judulInput.value = judulMandiri;
+                    }
+
+                    judulInput.readOnly = dipilih;
+                    dosenSelects.forEach((dosenSelect) => {
+                        dosenSelect.disabled = dipilih;
+                    });
+                    if (usulanNote) {
+                        usulanNote.hidden = !dipilih;
+                    }
+                    if (info) {
+                        info.textContent = dipilih
+                            ? `Dosen pengusul: ${option.dataset.dosen || '-'}. ${option.dataset.deskripsi || ''}`.trim()
+                            : defaultInfo;
+                    }
+                };
+
+                select.addEventListener('change', terapkan);
+                terapkan();
+            });
+        </script>
+    @endpush
 @endsection

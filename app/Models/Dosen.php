@@ -26,6 +26,11 @@ class Dosen extends Model
         return $this->hasMany(Detail_Penilaian::class, 'id_dosen', 'id');
     }
 
+    public function judulTawarans(): HasMany
+    {
+        return $this->hasMany(JudulTawaran::class, 'id_dosen', 'id');
+    }
+
     public function pengajuanPembimbing(): HasMany
     {
         return $this->hasMany(Pengajuan::class, 'id_pembimbing', 'id');

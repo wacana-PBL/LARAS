@@ -3,6 +3,7 @@
         request()->routeIs('dosen.dashboard') => 'Dashboard',
         request()->routeIs('dosen.bimbingan*') => 'Bimbingan',
         request()->routeIs('dosen.pengajuan*') => 'Pengajuan',
+        request()->routeIs('dosen.judul-tawaran*') => 'Judul Tawaran',
         request()->routeIs('dosen.jadwal*') => 'Jadwal',
         request()->routeIs('dosen.detail-penilaian*', 'dosen.penilaian*') => 'Penilaian',
         default => null,
