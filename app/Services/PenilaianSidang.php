@@ -40,10 +40,20 @@ class PenilaianSidang
         ],
     ];
 
+    /**
+     * Dewan penilai.
+     * Sidang skripsi: penguji 1-3, ditambah pembimbing bila jadwal menandai pembimbing hadir.
+     * Seminar proposal: hanya penguji; boleh dua penguji, jadi penguji 3 hanya masuk bila diplot.
+     * Pembimbing tidak menilai sempro, hadir atau tidak.
+     */
     public function panel(Pengajuan $pengajuan): Collection
     {
-        $roles = ['penguji 1', 'penguji 2', 'penguji 3'];
-        if ($pengajuan->jadwal?->pembimbing_hadir) {
+        $sempro = $pengajuan->jenis_pengajuan === 'seminar proposal';
+        $roles = ['penguji 1', 'penguji 2'];
+        if (! $sempro || $pengajuan->id_penguji_3 !== null) {
+            $roles[] = 'penguji 3';
+        }
+        if (! $sempro && $pengajuan->jadwal?->pembimbing_hadir) {
             $roles[] = 'pembimbing';
         }
 
@@ -56,8 +66,7 @@ class PenilaianSidang
 
     /**
      * Satu aturan untuk siapa yang boleh menilai, dipakai oleh otorisasi controller dan tombol "Input Nilai".
-     * Sidang skripsi: penguji aktif, ditambah pembimbing bila jadwal menandai pembimbing hadir.
-     * Seminar proposal: dosen yang ditugaskan dan tidak menolak.
+     * Penilai adalah anggota panel(): penguji aktif, dan pembimbing hanya pada sidang skripsi bila jadwal menandai pembimbing hadir.
      */
     public function bolehMenilai(Pengajuan $pengajuan, ?int $dosenId): bool
     {
@@ -65,11 +74,8 @@ class PenilaianSidang
             return false;
         }
 
-        return match ($pengajuan->jenis_pengajuan) {
-            'sidang skripsi' => $this->panel($pengajuan)->contains(fn ($plot) => $plot?->id_dosen === $dosenId),
-            'seminar proposal' => $pengajuan->assignedRoles()->contains(fn ($plot) => $plot->id_dosen === $dosenId),
-            default => false,
-        };
+        return in_array($pengajuan->jenis_pengajuan, ['sidang skripsi', 'seminar proposal'], true)
+            && $this->panel($pengajuan)->contains(fn ($plot) => $plot?->id_dosen === $dosenId);
     }
 
     public function urlPenilaian(Pengajuan $pengajuan, ?int $dosenId): ?string

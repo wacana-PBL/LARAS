@@ -30,8 +30,8 @@ class ReviewFixesTest extends TestCase
             'jenis_pengajuan' => 'seminar proposal',
             'status_pengajuan' => 'approved',
             'is_active' => true,
-            'id_pembimbing' => $assigned->id,
-            'status_pembimbing' => 'diterima',
+            'id_penguji_1' => $assigned->id,
+            'status_penguji_1' => 'diterima',
         ]);
         $jadwal = Jadwal::factory()->create([
             'id_pengajuan' => $sempro->id,
@@ -70,17 +70,17 @@ class ReviewFixesTest extends TestCase
 
     public function test_penilaian_sempro_tanpa_keputusan_mengikuti_nilai_akhir(): void
     {
-        $pembimbing = Dosen::factory()->create();
+        $penguji = Dosen::factory()->create();
         $sempro = Pengajuan::factory()->create([
             'jenis_pengajuan' => 'seminar proposal',
             'status_pengajuan' => 'approved',
             'is_active' => true,
-            'id_pembimbing' => $pembimbing->id,
-            'status_pembimbing' => 'diterima',
+            'id_penguji_1' => $penguji->id,
+            'status_penguji_1' => 'diterima',
         ]);
         $jadwal = Jadwal::factory()->create([
             'id_pengajuan' => $sempro->id,
-            'id_dosen' => $pembimbing->id,
+            'id_dosen' => $penguji->id,
             'pembimbing_hadir' => true,
         ]);
         $kriteria = $sempro->penilaians()->create([
@@ -89,7 +89,7 @@ class ReviewFixesTest extends TestCase
             'id_jadwal' => $jadwal->id,
         ]);
 
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->post(route('dosen.detail-penilaian.store', $sempro), [
                 'scores' => [$kriteria->id => 50],
                 'catatan_revisi' => 'Perbaiki metodologi.',
@@ -99,7 +99,7 @@ class ReviewFixesTest extends TestCase
 
         $this->assertDatabaseHas('detail__penilaians', [
             'id_pengajuan' => $sempro->id,
-            'id_dosen' => $pembimbing->id,
+            'id_dosen' => $penguji->id,
             'status_kelulusan' => 'tidak lulus',
         ]);
         $this->assertDatabaseHas('penilaians', [
@@ -237,17 +237,17 @@ class ReviewFixesTest extends TestCase
 
     public function test_dosen_tidak_bisa_mengirim_ulang_penilaian_yang_sudah_dikirim(): void
     {
-        $pembimbing = Dosen::factory()->create();
+        $penguji = Dosen::factory()->create();
         $sempro = Pengajuan::factory()->create([
             'jenis_pengajuan' => 'seminar proposal',
             'status_pengajuan' => 'approved',
             'is_active' => true,
-            'id_pembimbing' => $pembimbing->id,
-            'status_pembimbing' => 'diterima',
+            'id_penguji_1' => $penguji->id,
+            'status_penguji_1' => 'diterima',
         ]);
         $jadwalSempro = Jadwal::factory()->create([
             'id_pengajuan' => $sempro->id,
-            'id_dosen' => $pembimbing->id,
+            'id_dosen' => $penguji->id,
             'pembimbing_hadir' => true,
         ]);
         $criterionSempro = $sempro->penilaians()->create([
@@ -257,27 +257,27 @@ class ReviewFixesTest extends TestCase
         ]);
 
         $semproUpdateUrl = route('dosen.detail-penilaian.store', $sempro);
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->post($semproUpdateUrl, ['scores' => [$criterionSempro->id => 90], 'keputusan' => 'lulus'])
             ->assertRedirect(route('dosen.detail-penilaian.form', $sempro->id))
             ->assertSessionHas('success');
 
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->postJson($semproUpdateUrl, ['scores' => [$criterionSempro->id => 50], 'keputusan' => 'lulus'])
             ->assertConflict();
 
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->post($semproUpdateUrl, ['scores' => [$criterionSempro->id => 50], 'keputusan' => 'lulus'])
             ->assertRedirect(route('dosen.detail-penilaian.form', $sempro->id))
             ->assertSessionHas('error');
 
         $this->assertDatabaseHas('detail__penilaians', [
             'id_pengajuan' => $sempro->id,
-            'id_dosen' => $pembimbing->id,
+            'id_dosen' => $penguji->id,
             'nilai_skor' => 90,
         ]);
 
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->get(route('dosen.detail-penilaian.form', $sempro))
             ->assertOk()
             ->assertSee('Penilaian Telah Dikirim');
@@ -366,24 +366,23 @@ class ReviewFixesTest extends TestCase
         $this->assertStringContainsString('Pengajuan pembimbing berhasil dikirim dan sedang menunggu verifikasi.', $pengajuanHtml);
     }
 
-    public function test_dashboard_dosen_pembimbing_menampilkan_penilaian_belum_diinput_saat_pembimbing_hadir(): void
+    public function test_dashboard_dosen_penguji_menampilkan_penilaian_sempro_yang_belum_diinput(): void
     {
         $student = Mahasiswa::factory()->create(['nama_mahasiswa' => 'Nadra Zaki Saputra']);
-        $pembimbing = Dosen::factory()->create();
+        $penguji = Dosen::factory()->create();
 
         $sempro = Pengajuan::factory()->create([
             'id_mahasiswa' => $student->id,
             'jenis_pengajuan' => 'seminar proposal',
             'status_pengajuan' => 'approved',
             'is_active' => true,
-            'id_pembimbing' => $pembimbing->id,
-            'status_pembimbing' => 'diterima',
+            'id_penguji_1' => $penguji->id,
+            'status_penguji_1' => 'diterima',
         ]);
 
         $jadwal = Jadwal::factory()->create([
             'id_pengajuan' => $sempro->id,
-            'id_dosen' => $pembimbing->id,
-            'pembimbing_hadir' => true,
+            'id_dosen' => $penguji->id,
         ]);
 
         $criterion = $sempro->penilaians()->create([
@@ -392,22 +391,22 @@ class ReviewFixesTest extends TestCase
             'id_jadwal' => $jadwal->id,
         ]);
 
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->get(route('dosen.dashboard'))
             ->assertOk()
             ->assertSee('Tindakan Diperlukan!')
             ->assertSee('Nadra Zaki Saputra')
-            ->assertSee('Seminar Proposal (Pembimbing)')
+            ->assertSee('Seminar Proposal (Penguji 1)')
             ->assertSee(route('dosen.detail-penilaian.form', $sempro), false);
 
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->post(route('dosen.detail-penilaian.store', $sempro), [
                 'scores' => [$criterion->id => 88],
                 'keputusan' => 'lulus',
             ])
             ->assertRedirect(route('dosen.detail-penilaian.form', $sempro));
 
-        $this->actingAs($pembimbing->user)
+        $this->actingAs($penguji->user)
             ->get(route('dosen.dashboard'))
             ->assertOk()
             ->assertSee('Tidak ada nilai yang perlu diinput.')
