@@ -72,7 +72,7 @@
                     <label class="mt-[18px] flex cursor-pointer items-start gap-[19px] max-[421px]:mt-5" for="consent">
                         <span class="relative mt-1 inline-flex size-[25px] shrink-0">
                             <input class="peer size-full cursor-pointer appearance-none rounded-none bg-[#d9d9d9] transition-colors checked:bg-[#f58220] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f58220]"
-                                   type="checkbox" id="consent" name="consent" value="1"
+                                   type="checkbox" id="consent" name="consent" value="1" required
                                    @checked(old('consent'))>
                             <svg class="pointer-events-none absolute inset-0 m-auto size-3 opacity-0 peer-checked:opacity-100" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                                 <path d="M1.5 6.2 4.4 9.1 10.5 2.9" stroke="#111111" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -91,11 +91,33 @@
                     @endif
 
                     <div class="mt-[59px] flex justify-end max-[421px]:mt-5">
-                        <button class="h-8 w-[110px] rounded-[15px] btn-primary bg-brand text-[20px] font-medium leading-none text-black focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#111111] max-[421px]:w-full"
+                        <button id="login-submit"
+                                @disabled(! old('consent'))
+                                class="h-8 w-[110px] cursor-pointer rounded-[15px] btn-primary bg-brand text-[20px] font-medium leading-none text-black focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#111111] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0 disabled:hover:shadow-none max-[421px]:w-full"
                                 type="submit">Login</button>
                     </div>
                 </form>
             </section>
         </div>
     </main>
+
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const consent = document.getElementById('consent');
+                const submitBtn = document.getElementById('login-submit');
+                if (!consent || !submitBtn) {
+                    return;
+                }
+
+                const syncLoginButton = () => {
+                    submitBtn.disabled = !consent.checked;
+                };
+
+                syncLoginButton();
+                consent.addEventListener('change', syncLoginButton);
+                window.addEventListener('pageshow', syncLoginButton);
+            });
+        </script>
+    @endpush
 @endsection

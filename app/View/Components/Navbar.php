@@ -19,7 +19,9 @@ class Navbar extends Component
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
             ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
             ['label' => 'Manajemen Data', 'children' => [
-                ['label' => 'Plotting Dosen & Rubrik', 'href' => route('admin.plotting')],
+                ['label' => 'Daftar Dosen', 'href' => route('admin.daftar-dosen')],
+                ['label' => 'Plotting Pengajuan', 'href' => route('admin.plotting')],
+                ['label' => 'Rubrik Penilaian', 'href' => route('admin.rubrik')],
                 ['label' => 'Manajemen Akun', 'href' => route('admin.account')],
             ]],
         ] : match (auth()->user()?->role) {

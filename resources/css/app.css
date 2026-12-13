@@ -79,6 +79,20 @@
     }
 }
 
+/* Gradasi lembut di tepi bawah navbar sticky agar tidak tampak terpotong kotak */
+.navbar-fade {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+}
+
+/* Gradasi lembut di tepi bawah daftar scrollable agar kartu tidak tampak terpotong tajam */
+@media (min-width: 640px) {
+    .scroll-fade {
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 48px), transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 48px), transparent 100%);
+    }
+}
+
 /* Tombol pilihan warna aksen di halaman profil */
 [data-accent-option] {
     transition: border-color 150ms, background-color 150ms, color 150ms;

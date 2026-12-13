@@ -269,6 +269,22 @@ document.addEventListener('click', (event) => {
             return;
         }
 
+        const dialogEl = document.querySelector(`[data-notif-dialog="${opener.dataset.notifOpen}"]`);
+        if (dialogEl) {
+            if (opener.dataset.notifTarget) {
+                dialogEl.dataset.notifPendingTarget = opener.dataset.notifTarget;
+            } else {
+                delete dialogEl.dataset.notifPendingTarget;
+            }
+
+            if (opener.dataset.notifSubject !== undefined) {
+                const subjectEl = dialogEl.querySelector('[data-notif-subject-target]');
+                if (subjectEl) {
+                    subjectEl.textContent = opener.dataset.notifSubject;
+                }
+            }
+        }
+
         openDialog(opener.dataset.notifOpen);
         return;
     }
@@ -278,12 +294,19 @@ document.addEventListener('click', (event) => {
     if (action) {
         const act = action.dataset.notifAct;
 
-        // Kirim form sungguhan: data-notif-act="submit:#id-form".
+        // Kirim form sungguhan: data-notif-act="submit:#id-form" atau "submit:dynamic".
         if (act.startsWith('submit:')) {
-            const form = document.querySelector(act.slice(7));
+            const selector = act.slice(7);
+            const targetSelector = selector === 'dynamic' ? activeDialog?.dataset.notifPendingTarget : selector;
+            const targetEl = targetSelector ? document.querySelector(targetSelector) : null;
 
             closeDialog();
-            form?.requestSubmit();
+
+            if (targetEl instanceof HTMLFormElement) {
+                targetEl.requestSubmit();
+            } else if (targetEl instanceof HTMLButtonElement && targetEl.form) {
+                targetEl.form.requestSubmit(targetEl);
+            }
             return;
         }
 
@@ -359,3 +382,124 @@ const openDialogFromHash = () => {
 
 window.addEventListener('hashchange', openDialogFromHash);
 openDialogFromHash();
+
+// Pagination sisi klien untuk daftar admin tanpa pagination server-side.
+document.querySelectorAll('[data-client-paginate]').forEach((container) => {
+    const perPage = Math.max(1, Number(container.dataset.perPage) || 10);
+    const label = container.dataset.label || 'data';
+    const nav = container.dataset.paginateNav
+        ? document.querySelector(container.dataset.paginateNav)
+        : null;
+
+    const getAllItems = () => [...container.querySelectorAll('[data-paginate-item]')];
+    const getVisibleItems = () => getAllItems().filter((el) => el.dataset.filterHidden !== 'true');
+
+    let currentPage = 1;
+
+    const base = 'inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium leading-5 transition-colors';
+    const idle = `${base} cursor-pointer border border-line bg-white text-ink hover:border-brand hover:bg-brand-soft hover:text-brand`;
+    const active = `${base} border border-brand bg-brand text-white`;
+    const disabled = `${base} border border-line bg-white text-muted opacity-50`;
+    const ellipsis = 'inline-flex h-9 min-w-9 items-center justify-center px-1 text-sm text-muted';
+    const prevIcon = '<svg class="size-4" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+    const nextIcon = '<svg class="size-4" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+
+    const escapeHtml = (value) => String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+
+    const render = () => {
+        const allItems = getAllItems();
+        const items = getVisibleItems();
+        const total = items.length;
+        const lastPage = Math.max(1, Math.ceil(total / perPage));
+        currentPage = Math.min(Math.max(1, currentPage), lastPage);
+
+        const startIdx = (currentPage - 1) * perPage;
+        const endIdx = startIdx + perPage;
+
+        allItems.forEach((el) => el.classList.add('hidden'));
+        items.slice(startIdx, endIdx).forEach((el) => el.classList.remove('hidden'));
+
+        if (!nav) {
+            return;
+        }
+
+        const hasPages = total > perPage;
+        nav.hidden = !hasPages;
+        nav.classList.toggle('flex', hasPages);
+
+        if (!hasPages) {
+            nav.innerHTML = '';
+            return;
+        }
+
+        const start = Math.max(1, currentPage - 2);
+        const end = Math.min(lastPage, currentPage + 2);
+
+        const controls = [];
+
+        if (currentPage === 1) {
+            controls.push(`<span class="${disabled}" aria-disabled="true">${prevIcon}<span class="hidden sm:inline">Sebelumnya</span></span>`);
+        } else {
+            controls.push(`<button type="button" data-page="${currentPage - 1}" class="${idle}" aria-label="Halaman sebelumnya">${prevIcon}<span class="hidden sm:inline">Sebelumnya</span></button>`);
+        }
+
+        if (start > 1) {
+            controls.push(`<button type="button" data-page="1" class="${idle}" aria-label="Halaman 1">1</button>`);
+            if (start > 2) {
+                controls.push(`<span class="${ellipsis}" aria-hidden="true">…</span>`);
+            }
+        }
+
+        for (let page = start; page <= end; page += 1) {
+            if (page === currentPage) {
+                controls.push(`<span class="${active}" aria-current="page">${page}</span>`);
+            } else {
+                controls.push(`<button type="button" data-page="${page}" class="${idle}" aria-label="Halaman ${page}">${page}</button>`);
+            }
+        }
+
+        if (end < lastPage) {
+            if (end < lastPage - 1) {
+                controls.push(`<span class="${ellipsis}" aria-hidden="true">…</span>`);
+            }
+            controls.push(`<button type="button" data-page="${lastPage}" class="${idle}" aria-label="Halaman ${lastPage}">${lastPage}</button>`);
+        }
+
+        if (currentPage < lastPage) {
+            controls.push(`<button type="button" data-page="${currentPage + 1}" class="${idle}" aria-label="Halaman berikutnya"><span class="hidden sm:inline">Berikutnya</span>${nextIcon}</button>`);
+        } else {
+            controls.push(`<span class="${disabled}" aria-disabled="true"><span class="hidden sm:inline">Berikutnya</span>${nextIcon}</span>`);
+        }
+
+        nav.innerHTML = `<p class="m-0 text-sm text-slate">Menampilkan <strong class="font-medium text-ink">${startIdx + 1}–${Math.min(endIdx, total)}</strong> dari <strong class="font-medium text-ink">${total}</strong> ${escapeHtml(label)}</p><div class="flex flex-wrap items-center justify-center gap-2">${controls.join('')}</div>`;
+    };
+
+    if (nav) {
+        nav.addEventListener('click', (event) => {
+            const button = event.target.closest('button[data-page]');
+            if (!button) {
+                return;
+            }
+
+            currentPage = Number(button.dataset.page);
+            render();
+            container.scrollTop = 0;
+
+            if (container.parentElement && getComputedStyle(container.parentElement).overflowY === 'auto') {
+                container.parentElement.scrollTop = 0;
+            }
+        });
+    }
+
+    container.addEventListener('paginate:refresh', () => {
+        currentPage = 1;
+        render();
+    });
+
+    render();
+});

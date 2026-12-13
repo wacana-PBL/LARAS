@@ -3,7 +3,8 @@
     $orange = $variant === 'orange';
 @endphp
 
-<header class="sticky top-0 z-40 flex min-h-[92px] items-center font-sans backdrop-blur-md bg-white/75 max-[1340px]:min-h-0 max-[1340px]:flex-wrap max-[1340px]:gap-x-5 max-[1340px]:gap-y-4 max-[1340px]:pb-2.5">
+<header class="sticky top-0 z-40 flex min-h-[92px] items-center py-3.5 font-sans max-[1340px]:min-h-0 max-[1340px]:flex-wrap max-[1340px]:gap-x-5 max-[1340px]:gap-y-4">
+    <div class="navbar-fade pointer-events-none absolute inset-x-0 -top-7 -bottom-6 -z-10 bg-gradient-to-b from-white via-white/90 to-white/0 backdrop-blur-md" aria-hidden="true"></div>
     <a class="font-display text-[40px] leading-none whitespace-nowrap text-black max-[1101px]:text-[32px] max-[901px]:text-[28px] max-[421px]:text-[22px]"
        href="{{ route('dashboard') }}">LARAS</a>
 
@@ -76,13 +77,14 @@
         <form id="logout-form" method="POST" action="{{ route('logout') }}" class="hidden">
             @csrf
         </form>
-        @if ($admin)
-            <a class="block size-[71px] shrink-0 rounded-full bg-muted max-[1101px]:size-[54px] max-[421px]:size-[30px]"
-               href="{{ route('profile.edit') }}" aria-label="Buka profil admin" title="Profil"></a>
-        @else
-            <a class="block size-[71px] shrink-0 rounded-full bg-muted max-[1101px]:size-[54px] max-[421px]:size-[30px]"
-               href="{{ route('profile.edit') }}" aria-label="Buka profil" title="Profil"></a>
-        @endif
+        <a class="flex size-[71px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-white/90 transition-colors hover:bg-ink-panel hover:text-white max-[1101px]:size-[54px] max-[421px]:size-[30px]"
+           href="{{ route('profile.edit') }}" aria-label="{{ $admin ? 'Buka profil admin' : 'Buka profil' }}" title="Profil">
+            <svg class="size-[42px] translate-y-[4px] max-[1101px]:size-[32px] max-[1101px]:translate-y-[3px] max-[421px]:size-[18px] max-[421px]:translate-y-[2px]"
+                 viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="8.5" r="4" />
+                <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+            </svg>
+        </a>
     </div>
 </header>
 

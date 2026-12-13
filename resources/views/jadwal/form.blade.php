@@ -5,8 +5,7 @@
 @section('content')
 @php
     $plottingMap = $pengajuans->mapWithKeys(function ($p) {
-        $list = $p->plotting_dosen_pengajuan
-            ->where('status_plotting', '!=', 'ditolak')
+        $list = $p->assignedRoles()
             ->filter(fn ($pl) => str_starts_with(strtolower($pl->role), 'penguji') && $pl->dosen)
             ->map(fn ($pl) => [
                 'id' => $pl->dosen->id,
