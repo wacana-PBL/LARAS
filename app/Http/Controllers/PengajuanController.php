@@ -130,7 +130,7 @@ class PengajuanController extends Controller
         $validated['jenis_pengajuan'] == 'sidang skripsi' ||
         $validated['jenis_pengajuan'] == 'seminar proposal') {
 
-            if ($validated['jenis_pengajuan'] == 'seminar proposal') {
+            if($validated['jenis_pengajuan'] == 'seminar proposal') {
                 $mahasiswa = $request->user()->mahasiswa;
                 abort_unless($mahasiswa && $mahasiswa->id === (int) $validated['id_mahasiswa'], 403);
                 app(PersyaratanSempro::class)->pastikanBolehDaftar($mahasiswa);
@@ -176,8 +176,14 @@ class PengajuanController extends Controller
                 return $jadwalController->store($jadwalRequest);
             });
         }
-
-        Pengajuan::create($validated);
+        foreach($validated['usulan_dosen_pembimbing'] as $dosen) {
+            Pengajuan::create([
+                'id_mahasiswa' => $validated['id_mahasiswa'],
+                'jenis_pengajuan' => 'dosen pembimbing',
+                'usulan_dosen_pembimbing' => [$dosen],
+                'status_pengajuan' => 'pending',
+            ]);
+        }
 
         return redirect()->route('dashboard');
     }

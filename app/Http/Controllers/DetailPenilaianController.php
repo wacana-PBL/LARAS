@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Detail_Penilaian;
 use App\Http\Requests\StoreDetail_PenilaianRequest;
 use App\Http\Requests\UpdateDetail_PenilaianRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class DetailPenilaianController extends Controller
 {
@@ -73,5 +75,58 @@ class DetailPenilaianController extends Controller
         ->firstOrFail();
         $penilaian->delete();
         return redirect()->back()->with('success', 'Detail Penilaian berhasil dihapus.');
+    }
+    public function addRubrik(Request $request){
+        $request->validate([
+            'table'=> 'required|string|max:255',
+            'name'=> 'required|string|max:255',
+        ]);
+        $tableName = $request->input('table');
+        $columnName = $request->input('name');
+
+        if(Schema::hasTable($tableName) && !Schema::hasColumn($tableName, $columnName)){
+            Schema::table($tableName, function ($table) use ($columnName) {
+                $table->string($columnName)->nullable();
+            });
+            return redirect()->back()->with('success', 'Kolom berhasil ditambahkan.');
+        }else{
+            return redirect()->back()->with('error', 'Kolom sudah ada atau tabel tidak ditemukan.');
+        }
+    }
+    public function removeRubrik(Request $request){
+        $request->validate([
+            'table'=> 'required|string|max:255',
+            'name'=> 'required|string|max:255',
+        ]);
+        $tableName = $request->input('table');
+        $columnName = $request->input('name');
+
+        if(Schema::hasTable($tableName) && Schema::hasColumn($tableName, $columnName)){
+            Schema::table($tableName, function ($table) use ($columnName) {
+                $table->dropColumn($columnName);
+            });
+            return redirect()->back()->with('success', 'Kolom berhasil dihapus.');
+        }else{
+            return redirect()->back()->with('error', 'Kolom tidak ditemukan atau tabel tidak ada.');
+        }
+    }
+    public function editRubrik(Request $request){
+        $request->validate([
+            'table'=> 'required|string|max:255',
+            'old_name'=> 'required|string|max:255',
+            'new_name'=> 'required|string|max:255',
+        ]);
+        $tableName = $request->input('table');
+        $oldColumnName = $request->input('old_name');
+        $newColumnName = $request->input('new_name');
+
+        if(Schema::hasTable($tableName) && Schema::hasColumn($tableName, $oldColumnName)){
+            Schema::table($tableName, function ($table) use ($oldColumnName, $newColumnName) {
+                $table->renameColumn($oldColumnName, $newColumnName);
+            });
+            return redirect()->back()->with('success', 'Kolom berhasil diubah.');
+        }else{
+            return redirect()->back()->with('error', 'Kolom tidak ditemukan atau tabel tidak ada.');
+        }
     }
 }

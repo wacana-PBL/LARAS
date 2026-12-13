@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BeritaAcaraController;
-use App\Http\Controllers\Dashboard;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\JadwalController;
@@ -10,10 +9,10 @@ use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PenilaianController;
-use App\Http\Controllers\PlottingDosenPengajuanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RuanganController;
 use App\Http\Controllers\SeminarProposalController;
+use App\Models\Detail_Penilaian;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -73,8 +72,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
             Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
-            Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
-            Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
+            Route::get('/penilaian/create', [PenilaianController::class, 'create'])->name('penilaian.create');
             Route::get('/penilaian/{pengajuan}', [PenilaianController::class, 'show'])->name('penilaian.show');
             Route::put('/penilaian/{pengajuan}', [PenilaianController::class, 'update'])->name('penilaian.update');
         });
@@ -107,8 +105,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/berita-acara/{pengajuan}/unduh', [BeritaAcaraController::class, 'download'])->name('berita-acara.download');
             Route::get('/verifikasi/{pengajuan}', [PengajuanController::class, 'detail'])->name('verifikasi.detail');
             Route::patch('/verifikasi/{pengajuan}', [PengajuanController::class, 'decide'])->name('verifikasi.decide');
-            Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
-            Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
 
             // Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
@@ -130,6 +126,15 @@ Route::middleware('auth')->group(function () {
 
             // Mahasiswa Routes
             Route::post('/store/mahasiswa', [MahasiswaController::class, 'store'])->name('store.mahasiswa');
+
+            //Penilaian Routes
+            Route::get('/penilaian', [PenilaianController::class, 'index'])->name('penilaian');
+            Route::get('/penilaian/{pengajuan}', [PenilaianController::class, 'show'])->name('penilaian.show');
+            Route::put('/penilaian/{pengajuan}', [PenilaianController::class, 'update'])->name('penilaian.update');
+            Route::delete('/penilaian/{pengajuan}', [PenilaianController::class, 'destroy'])->name('penilaian.destroy');
+            Route::post('/detail/penilaian/rubrik', [Detail_Penilaian::class, 'addRubrik'])->name('penilaian.rubrik');
+            Route::delete('/detail/penilaian/rubrik', [Detail_Penilaian::class, 'removeRubrik'])->name('penilaian.rubrik');
+            Route::patch('/detail/penilaian/rubrik', [Detail_Penilaian::class, 'editRubrik'])->name('penilaian.rubrik');
 
         });
 });

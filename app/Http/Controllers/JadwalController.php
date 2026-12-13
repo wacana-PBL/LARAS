@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Penjadwalan;
 use App\Services\PersyaratanSempro;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class JadwalController extends Controller

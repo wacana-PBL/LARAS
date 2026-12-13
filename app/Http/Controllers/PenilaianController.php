@@ -7,6 +7,7 @@ use App\Models\Pengajuan;
 use App\Services\PenilaianSidang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class PenilaianController extends Controller
