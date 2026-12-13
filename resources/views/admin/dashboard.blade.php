@@ -6,7 +6,7 @@
     @php
         $stats = [
             ['title' => 'Menunggu Verifikasi', 'value' => $counts['pending'], 'link' => 'Perlu tindakan admin →', 'href' => route('admin.verifikasi'), 'icon' => 'inbox'],
-            ['title' => 'Siap Dijadwalkan', 'value' => $counts['approved'], 'link' => 'Data Sudah Diapprove →', 'href' => route('admin.jadwal'), 'icon' => 'schedule'],
+            ['title' => 'Siap Dijadwalkan', 'value' => $counts['approved'], 'link' => 'Data Sudah Diapprove →', 'href' => $counts['approved'] > 0 ? route('admin.create.jadwal.form') : route('admin.jadwal'), 'icon' => 'schedule'],
             ['title' => 'Sidang Hari Ini', 'value' => $counts['today'], 'link' => 'Lihat detail jadwal →', 'href' => route('admin.jadwal'), 'icon' => 'today'],
         ];
         $statusAkhir = [

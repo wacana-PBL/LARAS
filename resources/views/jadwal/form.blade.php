@@ -15,6 +15,14 @@
 
         return [$p->id => $list];
     });
+    $selectedRoomId = old('id_ruangan', $jadwal->id_ruangan);
+    $selectedRoom = $selectedRoomId ? $ruangans->firstWhere('id', (int) $selectedRoomId) : null;
+    $initialLokasi = old('lokasi_jadwal', $selectedRoom?->kode_ruangan ?? $jadwal->ruangan?->kode_ruangan ?? $jadwal->lokasi_jadwal ?? '');
+    $roomOptions = $ruangans->map(fn ($r) => [
+        'id' => $r->id,
+        'kode' => (string) $r->kode_ruangan,
+        'gedung' => (string) ($r->nama_gedung ?? ''),
+    ])->values();
 @endphp
 
 <x-admin-shell active="Jadwal" padding-bottom="pb-[73px]">
@@ -112,18 +120,32 @@
                 </div>
 
                 <div>
-                    <label for="id_ruangan" class="block text-sm font-semibold text-ink">
+                    <label for="lokasi_jadwal" class="block text-sm font-semibold text-ink">
                         Ruangan <span class="text-red-500">*</span>
                     </label>
-                    <select id="id_ruangan" name="id_ruangan" required
-                            class="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-ink transition focus:border-[#EE7816] focus:ring-2 focus:ring-[#EE7816]/20 focus:outline-none">
-                        <option value="">-- Pilih Ruangan --</option>
+                    <input type="hidden" id="id_ruangan" name="id_ruangan" value="{{ $selectedRoomId }}" @disabled(! $selectedRoomId)>
+                    <input id="lokasi_jadwal"
+                           type="text"
+                           name="lokasi_jadwal"
+                           list="daftar-ruangan"
+                           value="{{ $initialLokasi }}"
+                           required
+                           maxlength="255"
+                           autocomplete="off"
+                           placeholder="Ketik nama ruangan (mis. Ruang Sidang 3.2 atau Lab RPL)"
+                           class="mt-1.5 block w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate transition focus:border-[#EE7816] focus:ring-2 focus:ring-[#EE7816]/20 focus:outline-none">
+                    <datalist id="daftar-ruangan">
                         @foreach ($ruangans as $room)
-                            <option value="{{ $room->id }}" @selected(old('id_ruangan', $jadwal->id_ruangan) == $room->id)>
-                                {{ $room->kode_ruangan }}{{ $room->nama_gedung ? ' — ' . $room->nama_gedung : '' }}
+                            <option value="{{ $room->kode_ruangan }}">
+                                {{ $room->kode_ruangan }}{{ $room->nama_gedung ? ' (' . $room->nama_gedung . ')' : '' }}
                             </option>
                         @endforeach
-                    </select>
+                    </datalist>
+                    @if ($ruangans->isEmpty())
+                        <p class="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                            Belum ada daftar ruangan tersimpan. Ketik nama ruangan sidang secara manual, sistem akan menyimpannya otomatis.
+                        </p>
+                    @endif
                     @error('id_ruangan')
                         <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
                     @enderror
@@ -202,12 +224,45 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    const roomOptions = @json($roomOptions);
     const plottingMap = @json($plottingMap);
     const allDosens = @json($dosens->map(fn ($d) => ['id' => $d->id, 'nama' => $d->nama_dosen])->values());
     const pengajuanSelect = document.getElementById('select-pengajuan');
     const dosenSelect = document.getElementById('select-dosen');
     const plottingHint = document.getElementById('plotting-hint');
+    const lokasiInput = document.getElementById('lokasi_jadwal');
+    const ruanganIdInput = document.getElementById('id_ruangan');
+    const form = lokasiInput?.closest('form');
     const initialDosenId = "{{ old('id_dosen', $jadwal->id_dosen) }}";
+
+    const syncRoomSelection = () => {
+        if (!lokasiInput || !ruanganIdInput) {
+            return;
+        }
+        const normalized = lokasiInput.value.trim().toLowerCase();
+        if (!normalized) {
+            ruanganIdInput.value = '';
+            ruanganIdInput.disabled = true;
+            return;
+        }
+        const matched = roomOptions.find((room) => {
+            const kode = room.kode.trim().toLowerCase();
+            const full = room.gedung ? `${kode} (${room.gedung.trim().toLowerCase()})` : kode;
+            return normalized === kode || normalized === full;
+        });
+        if (matched) {
+            ruanganIdInput.value = String(matched.id);
+            ruanganIdInput.disabled = false;
+        } else {
+            ruanganIdInput.value = '';
+            ruanganIdInput.disabled = true;
+        }
+    };
+
+    lokasiInput?.addEventListener('input', syncRoomSelection);
+    lokasiInput?.addEventListener('change', syncRoomSelection);
+    form?.addEventListener('submit', syncRoomSelection);
+    syncRoomSelection();
 
     function syncPengujiOptions() {
         const pengajuanId = pengajuanSelect.value;

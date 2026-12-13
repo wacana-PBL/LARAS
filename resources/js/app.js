@@ -1,5 +1,59 @@
-import './neon-auth';
-import './neon-realtime';
+// Modul Neon Auth & Realtime dipisahkan agar tidak membebani bundle awal halaman publik.
+const navProgress = document.getElementById('laras-nav-progress');
+
+const resetNavProgress = () => {
+    if (!navProgress) {
+        return;
+    }
+    navProgress.classList.remove('is-active');
+};
+
+if (navProgress) {
+    window.addEventListener('pageshow', resetNavProgress);
+
+    document.addEventListener('click', (event) => {
+        if (
+            event.defaultPrevented
+            || event.button !== 0
+            || event.metaKey
+            || event.ctrlKey
+            || event.shiftKey
+            || event.altKey
+        ) {
+            return;
+        }
+
+        const link = event.target.closest('a[href]');
+        if (
+            !link
+            || link.hasAttribute('download')
+            || (link.target && link.target !== '_self')
+        ) {
+            return;
+        }
+
+        const href = link.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) {
+            return;
+        }
+
+        let destination;
+        try {
+            destination = new URL(link.href, window.location.href);
+        } catch (error) {
+            return;
+        }
+
+        if (destination.origin !== window.location.origin) {
+            return;
+        }
+        if (destination.pathname === window.location.pathname && destination.search === window.location.search && destination.hash) {
+            return;
+        }
+
+        navProgress.classList.add('is-active');
+    });
+}
 
 document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
     const close = toast.querySelector('[data-flash-toast-close]');

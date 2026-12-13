@@ -16,7 +16,7 @@ class PlottingDosenPengajuanController extends Controller
     public function index(Request $request)
     {
         $roles = ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'];
-        $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
+        $pengajuans = Pengajuan::with(['mahasiswa', 'beritaAcara', ...Pengajuan::ROLE_RELATIONS])
             ->where('is_active', true)
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = $request->string('q')->toString();
@@ -57,7 +57,7 @@ class PlottingDosenPengajuanController extends Controller
 
     public function rubrik()
     {
-        return view('admin.rubrik');
+        return app(RubrikController::class)->index();
     }
 
     public function update(Request $request, Pengajuan $pengajuan)
@@ -66,6 +66,9 @@ class PlottingDosenPengajuanController extends Controller
         $validated = $request->validate([
             'assignments' => ['present', 'array'],
             'assignments.*' => ['nullable', 'integer', 'distinct', Rule::exists('dosens', 'id')],
+        ], [
+            'assignments.*.distinct' => 'Satu dosen tidak dapat mengisi lebih dari satu peran pada pengajuan yang sama.',
+            'assignments.*.exists' => 'Dosen yang dipilih tidak ditemukan.',
         ]);
 
         $assignments = collect($validated['assignments'])
@@ -81,7 +84,7 @@ class PlottingDosenPengajuanController extends Controller
         try {
             DB::transaction(function () use ($pengajuan, $assignments, $roles) {
                 $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
-                abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+                abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Penugasan tidak dapat diubah karena berita acara sidang sudah terbit.');
 
                 $jadwal = $pengajuan->jadwal()->lockForUpdate()->first();
                 if ($jadwal) {
@@ -131,6 +134,10 @@ class PlottingDosenPengajuanController extends Controller
                 }
             }, 3);
         } catch (ValidationException $exception) {
+            if ($request->expectsJson()) {
+                throw $exception;
+            }
+
             return back()->withErrors($exception->errors())->withInput();
         }
 

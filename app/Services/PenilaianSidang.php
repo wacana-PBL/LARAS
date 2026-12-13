@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Pengajuan;
+use App\Models\RubrikKriteria;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 
 class PenilaianSidang
@@ -11,11 +13,31 @@ class PenilaianSidang
 
     public const RELASI = ['mahasiswa', 'jadwal.ruangan', 'jadwal.penilaian.details', 'pembimbing', 'penguji1', 'penguji2', 'penguji3', 'penilaians.details', 'beritaAcara'];
 
-    private const RUBRIK = [
-        'Kualitas Konsep & Metodologi' => 30,
-        'Kemampuan Analisis & Interpretasi' => 25,
-        'Sistematika & Penulisan' => 20,
-        'Presentasi & Jawaban Pertanyaan' => 25,
+    public const DEFAULT_RUBRIK = [
+        [
+            'kriteria_penilaian' => 'Kualitas Konsep & Metodologi',
+            'ringkasan' => 'Kekuatan ide, relevansi teori, dan konsistensi metodologi penelitian.',
+            'deskripsi' => 'Dinilai dari kejelasan tujuan, keterkaitan teori, dan konsistensi metode.',
+            'bobot_penilaian' => 30,
+        ],
+        [
+            'kriteria_penilaian' => 'Kemampuan Analisis & Interpretasi',
+            'ringkasan' => 'Kemampuan menganalisis data, menarik kesimpulan, dan menghubungkan hasil dengan tujuan penelitian.',
+            'deskripsi' => 'Dinilai dari kedalaman analisis, ketepatan interpretasi, dan konsistensi kesimpulan.',
+            'bobot_penilaian' => 25,
+        ],
+        [
+            'kriteria_penilaian' => 'Sistematika & Penulisan',
+            'ringkasan' => 'Keteraturan struktur, kejelasan kalimat, dan penerapan pedoman penulisan yang konsisten.',
+            'deskripsi' => 'Dinilai dari keteraturan bab, kejelasan kalimat, dan konsistensi format penulisan.',
+            'bobot_penilaian' => 20,
+        ],
+        [
+            'kriteria_penilaian' => 'Presentasi & Jawaban Pertanyaan',
+            'ringkasan' => 'Kemampuan menyampaikan hasil, menjawab pertanyaan, dan menunjukkan penguasaan materi.',
+            'deskripsi' => 'Dinilai dari kejelasan presentasi, ketepatan jawaban, dan kesiapan menghadapi pertanyaan.',
+            'bobot_penilaian' => 25,
+        ],
     ];
 
     public function panel(Pengajuan $pengajuan): Collection
@@ -48,11 +70,33 @@ class PenilaianSidang
 
     public function rubrikBawaan(): Collection
     {
-        return collect(self::RUBRIK)->map(fn ($bobot, $nama) => (object) [
-            'kriteria_penilaian' => $nama,
-            'bobot_penilaian' => $bobot,
-            'details' => collect(),
-        ])->values()->mapWithKeys(fn ($kriteria, $index) => ['default-'.($index + 1) => $kriteria]);
+        try {
+            $persisted = RubrikKriteria::orderBy('urutan')->orderBy('id')->get();
+        } catch (QueryException) {
+            $persisted = collect();
+        }
+
+        if ($persisted->isNotEmpty() && (int) $persisted->sum('bobot_penilaian') === 100) {
+            return $persisted->values()->mapWithKeys(fn (RubrikKriteria $kriteria, int $index) => [
+                'default-'.($index + 1) => (object) [
+                    'kriteria_penilaian' => $kriteria->kriteria_penilaian,
+                    'ringkasan' => $kriteria->ringkasan,
+                    'deskripsi' => $kriteria->deskripsi,
+                    'bobot_penilaian' => (int) $kriteria->bobot_penilaian,
+                    'details' => collect(),
+                ],
+            ]);
+        }
+
+        return collect(self::DEFAULT_RUBRIK)->values()->mapWithKeys(fn (array $row, int $index) => [
+            'default-'.($index + 1) => (object) [
+                'kriteria_penilaian' => $row['kriteria_penilaian'],
+                'ringkasan' => $row['ringkasan'],
+                'deskripsi' => $row['deskripsi'],
+                'bobot_penilaian' => $row['bobot_penilaian'],
+                'details' => collect(),
+            ],
+        ]);
     }
 
     public function rekap(Pengajuan $pengajuan): array

@@ -45,6 +45,45 @@
             </div>
         </section>
 
+        @if (isset($siapDijadwalkan) && $siapDijadwalkan->isNotEmpty())
+            <section id="siap-dijadwalkan" class="mt-6 rounded-2xl border border-[#EE7816]/40 bg-brand-soft/40 p-5" aria-labelledby="jadwal-siap-title">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 id="jadwal-siap-title" class="m-0 text-base font-semibold text-ink">
+                            Pengajuan Siap Dijadwalkan ({{ $siapDijadwalkan->count() }})
+                        </h2>
+                        <p class="mt-0.5 mb-0 text-xs text-ink/75">
+                            Pengajuan yang sudah disetujui dan menunggu penentuan jadwal sidang.
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-4 space-y-3">
+                    @foreach ($siapDijadwalkan as $item)
+                        <article class="flex flex-col justify-between gap-3 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-center">
+                            <div class="min-w-0 space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="rounded-md bg-sand px-2.5 py-0.5 text-xs font-semibold capitalize text-ink">
+                                        {{ $item->jenis_pengajuan }}
+                                    </span>
+                                    <span class="text-sm font-semibold text-ink">
+                                        {{ $item->mahasiswa->nama_mahasiswa ?? 'Mahasiswa' }}
+                                    </span>
+                                    <span class="text-xs text-slate">
+                                        NIM {{ $item->mahasiswa->nim ?? '-' }}
+                                    </span>
+                                </div>
+                                <p class="m-0 text-sm text-ink">{{ $item->judul_penelitian }}</p>
+                            </div>
+                            <a href="{{ route('admin.create.jadwal.form', ['pengajuan' => $item->id]) }}"
+                               class="inline-flex shrink-0 items-center justify-center rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-ink transition hover:bg-brand-dark">
+                                Jadwalkan
+                            </a>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         <nav id="jadwal-pagination" hidden class="mt-6 flex-col items-center justify-between gap-4 rounded-lg border border-line bg-white px-5 py-4 sm:flex-row" aria-label="Navigasi halaman"></nav>
 
         {{-- Daftar Jadwal: tinggi dibatasi, daftar digulir di dalam panel --}}
@@ -168,13 +207,13 @@
                 </article>
             @empty
                 <div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
-                    <p class="text-base font-semibold text-ink">Belum ada jadwal sidang</p>
+                    <p class="text-base font-semibold text-ink">Belum ada jadwal sidang yang tersimpan</p>
                     <p class="mt-1 max-w-md text-sm text-ink/65">
-                        Jadwal seminar proposal dan sidang skripsi yang telah di-plotting akan muncul di halaman ini.
+                        Untuk melihat pengajuan yang sudah disetujui dan siap dijadwalkan, klik tombol Buat Jadwal di bawah ini.
                     </p>
                     <a href="{{ route('admin.create.jadwal.form') }}"
-                       class="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#EE7816] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#d8690f]">
-                        + Buat Jadwal Pertama
+                       class="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-brand-dark">
+                        + Buat Jadwal / Lihat Antrean Siap Jadwal
                     </a>
                 </div>
             @endforelse

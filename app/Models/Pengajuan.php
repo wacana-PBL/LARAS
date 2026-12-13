@@ -213,6 +213,17 @@ class Pengajuan extends Model
         });
     }
 
+    public function scopeSiapDijadwalkan(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
+            ->where('status_pengajuan', 'approved')
+            ->whereDoesntHave('jadwal')
+            ->whereDoesntHave('seminar_proposal')
+            ->whereDoesntHave('skripsi');
+    }
+
     public function scopeWithActivePembimbing(Builder $query, ?int $dosenId = null): Builder
     {
         if ($dosenId !== null) {

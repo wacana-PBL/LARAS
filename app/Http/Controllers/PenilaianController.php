@@ -57,7 +57,7 @@ class PenilaianController extends Controller
         $rekap = DB::transaction(function () use ($pengajuan, $dosenId, $data) {
             $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail()->load(PenilaianSidang::RELASI);
             $this->otorisasi($pengajuan, $dosenId);
-            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Penilaian tidak dapat diubah karena berita acara sudah terbit.');
             if ($pengajuan->Detail_penilaian()->where('id_dosen', $dosenId)->exists()) {
                 return null;
             }
@@ -163,7 +163,7 @@ class PenilaianController extends Controller
                 && $pengajuan->assignedRoles()->contains(fn ($plot) => $plot->id_dosen === $dosen->id),
                 404
             );
-            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Penilaian tidak dapat diubah karena berita acara sudah terbit.');
             if ($pengajuan->Detail_penilaian()->where('id_dosen', $dosen->id)->exists()) {
                 return null;
             }

@@ -10,9 +10,11 @@ use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
+use App\Models\Ruangan;
 use App\Models\User;
 use App\Services\Penjadwalan;
 use App\Services\PersyaratanSempro;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +36,12 @@ class JadwalController extends Controller
             'ruangan',
         ])->orderBy('tanggal_jadwal', 'asc')->get();
 
-        return view('admin.jadwal', compact('jadwals'));
+        $siapDijadwalkan = Pengajuan::siapDijadwalkan()
+            ->with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
+            ->latest('id')
+            ->get();
+
+        return view('admin.jadwal', compact('jadwals', 'siapDijadwalkan'));
     }
 
     public function mahasiswaIndex()
@@ -78,14 +85,12 @@ class JadwalController extends Controller
     public function create()
     {
         if (Auth::user()?->role === 'admin') {
-            $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
-                ->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
-                ->where('status_pengajuan', 'approved')
-                ->whereDoesntHave('jadwal')
+            $pengajuans = Pengajuan::siapDijadwalkan()
+                ->with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
                 ->latest('id')
                 ->get();
             $dosens = Dosen::orderBy('nama_dosen')->get();
-            $ruangans = DB::table('ruangans')->orderBy('kode_ruangan')->get();
+            $ruangans = Ruangan::orderBy('kode_ruangan')->get();
 
             return view('admin.create-jadwal', compact('pengajuans', 'dosens', 'ruangans'));
         }
@@ -169,15 +174,16 @@ class JadwalController extends Controller
         $jadwal = Jadwal::with(['pengajuan.mahasiswa', 'dosen', 'ruangan'])->findOrFail($jadwal->id);
 
         if (Auth::user()?->role === 'admin') {
-            $pengajuans = Pengajuan::with('mahasiswa')
+            $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
                 ->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
                 ->where(function ($query) use ($jadwal) {
-                    $query->whereDoesntHave('jadwal')
+                    $query->where(fn ($ready) => $ready->siapDijadwalkan())
                         ->orWhere('id', $jadwal->id_pengajuan);
                 })
+                ->latest('id')
                 ->get();
             $dosens = Dosen::orderBy('nama_dosen')->get();
-            $ruangans = DB::table('ruangans')->orderBy('kode_ruangan')->get();
+            $ruangans = Ruangan::orderBy('kode_ruangan')->get();
 
             return view('admin.edit-jadwal', compact('jadwal', 'pengajuans', 'dosens', 'ruangans'));
         }
@@ -212,7 +218,7 @@ class JadwalController extends Controller
         DB::transaction(function () use ($jadwal) {
             /** @var \App\Models\Pengajuan|null $pengajuan */
             $pengajuan = $jadwal->pengajuan()->lockForUpdate()->first();
-            abort_if($pengajuan?->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            abort_if($pengajuan?->beritaAcara?->status === 'terbit', 409, 'Jadwal tidak dapat dihapus karena berita acara sudah terbit.');
             $jadwal->delete();
             $pengajuan?->delete();
         });

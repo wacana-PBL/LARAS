@@ -27,11 +27,31 @@
         }
     </script>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{ Vite::fonts() }}
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    <script type="speculationrules">
+        {
+            "prefetch": [
+                {
+                    "where": {
+                        "and": [
+                            { "href_matches": "/*" },
+                            { "not": { "href_matches": "/logout" } },
+                            { "not": { "href_matches": "/*/unduh*" } },
+                            { "not": { "href_matches": "/*/pratinjau*" } },
+                            { "not": { "href_matches": "/*/draft*" } },
+                            { "not": { "selector_matches": "[data-no-prefetch], [download]" } }
+                        ]
+                    },
+                    "eagerness": "conservative"
+                }
+            ]
+        }
+    </script>
 </head>
 <body class="bg-white font-sans text-ink antialiased">
+    <div id="laras-nav-progress" class="laras-nav-progress" aria-hidden="true"></div>
     <main class="flex min-h-screen bg-white px-[53px] pt-[25px] pb-[65px] pl-[60px] font-sans text-ink max-[1101px]:p-[26px_28px_64px] max-[761px]:p-[22px_20px_48px] max-[421px]:p-[20px_16px_40px]">
         <div class="mx-auto flex w-full min-w-0 max-w-[1327px] flex-1 flex-col">
             <x-navbar :active="$dosenActive" />
