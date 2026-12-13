@@ -1,13 +1,13 @@
 @props(['items' => [], 'unread' => 0])
 
 <div data-notif>
-    <button class="relative flex size-12 items-center justify-center rounded-lg bg-white text-ink-panel transition-colors hover:bg-brand-soft hover:text-brand max-[1101px]:size-10 max-[1101px]:rounded-[7px] max-[421px]:size-7 max-[421px]:rounded-md"
+    <button class="relative flex size-10 items-center justify-center rounded-lg bg-white text-ink-panel transition-colors hover:bg-brand-soft hover:text-brand max-[1101px]:size-9 max-[1101px]:rounded-[7px] max-[421px]:size-7 max-[421px]:rounded-md"
             type="button"
             data-notif-toggle
             aria-expanded="false"
             aria-controls="notif-panel"
             aria-label="Notifikasi, {{ $unread }} belum dibaca">
-        <svg class="size-[22px] max-[1101px]:size-[19px] max-[421px]:size-[15px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg class="size-5 max-[1101px]:size-[18px] max-[421px]:size-[15px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 3.4a5.6 5.6 0 0 0-5.6 5.6v3.3L4.9 15.4h14.2l-1.5-3.1V9A5.6 5.6 0 0 0 12 3.4Z"
                   stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
             <path d="M9.9 18.4a2.3 2.3 0 0 0 4.2 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
