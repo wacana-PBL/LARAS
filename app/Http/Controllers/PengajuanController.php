@@ -92,6 +92,20 @@ class PengajuanController extends Controller
     }
 
     /**
+     * Cek apakah mahasiswa masih punya pengajuan pembimbing yang pending atau disetujui.
+     * Pengajuan yang ditolak admin atau ditolak semua dosen usulan tidak menghalangi pengajuan ulang.
+     */
+    private function masihPunyaPengajuanPembimbing(int $mahasiswaId): bool
+    {
+        return Pengajuan::where('id_mahasiswa', $mahasiswaId)
+            ->whereIn('jenis_pengajuan', ['pembimbing', 'bimbingan'])
+            ->where('is_active', true)
+            ->whereIn('status_pengajuan', ['pending', 'approved'])
+            ->where(fn ($query) => $query->whereNull('status_pembimbing')->orWhere('status_pembimbing', '!=', 'ditolak'))
+            ->exists();
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function pending()
@@ -272,6 +286,11 @@ class PengajuanController extends Controller
             $usulan,
         ))));
         $validated['usulan_dosen_pembimbing'] = $usulan ?: $this->usulanPembimbing($request);
+        if ($validated['jenis_pengajuan'] === 'pembimbing' && $this->masihPunyaPengajuanPembimbing((int) $validated['id_mahasiswa'])) {
+            return back()->withInput()->withErrors([
+                'pengajuan' => 'Kamu masih punya pengajuan pembimbing yang sedang diproses atau sudah disetujui. Pengajuan baru hanya bisa dikirim jika pengajuan sebelumnya ditolak.',
+            ]);
+        }
         if ($validated['jenis_pengajuan'] === 'pembimbing' && ! empty($validated['usulan_dosen_pembimbing'])) {
             $usulanList = $validated['usulan_dosen_pembimbing'];
             $dosen = Dosen::where('nama_dosen', $usulanList[0])->first()
