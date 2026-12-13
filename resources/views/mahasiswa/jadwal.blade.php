@@ -25,14 +25,39 @@
             $weeks[] = $week;
         }
 
-        $highlightDates = $jadwals->mapWithKeys(function ($j) {
-            return [\Carbon\Carbon::parse($j->tanggal_jadwal)->toDateString() => 'sidang'];
+        $jadwalType = fn (?string $jenis): string => match (strtolower((string) ($jenis ?? 'sidang'))) {
+            'bimbingan' => 'bimbingan',
+            'revisi', 'deadline revisi' => 'revisi',
+            default => 'sidang',
+        };
+
+        $defaultColors = [
+            'bimbingan' => '#ff383c',
+            'sidang' => '#23a436',
+            'revisi' => '#ff8d28',
+        ];
+
+        $jadwalColorClass = fn (?string $jenis): string => match ($jadwalType($jenis)) {
+            'bimbingan' => 'bg-[#ff383c]',
+            'revisi' => 'bg-[#ff8d28]',
+            default => 'bg-success',
+        };
+
+        $highlightDates = $jadwals->mapWithKeys(function ($j) use ($jadwalType, $jadwalColorClass) {
+            $jenis = $j->pengajuan->jenis_pengajuan ?? null;
+
+            return [
+                \Carbon\Carbon::parse($j->tanggal_jadwal)->toDateString() => [
+                    'type' => $jadwalType($jenis),
+                    'class' => $jadwalColorClass($jenis),
+                ],
+            ];
         })->all();
 
         $prefs = [
-            ['label' => 'BIMBINGAN', 'meter' => 'bg-[#ff383c]'],
-            ['label' => 'SIDANG', 'meter' => 'bg-success'],
-            ['label' => 'DEADLINE REVISI', 'meter' => 'bg-[#ff8d28]'],
+            ['type' => 'bimbingan', 'label' => 'BIMBINGAN', 'meter' => 'bg-[#ff383c]', 'color' => $defaultColors['bimbingan']],
+            ['type' => 'sidang', 'label' => 'SIDANG', 'meter' => 'bg-success', 'color' => $defaultColors['sidang']],
+            ['type' => 'revisi', 'label' => 'DEADLINE REVISI', 'meter' => 'bg-[#ff8d28]', 'color' => $defaultColors['revisi']],
         ];
     @endphp
 
@@ -70,10 +95,12 @@
                                         @endphp
                                         <span
                                             class="flex h-[74px] items-center justify-center text-[20px] font-semibold leading-none max-[761px]:h-[52px] max-[761px]:text-[15px] max-[421px]:h-11 max-[421px]:text-[14px] {{ $isCurrentMonth ? '' : 'text-gray-300' }}">
-                                            <span @class([
-                                                'flex size-[49px] items-center justify-center rounded-full max-[761px]:size-[34px] max-[421px]:size-[30px]',
-                                                'bg-danger text-white' => $mark === 'sidang',
-                                            ])>{{ $dayObj->day }}</span>
+                                            <span
+                                                @if ($mark) data-jadwal-type="{{ $mark['type'] }}" @endif
+                                                @class([
+                                                    'flex size-[49px] items-center justify-center rounded-full max-[761px]:size-[34px] max-[421px]:size-[30px] transition-colors',
+                                                    (($mark['class'] ?? '') . ' text-white') => (bool) $mark,
+                                                ])>{{ $dayObj->day }}</span>
                                         </span>
                                     @endforeach
                                 </div>
@@ -93,10 +120,13 @@
                                     ? $jadwal->ruangan->kode_ruangan . ($jadwal->ruangan->nama_gedung ? ' (' . $jadwal->ruangan->nama_gedung . ')' : '')
                                     : ($jadwal->lokasi_jadwal ?? '-');
                                 $jamLabel = substr($jadwal->waktu_mulai ?? '', 0, 5) . '–' . substr($jadwal->waktu_selesai ?? '', 0, 5);
+                                $cardType = $jadwalType($jadwal->pengajuan->jenis_pengajuan ?? null);
+                                $cardColorClass = $jadwalColorClass($jadwal->pengajuan->jenis_pengajuan ?? null);
                             @endphp
                             <article class="overflow-hidden rounded-[30px] bg-white">
                                 <p
-                                    class="flex h-[60px] items-center bg-danger px-[23px] text-[18px] font-semibold leading-[1.2] text-line max-[1101px]:h-12 max-[1101px]:text-[15px] max-[761px]:px-4">
+                                    data-jadwal-type="{{ $cardType }}"
+                                    class="flex h-[60px] items-center {{ $cardColorClass }} px-[23px] text-[18px] font-semibold leading-[1.2] text-white transition-colors max-[1101px]:h-12 max-[1101px]:text-[15px] max-[761px]:px-4">
                                     {{ $tglLabel }} &bull; {{ $jamLabel }}
                                 </p>
                                 <div class="border-t border-black px-[23px] py-3.5 text-black max-[761px]:px-4">
@@ -130,36 +160,107 @@
 
                 <div class="mt-[26px] grid gap-[21px]">
                     @foreach ($prefs as $pref)
-                        <div class="flex h-[52px] items-stretch bg-white">
+                        <div class="flex h-[52px] items-stretch overflow-hidden rounded-lg bg-white">
                             <span
                                 class="flex flex-1 items-center pl-[37px] text-[20px] font-normal leading-[1.2] text-black max-[1101px]:text-[15px] max-[761px]:pl-4 max-[421px]:pl-3 max-[421px]:text-[12.5px]">{{ $pref['label'] }}</span>
-                            <span
-                                class="flex flex-[0_0_360px] items-center justify-center max-[1101px]:flex-[0_0_33%] max-[761px]:flex-[0_0_26%] {{ $pref['meter'] }}">
-                                <button
-                                    class="flex size-[49px] cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 text-white"
-                                    type="button" aria-label="Naikkan prioritas {{ $pref['label'] }}">
-                                    <svg class="size-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                        <path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
-                                            stroke-linejoin="round" />
-                                    </svg>
-                                </button>
-                            </span>
+                            <label
+                                data-pref-bar="{{ $pref['type'] }}"
+                                title="Klik untuk ubah warna {{ $pref['label'] }}"
+                                class="relative flex flex-[0_0_360px] cursor-pointer items-center justify-center gap-2.5 text-sm font-semibold text-white transition hover:brightness-95 max-[1101px]:flex-[0_0_33%] max-[761px]:flex-[0_0_34%] {{ $pref['meter'] }}">
+                                <input
+                                    type="color"
+                                    value="{{ $pref['color'] }}"
+                                    data-pref-color="{{ $pref['type'] }}"
+                                    aria-label="Pilih warna {{ $pref['label'] }}"
+                                    class="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                                <svg class="pointer-events-none size-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <span class="pointer-events-none max-[421px]:hidden">Ubah Warna</span>
+                            </label>
                         </div>
                     @endforeach
                 </div>
 
                 <div class="mt-[21px] flex justify-end">
                     <button
-                        class="flex h-[52px] w-[360px] cursor-pointer items-center justify-between gap-3 rounded-[25px] border-0 btn-primary bg-brand pr-[22px] pl-[70px] text-[20px] font-semibold text-white max-[1101px]:w-full max-[1101px]:px-[18px] max-[1101px]:text-[16px] max-[421px]:text-[14px]"
+                        id="jdw-reset-colors"
+                        class="flex h-[52px] w-[360px] cursor-pointer items-center justify-center gap-2.5 rounded-[25px] border-0 btn-primary bg-brand px-6 text-[18px] font-semibold text-white transition max-[1101px]:w-full max-[1101px]:text-[16px] max-[421px]:text-[14px]"
                         type="button">
-                        TAMBAH PREFERENSI
-                        <svg class="size-7 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                        </svg>
+                        Reset Warna Default
                     </button>
                 </div>
             </section>
 
         </div>
     </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const storageKey = @json('laras_jadwal_colors_' . auth()->id());
+            const defaults = @json($defaultColors);
+
+            const contrastText = (hex) => {
+                const clean = String(hex || '').replace('#', '');
+                if (clean.length !== 6) return '#ffffff';
+                const r = parseInt(clean.slice(0, 2), 16);
+                const g = parseInt(clean.slice(2, 4), 16);
+                const b = parseInt(clean.slice(4, 6), 16);
+                const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                return luminance > 0.65 ? '#111827' : '#ffffff';
+            };
+
+            const loadColors = () => {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(storageKey) || '{}');
+                    return { ...defaults, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+                } catch {
+                    return { ...defaults };
+                }
+            };
+
+            const applyColors = (colors) => {
+                Object.entries(colors).forEach(([type, hex]) => {
+                    const text = contrastText(hex);
+                    document.querySelectorAll(`[data-pref-bar="${type}"]`).forEach((el) => {
+                        el.style.backgroundColor = hex;
+                        el.style.color = text;
+                    });
+                    document.querySelectorAll(`[data-pref-color="${type}"]`).forEach((input) => {
+                        input.value = hex;
+                    });
+                    document.querySelectorAll(`[data-jadwal-type="${type}"]`).forEach((el) => {
+                        el.style.backgroundColor = hex;
+                        el.style.color = text;
+                    });
+                });
+            };
+
+            let currentColors = loadColors();
+            applyColors(currentColors);
+
+            document.querySelectorAll('[data-pref-color]').forEach((input) => {
+                input.addEventListener('input', (event) => {
+                    const type = event.target.dataset.prefColor;
+                    currentColors = { ...currentColors, [type]: event.target.value };
+                    applyColors(currentColors);
+                    try {
+                        localStorage.setItem(storageKey, JSON.stringify(currentColors));
+                    } catch {
+                        // Abaikan jika localStorage tidak tersedia.
+                    }
+                });
+            });
+
+            document.getElementById('jdw-reset-colors')?.addEventListener('click', () => {
+                currentColors = { ...defaults };
+                applyColors(currentColors);
+                try {
+                    localStorage.removeItem(storageKey);
+                } catch {
+                    // Abaikan jika localStorage tidak tersedia.
+                }
+            });
+        });
+    </script>
 @endsection

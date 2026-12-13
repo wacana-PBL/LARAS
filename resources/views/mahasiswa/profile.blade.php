@@ -10,8 +10,7 @@
         ->map(fn ($kata) => mb_substr($kata, 0, 1))
         ->implode('');
 
-    $plotting = collect($pengajuan?->plotting_dosen_pengajuan ?? [])
-        ->where('status_plotting', '!=', 'ditolak');
+    $plotting = $pengajuan?->assignedRoles() ?? collect();
     $pembimbing = $plotting->where('role', 'pembimbing')->pluck('dosen')->filter();
     $penguji = $plotting
         ->filter(fn ($plot) => str_starts_with($plot->role, 'penguji'))
@@ -21,6 +20,7 @@
         'seminar proposal' => 'Tahap Sempro',
         'sidang skripsi' => 'Tahap Skripsi',
         'bimbingan' => 'Tahap Bimbingan',
+        'pembimbing' => 'Tahap Pengajuan Pembimbing',
         default => 'Belum Ada Pengajuan',
     };
 @endphp

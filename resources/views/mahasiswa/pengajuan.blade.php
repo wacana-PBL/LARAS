@@ -3,32 +3,49 @@
 @section('title', 'Pengajuan — LARAS')
 
 @section('content')
+    <x-flash-toast validation-message="Periksa isian pengajuan pembimbing." />
+
     @php
-        $statusPengajuan = match ($pengajuan?->status_pengajuan) {
-            'pending' => 'Menunggu pemeriksaan',
-            'approved' => 'Disetujui',
-            'rejected' => 'Ditolak',
-            default => ucfirst($pengajuan?->status_pengajuan ?? ''),
+        [$statusPengajuan, $statusBadge] = match ($pengajuan?->status_pengajuan) {
+            'pending' => ['Menunggu Verifikasi', 'bg-sand text-ink'],
+            'approved' => ['Disetujui', 'bg-[#daffe0] text-[#067400]'],
+            'rejected' => ['Ditolak', 'bg-red-50 text-red-700'],
+            default => [ucfirst($pengajuan?->status_pengajuan ?? ''), 'bg-line text-ink'],
         };
     @endphp
 
     <x-pembimbing-shell step="pembimbing" title="Pengajuan Pembimbing" subtitle="Isi topik dan usulan dosen, lalu periksa data sebelum mengirim.">
 
         @if (session('success'))
-            <p class="mt-4 text-[14px] leading-[1.45] text-ink" role="status">{{ session('success') }}</p>
+            <p class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-800" role="status">{{ session('success') }}</p>
         @endif
 
         @if ($pengajuan)
-            <p class="mt-3 text-[14px] leading-[1.45] text-ink">
-                Pengajuan terakhir berstatus <strong>{{ $statusPengajuan }}</strong>.
-                Mengirim form ini membuat pengajuan baru.
-            </p>
-            @if ($pengajuan->status_pengajuan === 'rejected' && filled($pengajuan->alasan_penolakan))
-                <div class="mt-2 text-[14px] leading-[1.45]">
-                    <p class="font-semibold">Alasan penolakan</p>
-                    <p class="break-words whitespace-pre-line">{{ $pengajuan->alasan_penolakan }}</p>
+            <section class="mt-4 rounded-[12px] border border-line bg-white p-5" aria-labelledby="pgj-status-title">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="m-0 text-[16px] font-semibold text-ink" id="pgj-status-title">Status Pengajuan Terakhir</h2>
+                    <span class="inline-flex items-center rounded-lg px-3 py-1 text-xs font-semibold {{ $statusBadge }}">{{ $statusPengajuan }}</span>
                 </div>
-            @endif
+
+                <div class="mt-3 space-y-1.5 text-[14px] leading-[1.45] text-ink">
+                    <p class="m-0"><strong>Judul:</strong> {{ $pengajuan->judul_penelitian }}</p>
+                    @if ($pengajuan->created_at)
+                        <p class="m-0 text-[13px] text-muted">Dikirim pada {{ $pengajuan->created_at->locale('id')->translatedFormat('d M Y, H:i') }}</p>
+                    @endif
+                    @if (count($usulan) > 0)
+                        <p class="m-0"><strong>Usulan pembimbing:</strong> {{ implode(', ', $usulan) }}</p>
+                    @endif
+                </div>
+
+                @if ($pengajuan->status_pengajuan === 'rejected' && filled($pengajuan->alasan_penolakan))
+                    <div class="mt-3 rounded-lg bg-red-50 p-3 text-[13px] leading-[1.45] text-red-800">
+                        <p class="m-0 font-semibold">Alasan penolakan</p>
+                        <p class="mt-1 m-0 break-words whitespace-pre-line">{{ $pengajuan->alasan_penolakan }}</p>
+                    </div>
+                @endif
+
+                <p class="mt-3 m-0 text-[13px] leading-[1.45] text-muted">Mengirim ulang formulir di bawah akan membuat pengajuan baru.</p>
+            </section>
         @elseif ($mahasiswa)
             <p class="mt-3 text-[14px] leading-[1.45] text-ink">Belum ada pengajuan pembimbing.</p>
         @endif

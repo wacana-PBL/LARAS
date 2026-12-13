@@ -48,7 +48,14 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $nilai }}</p>
+                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ (! empty($semproSummary) && ! $semproSummary['lengkap']) ? '—' : $nilai }}</p>
+                    @if (! empty($semproSummary))
+                        <p class="mt-2 mb-0 text-[13px] font-medium text-[#555b65]">
+                            {{ $semproSummary['lengkap']
+                                ? 'Lengkap ('.$semproSummary['penilai_masuk'].' / '.$semproSummary['total_penilai'].' penilai)'
+                                : 'Menunggu semua penilai ('.$semproSummary['penilai_masuk'].' / '.$semproSummary['total_penilai'].' sudah menilai)' }}
+                        </p>
+                    @endif
                 </article>
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">
@@ -77,7 +84,7 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $logbookApproved }} / {{ $totalLogbook }}</p>
+                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $logbookApproved }} / {{ $logbookTarget ?? 3 }}</p>
                 </article>
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">
@@ -128,6 +135,111 @@
             </div>
 
             <section class="mt-[43px] flex flex-col gap-4 rounded-[15px] bg-line p-[19px_22px_24px] max-[901px]:mt-4 max-[901px]:p-[18px] max-[421px]:p-4"
+                     aria-labelledby="mahasiswa-rincian-nilai">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]" id="mahasiswa-rincian-nilai">Rincian Penilaian</h2>
+                </div>
+
+                @forelse ($rincianNilai ?? [] as $rekap)
+                    <div class="rounded-[12px] bg-white p-5 space-y-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <h3 class="m-0 text-lg font-semibold text-ink">{{ $rekap['jenis'] }}</h3>
+                                <p class="mt-0.5 mb-0 text-sm text-[#555b65] wrap-anywhere">{{ $rekap['judul'] }}</p>
+                            </div>
+                            <span @class([
+                                'rounded-lg px-3 py-1 text-xs font-semibold',
+                                'bg-[#daffe0] text-[#067400]' => $rekap['lengkap'],
+                                'bg-sand text-ink' => ! $rekap['lengkap'],
+                            ])>
+                                {{ $rekap['lengkap']
+                                    ? 'Lengkap ('.$rekap['penilai_masuk'].'/'.$rekap['total_penilai'].' penilai)'
+                                    : 'Menunggu Penilaian Lengkap ('.$rekap['penilai_masuk'].'/'.$rekap['total_penilai'].' penilai)' }}
+                            </span>
+                        </div>
+
+                        @if ($rekap['lengkap'])
+                            <div class="overflow-x-auto">
+                                <table class="w-full border-collapse text-left text-sm text-ink">
+                                    <thead>
+                                        <tr class="border-b border-line text-xs uppercase text-[#555b65]">
+                                            <th class="py-2 pr-3 font-semibold">Kriteria</th>
+                                            <th class="py-2 px-3 text-right font-semibold">Bobot</th>
+                                            <th class="py-2 px-3 text-right font-semibold">Rata-rata</th>
+                                            <th class="py-2 pl-3 text-right font-semibold">Berbobot</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($rekap['kriteria'] as $item)
+                                            <tr class="border-b border-line/60">
+                                                <td class="py-2 pr-3">{{ $item['nama'] }}</td>
+                                                <td class="py-2 px-3 text-right tabular-nums">{{ rtrim(rtrim(number_format($item['bobot'], 2, '.', ''), '0'), '.') }}%</td>
+                                                <td class="py-2 px-3 text-right tabular-nums">{{ $item['rata_rata'] !== null ? number_format($item['rata_rata'], 2, ',', '.') : '—' }}</td>
+                                                <td class="py-2 pl-3 text-right font-medium tabular-nums">{{ $item['berbobot'] !== null ? number_format($item['berbobot'], 2, ',', '.') : '—' }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                    <tfoot>
+                                        @if ($rekap['rata_penguji'] !== null && $rekap['nilai_pembimbing'] !== null)
+                                            <tr class="border-t border-line text-xs text-[#555b65]">
+                                                <td class="pt-3 pr-3" colspan="3">Rata-rata Nilai Penguji (&times; 2)</td>
+                                                <td class="pt-3 pl-3 text-right tabular-nums">{{ number_format($rekap['rata_penguji'], 2, ',', '.') }}</td>
+                                            </tr>
+                                            <tr class="text-xs text-[#555b65]">
+                                                <td class="py-1 pr-3" colspan="3">Nilai Pembimbing (&times; 1)</td>
+                                                <td class="py-1 pl-3 text-right tabular-nums">{{ number_format($rekap['nilai_pembimbing'], 2, ',', '.') }}</td>
+                                            </tr>
+                                        @endif
+                                        <tr class="font-semibold text-black">
+                                            <td class="pt-2 pr-3" colspan="3">Nilai Akhir</td>
+                                            <td class="pt-2 pl-3 text-right text-base tabular-nums">{{ $rekap['nilai_akhir'] !== null ? number_format($rekap['nilai_akhir'], 2, ',', '.') : '—' }}</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        @else
+                            <p class="m-0 rounded-lg border border-line bg-[#f8f9fa] px-4 py-3 text-sm text-[#555b65]">
+                                Nilai akhir akan ditampilkan setelah semua penguji dan pembimbing selesai memberikan penilaian.
+                            </p>
+                        @endif
+
+                        @if (! empty($rekap['per_dosen']))
+                            <div class="border-t border-line pt-4">
+                                <h4 class="m-0 mb-2.5 text-sm font-semibold text-ink">Status Penilaian &amp; Catatan Penguji</h4>
+                                <ul class="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2">
+                                    @foreach ($rekap['per_dosen'] as $penilai)
+                                        <li class="rounded-lg border border-line bg-[#f8f9fa] p-3 text-sm">
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <span class="font-semibold text-ink">{{ $penilai['nama'] }}</span>
+                                                <span class="text-xs font-medium text-[#555b65]">{{ $penilai['peran'] }}</span>
+                                            </div>
+                                            <div class="mt-1 flex items-center justify-between text-xs">
+                                                @if ($penilai['sudah_menilai'])
+                                                    <span class="font-semibold text-[#067400]">Sudah menilai</span>
+                                                    @if ($rekap['lengkap'])
+                                                        <span class="font-semibold tabular-nums text-ink">Skor: {{ number_format((float) $penilai['nilai'], 2, ',', '.') }}</span>
+                                                    @endif
+                                                @else
+                                                    <span class="text-[#555b65]">Belum menilai</span>
+                                                @endif
+                                            </div>
+                                            @if (filled($penilai['catatan']))
+                                                <p class="mt-2 mb-0 border-t border-line/70 pt-2 text-xs text-ink wrap-anywhere whitespace-pre-line">
+                                                    <strong>Catatan:</strong> {{ $penilai['catatan'] }}
+                                                </p>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <p class="m-0 text-base font-light leading-[1.4] text-[#555b65]">Belum ada nilai yang masuk dari dosen penguji.</p>
+                @endforelse
+            </section>
+
+            <section class="mt-6 flex flex-col gap-4 rounded-[15px] bg-line p-[19px_22px_24px] max-[901px]:mt-4 max-[901px]:p-[18px] max-[421px]:p-4"
                      aria-labelledby="mahasiswa-status-akhir">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]" id="mahasiswa-status-akhir">Status Akhir Skripsi</h2>
