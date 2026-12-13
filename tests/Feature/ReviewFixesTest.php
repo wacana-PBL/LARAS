@@ -45,10 +45,10 @@ class ReviewFixesTest extends TestCase
         ]);
 
         $url = route('dosen.detail-penilaian.form', $sempro);
-        $submitUrl = route('dosen.detail-penilaian.update', $sempro);
+        $submitUrl = route('dosen.detail-penilaian.store', $sempro);
 
         $this->actingAs($outsider->user)->get($url)->assertNotFound();
-        $this->actingAs($outsider->user)->putJson($submitUrl, [
+        $this->actingAs($outsider->user)->postJson($submitUrl, [
             'scores' => [$criterion->id => 85],
             'keputusan' => 'lulus',
         ])->assertNotFound();
@@ -62,7 +62,7 @@ class ReviewFixesTest extends TestCase
             'published_at' => now(),
         ]);
 
-        $this->actingAs($assigned->user)->putJson($submitUrl, [
+        $this->actingAs($assigned->user)->postJson($submitUrl, [
             'scores' => [$criterion->id => 90],
             'keputusan' => 'lulus',
         ])->assertConflict();
@@ -90,7 +90,7 @@ class ReviewFixesTest extends TestCase
         ]);
 
         $this->actingAs($pembimbing->user)
-            ->put(route('dosen.detail-penilaian.update', $sempro), [
+            ->post(route('dosen.detail-penilaian.store', $sempro), [
                 'scores' => [$kriteria->id => 50],
                 'catatan_revisi' => 'Perbaiki metodologi.',
             ])
@@ -256,18 +256,18 @@ class ReviewFixesTest extends TestCase
             'id_jadwal' => $jadwalSempro->id,
         ]);
 
-        $semproUpdateUrl = route('dosen.detail-penilaian.update', $sempro);
+        $semproUpdateUrl = route('dosen.detail-penilaian.store', $sempro);
         $this->actingAs($pembimbing->user)
-            ->put($semproUpdateUrl, ['scores' => [$criterionSempro->id => 90], 'keputusan' => 'lulus'])
+            ->post($semproUpdateUrl, ['scores' => [$criterionSempro->id => 90], 'keputusan' => 'lulus'])
             ->assertRedirect(route('dosen.detail-penilaian.form', $sempro->id))
             ->assertSessionHas('success');
 
         $this->actingAs($pembimbing->user)
-            ->putJson($semproUpdateUrl, ['scores' => [$criterionSempro->id => 50], 'keputusan' => 'lulus'])
+            ->postJson($semproUpdateUrl, ['scores' => [$criterionSempro->id => 50], 'keputusan' => 'lulus'])
             ->assertConflict();
 
         $this->actingAs($pembimbing->user)
-            ->put($semproUpdateUrl, ['scores' => [$criterionSempro->id => 50], 'keputusan' => 'lulus'])
+            ->post($semproUpdateUrl, ['scores' => [$criterionSempro->id => 50], 'keputusan' => 'lulus'])
             ->assertRedirect(route('dosen.detail-penilaian.form', $sempro->id))
             ->assertSessionHas('error');
 
@@ -297,11 +297,11 @@ class ReviewFixesTest extends TestCase
         ]);
 
         $sidangShowUrl = route('dosen.penilaian.show', $sidang);
-        $sidangUpdateUrl = route('dosen.penilaian.update', $sidang);
+        $sidangUpdateUrl = route('dosen.penilaian.store', $sidang);
         $rubrik = $this->actingAs($penguji1->user)->getJson($sidangShowUrl)->assertOk()->json('data.rubrik');
 
         $this->actingAs($penguji1->user)
-            ->put($sidangUpdateUrl, [
+            ->post($sidangUpdateUrl, [
                 'scores' => array_fill_keys(array_keys($rubrik), 85),
                 'keputusan' => 'lulus',
             ])
@@ -310,14 +310,14 @@ class ReviewFixesTest extends TestCase
 
         $persistedKeys = $sidang->penilaians()->orderBy('id')->pluck('id')->all();
         $this->actingAs($penguji1->user)
-            ->putJson($sidangUpdateUrl, [
+            ->postJson($sidangUpdateUrl, [
                 'scores' => array_fill_keys($persistedKeys, 40),
                 'keputusan' => 'tidak lulus',
             ])
             ->assertConflict();
 
         $this->actingAs($penguji1->user)
-            ->put($sidangUpdateUrl, [
+            ->post($sidangUpdateUrl, [
                 'scores' => array_fill_keys($persistedKeys, 40),
                 'keputusan' => 'tidak lulus',
             ])
@@ -401,7 +401,7 @@ class ReviewFixesTest extends TestCase
             ->assertSee(route('dosen.detail-penilaian.form', $sempro), false);
 
         $this->actingAs($pembimbing->user)
-            ->put(route('dosen.detail-penilaian.update', $sempro), [
+            ->post(route('dosen.detail-penilaian.store', $sempro), [
                 'scores' => [$criterion->id => 88],
                 'keputusan' => 'lulus',
             ])

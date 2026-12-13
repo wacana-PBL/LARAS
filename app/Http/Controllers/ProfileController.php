@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\Jadwal;
 use App\Models\Pengajuan;
-use App\Models\Seminar_Proposal;
-use App\Models\Skripsi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -27,9 +25,7 @@ class ProfileController extends Controller
         $counts = [
             'pending' => Pengajuan::where('is_active', true)->where('status_pengajuan', 'pending')->count(),
             'approved' => Pengajuan::siapDijadwalkan()->count(),
-            'today' => Jadwal::whereDate('tanggal_jadwal', now()->toDateString())->count()
-                + Seminar_Proposal::whereDate('tanggal_sidang', now()->toDateString())->count()
-                + Skripsi::whereDate('tanggal_sidang', now()->toDateString())->count(),
+            'today' => Jadwal::whereDate('tanggal_jadwal', Jadwal::hariIni())->count(),
         ];
 
         $activities = Pengajuan::with('mahasiswa')
@@ -152,82 +148,28 @@ class ProfileController extends Controller
     }
 
     /**
-     * Nearest scheduled seminar/sidang for the admin dashboard.
+     * Agenda terdekat diambil dari tabel jadwals, sumber yang sama dengan halaman Jadwal admin.
      *
-     * @return array<int, array{time: string, room: string, name: string, kind: string, accent: bool}>
+     * @return array<int, array{time: string, room: ?string, name: string, kind: string, accent: bool}>
      */
     private function upcomingAgenda(): array
     {
-        $today = Carbon::today();
-
-        $items = collect();
-
-        Jadwal::with('pengajuan.mahasiswa')
-            ->whereDate('tanggal_jadwal', '>=', $today)
-            ->get()
-            ->each(function (Jadwal $jadwal) use ($items) {
-                $items->push([
-                    'at' => $this->scheduledAt($jadwal->tanggal_jadwal, $jadwal->waktu_mulai),
-                    'time' => $this->timeRange($jadwal->waktu_mulai, $jadwal->waktu_selesai),
-                    'room' => $jadwal->lokasi_jadwal,
-                    'name' => $jadwal->pengajuan?->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
-                    'kind' => Str::headline($jadwal->pengajuan?->jenis_pengajuan ?? 'Jadwal'),
-                ]);
-            });
-
-        Seminar_Proposal::with('pengajuan.mahasiswa')
-            ->whereDate('tanggal_sidang', '>=', $today)
-            ->get()
-            ->each(function (Seminar_Proposal $seminar) use ($items) {
-                $items->push([
-                    'at' => $this->scheduledAt($seminar->tanggal_sidang, $seminar->waktu_mulai),
-                    'time' => $this->timeRange($seminar->waktu_mulai, $seminar->waktu_selesai),
-                    'room' => $seminar->lokasi_ruangan,
-                    'name' => $seminar->pengajuan?->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
-                    'kind' => 'Seminar Proposal',
-                ]);
-            });
-
-        Skripsi::with('pengajuan.mahasiswa')
-            ->whereDate('tanggal_sidang', '>=', $today)
-            ->get()
-            ->each(function (Skripsi $skripsi) use ($items) {
-                $items->push([
-                    'at' => $this->scheduledAt($skripsi->tanggal_sidang, $skripsi->waktu_mulai),
-                    'time' => $this->timeRange($skripsi->waktu_mulai, $skripsi->waktu_selesai),
-                    'room' => $skripsi->lokasi_ruangan,
-                    'name' => $skripsi->pengajuan?->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
-                    'kind' => 'Sidang Skripsi',
-                ]);
-            });
-
-        return $items
-            ->sortBy('at')
+        return Jadwal::with('pengajuan.mahasiswa')
+            ->whereDate('tanggal_jadwal', '>=', Jadwal::hariIni())
+            ->orderBy('tanggal_jadwal')
+            ->orderBy('waktu_mulai')
             ->take(4)
+            ->get()
             ->values()
-            ->map(fn (array $item, int $index) => [
-                'time' => $item['time'],
-                'room' => $item['room'],
-                'name' => $item['name'],
-                'kind' => $item['kind'],
+            ->map(fn (Jadwal $jadwal, int $index) => [
+                'time' => $this->timeRange($jadwal->waktu_mulai, $jadwal->waktu_selesai),
+                'room' => $jadwal->lokasi_jadwal,
+                'name' => $jadwal->pengajuan?->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
+                'kind' => Str::headline($jadwal->pengajuan?->jenis_pengajuan ?? 'Jadwal')
+                    .' · '.$jadwal->tanggal_jadwal->locale('id')->translatedFormat('d M Y'),
                 'accent' => $index === 0,
             ])
             ->all();
-    }
-
-    private function scheduledAt(Carbon $date, ?string $time): Carbon
-    {
-        $at = $date->copy()->startOfDay();
-
-        if ($time) {
-            try {
-                $at->setTimeFromTimeString(Carbon::parse($time)->format('H:i:s'));
-            } catch (\Throwable) {
-                // Keep the date at midnight when the stored time is unreadable.
-            }
-        }
-
-        return $at;
     }
 
     private function timeRange(?string $start, ?string $end): string

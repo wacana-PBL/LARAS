@@ -16,7 +16,7 @@ class PlottingDosenPengajuanController extends Controller
     public function index(Request $request)
     {
         $roles = ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'];
-        $pengajuans = Pengajuan::with(['mahasiswa', 'beritaAcara', ...Pengajuan::ROLE_RELATIONS])
+        $pengajuans = Pengajuan::with(['mahasiswa', 'beritaAcara'])
             ->where('is_active', true)
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = $request->string('q')->toString();
@@ -28,14 +28,8 @@ class PlottingDosenPengajuanController extends Controller
             })
             ->latest()
             ->paginate(10);
-        $dosens = Dosen::withCount('pengajuanPembimbingAktif')
-            ->with([
-                'pengajuanPembimbing.mahasiswa',
-                'pengajuanPenguji1.mahasiswa',
-                'pengajuanPenguji2.mahasiswa',
-                'pengajuanPenguji3.mahasiswa',
-            ])
-            ->orderBy('nama_dosen')->get();
+        $dosens = Dosen::withCount('pengajuanPembimbingAktif')->orderBy('nama_dosen')->get();
+        Pengajuan::muatDosenPeran($pengajuans->getCollection(), $dosens);
 
         return view('admin.plotting', compact('pengajuans', 'dosens', 'roles'));
     }

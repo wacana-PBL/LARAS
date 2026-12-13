@@ -54,6 +54,35 @@ class PenilaianSidang
         ]);
     }
 
+    /**
+     * Satu aturan untuk siapa yang boleh menilai, dipakai oleh otorisasi controller dan tombol "Input Nilai".
+     * Sidang skripsi: penguji aktif, ditambah pembimbing bila jadwal menandai pembimbing hadir.
+     * Seminar proposal: dosen yang ditugaskan dan tidak menolak.
+     */
+    public function bolehMenilai(Pengajuan $pengajuan, ?int $dosenId): bool
+    {
+        if (! $dosenId) {
+            return false;
+        }
+
+        return match ($pengajuan->jenis_pengajuan) {
+            'sidang skripsi' => $this->panel($pengajuan)->contains(fn ($plot) => $plot?->id_dosen === $dosenId),
+            'seminar proposal' => $pengajuan->assignedRoles()->contains(fn ($plot) => $plot->id_dosen === $dosenId),
+            default => false,
+        };
+    }
+
+    public function urlPenilaian(Pengajuan $pengajuan, ?int $dosenId): ?string
+    {
+        if (! $this->bolehMenilai($pengajuan, $dosenId)) {
+            return null;
+        }
+
+        return $pengajuan->jenis_pengajuan === 'sidang skripsi'
+            ? route('dosen.penilaian.show', $pengajuan)
+            : route('dosen.detail-penilaian.form', $pengajuan);
+    }
+
     public function rubrik(Pengajuan $pengajuan): Collection
     {
         if ($pengajuan->penilaians->isNotEmpty()) {
@@ -68,7 +97,15 @@ class PenilaianSidang
         return $this->rubrikBawaan();
     }
 
+    /** Rubrik bawaan dibaca sekali per instance agar halaman daftar tidak meng-query ulang per pengajuan. */
+    private ?Collection $rubrikBawaan = null;
+
     public function rubrikBawaan(): Collection
+    {
+        return $this->rubrikBawaan ??= $this->bacaRubrikBawaan();
+    }
+
+    private function bacaRubrikBawaan(): Collection
     {
         try {
             $persisted = RubrikKriteria::orderBy('urutan')->orderBy('id')->get();

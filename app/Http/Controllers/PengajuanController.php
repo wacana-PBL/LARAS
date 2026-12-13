@@ -9,6 +9,7 @@ use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\Konsultasi;
 use App\Models\Pengajuan;
+use App\Models\PenolakanPenugasan;
 use App\Services\PersyaratanSempro;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -123,18 +124,29 @@ class PengajuanController extends Controller
 
         abort_unless($dosen, 403, 'Akun ini belum terhubung ke data dosen.');
 
-        $plots = Pengajuan::with(['mahasiswa', 'beritaAcara', ...Pengajuan::ROLE_RELATIONS])
-            ->forDosen($dosen->id)
+        $pengajuans = Pengajuan::with([
+            'mahasiswa',
+            'beritaAcara',
+            'penolakanPenugasans' => fn ($query) => $query->where('id_dosen', $dosen->id)->latest('id'),
+        ])
+            ->where(fn ($query) => $query->forDosen($dosen->id)
+                ->orWhereHas('penolakanPenugasans', fn ($penolakan) => $penolakan->where('id_dosen', $dosen->id)))
             ->latest('id')
-            ->get()
+            ->get();
+        Pengajuan::muatDosenPeran($pengajuans);
+
+        $plots = $pengajuans
             ->map(function (Pengajuan $pengajuan) use ($dosen) {
                 $role = $pengajuan->roleForDosen($dosen->id);
+                // Penugasan yang ditolak lalu dialihkan ke dosen lain tetap tampil sebagai "Ditolak".
+                $status = $role ? ($pengajuan->statusByRole($role) ?? 'pending') : 'ditolak';
+                $role ??= $pengajuan->penolakanPenugasans->first()?->peran;
 
                 return (object) [
                     'id' => $pengajuan->id,
                     'pengajuan' => $pengajuan,
                     'role' => $role,
-                    'status_plotting' => $pengajuan->statusByRole($role) ?? 'pending',
+                    'status_plotting' => $status,
                 ];
             })
             ->values();
@@ -164,6 +176,10 @@ class PengajuanController extends Controller
 
             abort_unless($role, 403, 'Penugasan ini bukan milik Anda.');
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Status penugasan tidak dapat diubah karena berita acara sudah terbit.');
+
+            if ($validated['status_plotting'] === 'ditolak') {
+                PenolakanPenugasan::firstOrCreate(['id_pengajuan' => $pengajuan->id, 'id_dosen' => $dosen->id, 'peran' => $role]);
+            }
 
             if ($role === 'pembimbing' && $validated['status_plotting'] === 'diterima') {
                 $updates = ['status_pembimbing' => 'diterima'];

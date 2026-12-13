@@ -83,7 +83,11 @@ class PengajuanFormIntegrationTest extends TestCase
         $this->assertSame($dosen2->id, $pengajuan->id_pembimbing);
         $this->assertSame('pending', $pengajuan->status_pembimbing);
 
-        $this->actingAs($dosen1->user)->get('/dosen/pengajuan')->assertOk()->assertDontSee('Skripsi Eskalasi Berurutan');
+        // Dosen yang menolak tetap melihat pengajuan itu di daftar penugasannya dengan status Ditolak.
+        $this->actingAs($dosen1->user)->get('/dosen/pengajuan')->assertOk()
+            ->assertSee('Skripsi Eskalasi Berurutan')
+            ->assertSee('data-plot-status="ditolak"', false)
+            ->assertDontSee('data-plot-status="pending"', false);
         $this->actingAs($dosen2->user)->get('/dosen/pengajuan')->assertOk()->assertSee('Skripsi Eskalasi Berurutan');
 
         $this->actingAs($dosen2->user)

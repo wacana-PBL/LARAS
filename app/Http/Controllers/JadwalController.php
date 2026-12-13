@@ -12,6 +12,7 @@ use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\Ruangan;
 use App\Models\User;
+use App\Services\PenilaianSidang;
 use App\Services\Penjadwalan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -24,20 +25,13 @@ class JadwalController extends Controller
      */
     public function index(?string $tanggal = null)
     {
-        $jadwals = Jadwal::with([
-            'pengajuan.mahasiswa',
-            'pengajuan.pembimbing',
-            'pengajuan.penguji1',
-            'pengajuan.penguji2',
-            'pengajuan.penguji3',
-            'dosen',
-            'ruangan',
-        ])->orderBy('tanggal_jadwal', 'asc')->get();
+        $jadwals = Jadwal::with(['pengajuan.mahasiswa', 'dosen', 'ruangan'])->orderBy('tanggal_jadwal', 'asc')->get();
 
         $siapDijadwalkan = Pengajuan::siapDijadwalkan()
-            ->with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
+            ->with(['mahasiswa'])
             ->latest('id')
             ->get();
+        Pengajuan::muatDosenPeran([...$jadwals->pluck('pengajuan'), ...$siapDijadwalkan]);
 
         return view('admin.jadwal', compact('jadwals', 'siapDijadwalkan'));
     }
@@ -58,16 +52,7 @@ class JadwalController extends Controller
     public function dosenIndex()
     {
         $dosen = Dosen::where('id_pengguna', Auth::id())->first();
-        $jadwals = Jadwal::with([
-            'pengajuan.mahasiswa',
-            'pengajuan.pembimbing',
-            'pengajuan.penguji1',
-            'pengajuan.penguji2',
-            'pengajuan.penguji3',
-            'pengajuan.Detail_penilaian',
-            'dosen',
-            'ruangan',
-        ])
+        $jadwals = Jadwal::with(['pengajuan.mahasiswa', 'pengajuan.Detail_penilaian', 'ruangan'])
             ->where(function ($query) use ($dosen) {
                 $query->where('id_dosen', $dosen?->id);
                 if ($dosen) {
@@ -76,8 +61,15 @@ class JadwalController extends Controller
             })
             ->orderBy('tanggal_jadwal', 'asc')
             ->get();
+        Pengajuan::muatDosenPeran($jadwals->pluck('pengajuan'));
+        $jadwals->each(fn (Jadwal $jadwal) => $jadwal->pengajuan?->setRelation('jadwal', $jadwal));
 
-        return view('dosen.jadwal', compact('jadwals', 'dosen'));
+        $penilaian = app(PenilaianSidang::class);
+        $urlPenilaian = $jadwals->mapWithKeys(fn (Jadwal $jadwal) => [
+            $jadwal->id => $jadwal->pengajuan ? $penilaian->urlPenilaian($jadwal->pengajuan, $dosen?->id) : null,
+        ]);
+
+        return view('dosen.jadwal', compact('jadwals', 'dosen', 'urlPenilaian'));
     }
 
     public function create()

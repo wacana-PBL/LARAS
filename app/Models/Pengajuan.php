@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\PengajuanFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -89,6 +90,11 @@ class Pengajuan extends Model
         return $this->hasOne(BeritaAcara::class, 'id_pengajuan');
     }
 
+    public function penolakanPenugasans(): HasMany
+    {
+        return $this->hasMany(PenolakanPenugasan::class, 'id_pengajuan');
+    }
+
     public function pembimbing(): BelongsTo
     {
         return $this->belongsTo(Dosen::class, 'id_pembimbing', 'id');
@@ -107,6 +113,31 @@ class Pengajuan extends Model
     public function penguji3(): BelongsTo
     {
         return $this->belongsTo(Dosen::class, 'id_penguji_3', 'id');
+    }
+
+    /**
+     * Isi relasi pembimbing dan penguji 1-3 untuk banyak pengajuan dengan satu query dosen,
+     * menggantikan empat query terpisah dari eager loading ROLE_RELATIONS.
+     *
+     * @param  iterable<int, Pengajuan|null>  $pengajuans
+     * @param  EloquentCollection<int, Dosen>|null  $dosens  dosen yang sudah dimuat, bila ada
+     */
+    public static function muatDosenPeran(iterable $pengajuans, ?EloquentCollection $dosens = null): void
+    {
+        $pengajuans = collect($pengajuans)->filter();
+        $kolom = array_column(self::ROLE_COLUMNS, 0);
+        if ($dosens === null) {
+            $ids = $pengajuans->flatMap(fn (Pengajuan $pengajuan) => array_map(fn ($column) => $pengajuan->{$column}, $kolom))
+                ->filter()->unique()->values();
+            $dosens = $ids->isEmpty() ? new EloquentCollection : Dosen::whereKey($ids->all())->get();
+        }
+        $dosens = $dosens->keyBy('id');
+
+        foreach ($pengajuans as $pengajuan) {
+            foreach (self::ROLE_RELATIONS as $index => $relation) {
+                $pengajuan->setRelation($relation, $dosens->get($pengajuan->{$kolom[$index]}));
+            }
+        }
     }
 
     public function dosenByRole(string $role): ?Dosen

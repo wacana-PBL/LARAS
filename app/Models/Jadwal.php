@@ -8,13 +8,20 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['id_pengajuan', 'tanggal_jadwal', 'waktu_mulai', 'waktu_selesai', 'lokasi_jadwal', 'id_ruangan', 'id_dosen', 'pembimbing_hadir'])]
 class Jadwal extends Model
 {
     /** @use HasFactory<JadwalFactory> */
     use HasFactory;
+
+    /** Jadwal diisi dalam WIB, sedangkan aplikasi berjalan di UTC. */
+    public const ZONA_WAKTU = 'Asia/Jakarta';
+
+    public static function hariIni(): string
+    {
+        return now(self::ZONA_WAKTU)->toDateString();
+    }
 
     protected function casts(): array
     {
@@ -37,7 +44,9 @@ class Jadwal extends Model
     {
         return $this->belongsTo(Ruangan::class, 'id_ruangan', 'id');
     }
-    public function penilaian(): HasMany{
+
+    public function penilaian(): HasMany
+    {
         return $this->hasMany(Penilaian::class, 'id_jadwal', 'id');
     }
 }

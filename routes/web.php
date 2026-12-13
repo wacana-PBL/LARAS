@@ -86,10 +86,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
             Route::get('/detail-penilaian/{pengajuan?}', [PenilaianController::class, 'detailSempro'])->name('detail-penilaian.form');
-            Route::put('/detail-penilaian/{pengajuan}', [PenilaianController::class, 'updateSempro'])->name('detail-penilaian.update');
+            Route::post('/detail-penilaian/{pengajuan}', [PenilaianController::class, 'storeSempro'])->name('detail-penilaian.store');
             Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
             Route::get('/penilaian/{pengajuan}', [PenilaianController::class, 'show'])->name('penilaian.show');
-            Route::put('/penilaian/{pengajuan}', [PenilaianController::class, 'update'])->name('penilaian.update');
+            Route::post('/penilaian/{pengajuan}', [PenilaianController::class, 'store'])->name('penilaian.store');
         });
     Route::middleware('Role:admin')
         ->prefix('admin')

@@ -50,7 +50,11 @@ class PenilaianController extends Controller
         return view('dosen.penilaian-sidang', compact('pengajuan', 'rubrik', 'rekap', 'keputusan'));
     }
 
-    public function update(StorePenilaianRequest $request, Pengajuan $pengajuan)
+    /**
+     * Kirim nilai sidang skripsi. Penilaian bersifat final: sekali dikirim tidak dapat diubah,
+     * sehingga hanya ada aksi simpan (store), tanpa update.
+     */
+    public function store(StorePenilaianRequest $request, Pengajuan $pengajuan)
     {
         $dosenId = $request->user()->dosen?->id;
         $data = $request->validated();
@@ -120,12 +124,7 @@ class PenilaianController extends Controller
         }
 
         $dosenId = $request->user()?->dosen?->id;
-        abort_unless(
-            $dosenId
-            && $pengajuan->jenis_pengajuan === 'seminar proposal'
-            && $pengajuan->assignedRoles()->contains(fn ($plot) => $plot->id_dosen === $dosenId),
-            404
-        );
+        abort_unless($pengajuan->jenis_pengajuan === 'seminar proposal' && $this->penilaian->bolehMenilai($pengajuan, $dosenId), 404);
 
         $pengajuan->load(['mahasiswa', 'beritaAcara', 'jadwal.penilaian.details', 'penilaians.details']);
         $rubrik = $this->penilaian->rubrik($pengajuan);
@@ -139,9 +138,9 @@ class PenilaianController extends Controller
     }
 
     /**
-     * Simpan nilai sempro dari dosen (dari branch c29).
+     * Kirim nilai sempro dari dosen. Sama seperti sidang, nilai final setelah dikirim.
      */
-    public function updateSempro(Request $request, Pengajuan $pengajuan)
+    public function storeSempro(Request $request, Pengajuan $pengajuan)
     {
         abort_unless($request->user()?->role === 'dosen', 403);
         $validated = $request->validate([
@@ -158,11 +157,7 @@ class PenilaianController extends Controller
 
         $result = DB::transaction(function () use ($pengajuan, $dosen, $validated, $rubrik) {
             $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
-            abort_unless(
-                $pengajuan->jenis_pengajuan === 'seminar proposal'
-                && $pengajuan->assignedRoles()->contains(fn ($plot) => $plot->id_dosen === $dosen->id),
-                404
-            );
+            abort_unless($pengajuan->jenis_pengajuan === 'seminar proposal' && $this->penilaian->bolehMenilai($pengajuan, $dosen->id), 404);
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Penilaian tidak dapat diubah karena berita acara sudah terbit.');
             if ($pengajuan->Detail_penilaian()->where('id_dosen', $dosen->id)->exists()) {
                 return null;
@@ -251,7 +246,6 @@ class PenilaianController extends Controller
 
     private function otorisasi(Pengajuan $pengajuan, ?int $dosenId): void
     {
-        abort_unless($pengajuan->jenis_pengajuan === 'sidang skripsi' && $dosenId
-            && $this->penilaian->panel($pengajuan)->contains(fn ($plot) => $plot?->id_dosen === $dosenId), 404);
+        abort_unless($pengajuan->jenis_pengajuan === 'sidang skripsi' && $this->penilaian->bolehMenilai($pengajuan, $dosenId), 404);
     }
 }

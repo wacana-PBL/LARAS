@@ -4,10 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Detail_Penilaian;
 use App\Models\Dosen;
+use App\Models\Jadwal;
 use App\Models\Konsultasi;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
-use App\Models\Seminar_Proposal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -132,9 +132,9 @@ class RoleProfileAndDashboardTest extends TestCase
             ]);
         }
 
-        Seminar_Proposal::factory()->create([
+        Jadwal::factory()->create([
             'id_pengajuan' => $pengajuan->id,
-            'tanggal_sidang' => '2026-12-15',
+            'tanggal_jadwal' => '2026-12-15',
         ]);
 
         $this->actingAs($user)

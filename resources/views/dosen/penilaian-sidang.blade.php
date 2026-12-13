@@ -175,9 +175,8 @@
     @if ($isLocked)
     <div id="form-penilaian" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
     @else
-    <form id="form-penilaian" action="{{ route('dosen.penilaian.update', $pengajuan) }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <form id="form-penilaian" action="{{ route('dosen.penilaian.store', $pengajuan) }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         @csrf
-        @method('PUT')
     @endif
 
         <!-- LEFT COLUMN (7 Cols): Penilaian per Kriteria -->
