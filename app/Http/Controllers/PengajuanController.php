@@ -3,13 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDokumenRequest;
-use App\Http\Requests\StoreJadwalRequest;
 use App\Http\Requests\StorePengajuanRequest;
 use App\Http\Requests\StoreSkripsiRequest;
-use App\Http\Requests\UpdateDokumenRequest;
-use App\Http\Requests\UpdateJadwalRequest;
-use App\Http\Requests\UpdatePengajuanRequest;
-use App\Http\Requests\UpdateSkripsiRequest;
 use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\Konsultasi;
@@ -311,7 +306,6 @@ class PengajuanController extends Controller
                 [$formRequestClass, $controllerClass] = match ($validated['jenis_pengajuan']) {
                     'dokumen' => [StoreDokumenRequest::class, DokumenController::class],
                     'skripsi' => [StoreSkripsiRequest::class, SkripsiController::class],
-                    default => [StoreJadwalRequest::class, JadwalController::class],
                 };
 
                 $subRequest = $formRequestClass::createFrom($request);
@@ -334,48 +328,16 @@ class PengajuanController extends Controller
                     ->where('status_logbook', 'approved')
                     ->where(fn ($query) => $query->whereNull('status_presensi')->orWhere('status_presensi', '!=', 'tidak_hadir'))
                     ->count() >= 13;
-                if ($konsultasi) {
-                    return DB::transaction(function () use ($request, $validated) {
-                        $pengajuan = Pengajuan::create($validated);
-
-                        $request->merge([
-                            'id_pengajuan' => $pengajuan->id,
-                        ]);
-
-                        $jadwalRequest = StoreJadwalRequest::createFrom($request);
-                        $jadwalRequest->setContainer(app())->validateResolved();
-
-                        $jadwalController = app(JadwalController::class);
-
-                        return $jadwalController->store($jadwalRequest);
-                    });
-                } else {
+                if (! $konsultasi) {
                     return redirect()->back()->withErrors([
                         'konsultasi' => 'Minimal 13 konsultasi yang disetujui dan tidak berstatus tidak hadir diperlukan untuk mendaftar sidang skripsi.',
                     ]);
                 }
             }
 
-            if (! $request->filled('tanggal_jadwal')) {
-                Pengajuan::create($validated);
+            Pengajuan::create($validated);
 
-                return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
-            }
-
-            return DB::transaction(function () use ($request, $validated) {
-                $pengajuan = Pengajuan::create($validated);
-
-                $request->merge([
-                    'id_pengajuan' => $pengajuan->id,
-                ]);
-
-                $jadwalRequest = StoreJadwalRequest::createFrom($request);
-                $jadwalRequest->setContainer(app())->validateResolved();
-
-                $jadwalController = app(JadwalController::class);
-
-                return $jadwalController->store($jadwalRequest);
-            });
+            return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
         }
 
         Pengajuan::create($validated);
@@ -398,70 +360,6 @@ class PengajuanController extends Controller
     public function edit(Pengajuan $pengajuan)
     {
         //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdatePengajuanRequest $request, Pengajuan $pengajuan)
-    {
-        $validated = $request->validated();
-        if ($validated['jenis_pengajuan'] == 'dokumen' || $validated['jenis_pengajuan'] == 'skripsi') {
-            return DB::transaction(function () use ($validated, $request, $pengajuan) {
-                $pengajuan->update($validated);
-
-                $request->merge([
-                    'id_pengajuan' => $pengajuan->id,
-                ]);
-                [$formRequestClass, $controllerClass, $relationName] = match ($validated['jenis_pengajuan']) {
-                    'dokumen' => [UpdateDokumenRequest::class, DokumenController::class, 'dokumen'],
-                    'skripsi' => [UpdateSkripsiRequest::class, SkripsiController::class, 'skripsi'],
-                };
-                $subRequest = $formRequestClass::createFrom($request);
-                $subRequest->setContainer(app())->validateResolved();
-
-                $secParameter = $pengajuan->$relationName;
-
-                return app($controllerClass)->update($subRequest, $secParameter);
-
-            });
-        } elseif ($validated['jenis_pengajuan'] == 'bimbingan' ||
-        $validated['jenis_pengajuan'] == 'sidang skripsi' ||
-        $validated['jenis_pengajuan'] == 'seminar proposal') {
-
-            return DB::transaction(function () use ($validated, $request, $pengajuan) {
-                $pengajuan->update($validated);
-
-                $request->merge([
-                    'id_pengajuan' => $pengajuan->id,
-                ]);
-
-                $jadwalRequest = UpdateJadwalRequest::createFrom($request);
-                $jadwalRequest->setContainer(app())->validateResolved();
-
-                $jadwal = $pengajuan->jadwal;
-
-                $jadwalController = app(JadwalController::class);
-
-                return $jadwalController->update($jadwalRequest, $jadwal);
-            });
-        } elseif ($validated['jenis_pengajuan'] == 'dosen pembimbing') {
-            if ($validated['status_pengajuan'] == 'approved') {
-                Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->increment('kuota_bimbingan', 1, ['role_1' => 'pembimbing']);
-            }
-            $pengajuan->update($validated);
-
-            return redirect()->back()->with('200', 'pengajuan berhasil di update!');
-        } elseif ($validated['jenis_pengajuan'] == 'dosen penguji') {
-            if ($validated['status_pengajuan'] == 'approved') {
-                Dosen::whereIn('nama_dosen', $pengajuan->usulan_dosen_pembimbing)->update(['role_2' => 'Penguji']);
-            }
-            $pengajuan->update($validated);
-
-            return redirect()->back()->with('200', 'pengajuan berhasil di update!');
-        }
-
-        return redirect()->back()->with('400', 'pengajuan gagal di update');
     }
 
     /**

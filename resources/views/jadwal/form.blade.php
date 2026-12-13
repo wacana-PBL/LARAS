@@ -54,7 +54,7 @@
         {{-- Card Form Utama --}}
         <form class="mt-6 space-y-6 rounded-2xl border border-line bg-white p-7 shadow-xs max-[761px]:p-5"
               method="POST"
-              action="{{ $jadwal->exists ? route('admin.update.jadwal', $jadwal) : route(auth()->user()->role === 'admin' ? 'admin.store.jadwal' : 'mahasiswa.create.pengajuan.jadwal') }}">
+              action="{{ $jadwal->exists ? route('admin.update.jadwal', $jadwal) : route('admin.store.jadwal') }}">
             @csrf
             @if ($jadwal->exists)
                 @method('PUT')

@@ -6,13 +6,13 @@ use App\Http\Controllers\Dashboard;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\DosenController;
 use App\Http\Controllers\JadwalController;
+use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\NeonRealtimeController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\PlottingDosenPengajuanController;
-use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RuanganController;
 use App\Http\Controllers\RubrikController;
@@ -56,14 +56,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/pengajuan/pembimbing', [PengajuanController::class, 'create'])->name('pengajuan.pembimbing');
             Route::post('/create/pengajuan/pembimbing', [PengajuanController::class, 'store'])->name('create.pengajuan.pembimbing');
             Route::get('/edit/pengajuan/jadwal', [PengajuanController::class, 'edit'])->name('edit.pengajuan.jadwal');
-            Route::put('/update/pengajuan/jadwal', [PengajuanController::class, 'update'])->name('update.pengajuan.jadwal');
             Route::get('/dashboard', [MahasiswaController::class, 'index'])->name('dashboard');
             Route::get('/bimbingan', [KonsultasiController::class, 'studentIndex'])->name('bimbingan');
             Route::post('/logbook', [KonsultasiController::class, 'store'])->name('logbook.store');
             Route::patch('/logbook/{konsultasi}', [KonsultasiController::class, 'update'])->name('logbook.update');
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
-            Route::get('/pengajuan/jadwal', [JadwalController::class, 'create'])->name('pengajuan.jadwal');
-            Route::post('/create/pengajuan/jadwal', [JadwalController::class, 'store'])->name('create.pengajuan.jadwal');
             Route::post('/skripsi-final', [KelulusanController::class, 'store'])->name('skripsi-final.store');
             Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
             Route::get('/jadwal', [JadwalController::class, 'mahasiswaIndex'])->name('jadwal');
@@ -78,8 +75,6 @@ Route::middleware('auth')->group(function () {
         ->prefix('dosen')
         ->name('dosen.')
         ->group(function () {
-            Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
-
             Route::get('/dashboard', [DosenController::class, 'dashboard'])->name('dashboard');
             Route::get('/bimbingan', [KonsultasiController::class, 'lecturerIndex'])->name('bimbingan');
             Route::patch('/logbook/{konsultasi}/review', [KonsultasiController::class, 'review'])->name('logbook.review');
@@ -93,8 +88,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/detail-penilaian/{pengajuan?}', [PenilaianController::class, 'detailSempro'])->name('detail-penilaian.form');
             Route::put('/detail-penilaian/{pengajuan}', [PenilaianController::class, 'updateSempro'])->name('detail-penilaian.update');
             Route::get('/pantauan-mahasiswa', fn () => view('dosen.pantauan-mahasiswa'))->name('pantauan-mahasiswa');
-            Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
-            Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
             Route::get('/penilaian/{pengajuan}', [PenilaianController::class, 'show'])->name('penilaian.show');
             Route::put('/penilaian/{pengajuan}', [PenilaianController::class, 'update'])->name('penilaian.update');
         });
@@ -103,7 +96,6 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
             Route::get('/dashboard', [ProfileController::class, 'index'])->name('dashboard');
-            Route::get('/pengajuan/update/{pengajuan}', [PengajuanController::class, 'update'])->name('pengajuan.update');
 
             // Ruangan Routes
             Route::get('/ruangan', [RuanganController::class, 'index'])->name('ruangan');

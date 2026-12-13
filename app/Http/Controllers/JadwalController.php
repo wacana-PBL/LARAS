@@ -13,8 +13,6 @@ use App\Models\Pengajuan;
 use App\Models\Ruangan;
 use App\Models\User;
 use App\Services\Penjadwalan;
-use App\Services\PersyaratanSempro;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -84,31 +82,18 @@ class JadwalController extends Controller
 
     public function create()
     {
-        if (Auth::user()?->role === 'admin') {
-            $pengajuans = Pengajuan::siapDijadwalkan()
-                ->with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
-                ->latest('id')
-                ->get();
-            $dosens = Dosen::orderBy('nama_dosen')->get();
-            $ruangans = Ruangan::orderBy('kode_ruangan')->get();
+        $pengajuans = Pengajuan::siapDijadwalkan()
+            ->with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
+            ->latest('id')
+            ->get();
+        $dosens = Dosen::orderBy('nama_dosen')->get();
+        $ruangans = Ruangan::orderBy('kode_ruangan')->get();
 
-            return view('admin.create-jadwal', compact('pengajuans', 'dosens', 'ruangans'));
-        }
-
-        return view('mahasiswa.pengajuan');
+        return view('admin.create-jadwal', compact('pengajuans', 'dosens', 'ruangans'));
     }
 
     public function store(StoreJadwalRequest $request)
     {
-        $mahasiswa = $request->user()->mahasiswa;
-        if ($request->user()->role === 'mahasiswa') {
-            abort_unless($mahasiswa, 403);
-            $pengajuan = Pengajuan::where('id_mahasiswa', $mahasiswa->id)->findOrFail($request->validated('id_pengajuan'));
-            if ($pengajuan->jenis_pengajuan === 'seminar proposal') {
-                app(PersyaratanSempro::class)->pastikanBolehDaftar($mahasiswa);
-            }
-        }
-
         try {
             app(Penjadwalan::class)->simpan($request->validated());
         } catch (ValidationException $exception) {
@@ -216,7 +201,7 @@ class JadwalController extends Controller
     {
         $request->validated();
         DB::transaction(function () use ($jadwal) {
-            /** @var \App\Models\Pengajuan|null $pengajuan */
+            /** @var Pengajuan|null $pengajuan */
             $pengajuan = $jadwal->pengajuan()->lockForUpdate()->first();
             abort_if($pengajuan?->beritaAcara?->status === 'terbit', 409, 'Jadwal tidak dapat dihapus karena berita acara sudah terbit.');
             $jadwal->delete();
