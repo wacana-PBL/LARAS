@@ -1,39 +1,48 @@
+@php
+    $dosenActive = match (true) {
+        request()->routeIs('dosen.dashboard') => 'Dashboard',
+        request()->routeIs('dosen.bimbingan*') => 'Bimbingan',
+        request()->routeIs('dosen.pengajuan*') => 'Pengajuan',
+        request()->routeIs('dosen.jadwal*') => 'Jadwal',
+        request()->routeIs('dosen.detail-penilaian*', 'dosen.penilaian*') => 'Penilaian',
+        default => null,
+    };
+@endphp
 <!DOCTYPE html>
-<html lang="id">
-
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'LARAS - Portal Dosen')</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'LARAS — Portal Dosen')</title>
 
-    <!-- Google Fonts: Krona One & Poppins -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Krona+One&family=Poppins:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
+    <script>
+        try {
+            const accent = localStorage.getItem('laras:accent');
+            if (accent && accent !== 'oren') {
+                document.documentElement.dataset.accent = accent;
+            }
+        } catch (error) {
+            // localStorage bisa diblokir; biarkan warna bawaan dipakai.
+        }
+    </script>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <style>
-        body {
-            font-family: 'Poppins', sans-serif;
-            background-color: #FFFFFF;
-        }
-    </style>
+    {{ Vite::fonts() }}
     @stack('styles')
 </head>
+<body class="bg-white font-sans text-ink antialiased">
+    <main class="flex min-h-screen bg-white px-[53px] pt-[25px] pb-[65px] pl-[60px] font-sans text-ink max-[1101px]:p-[26px_28px_64px] max-[761px]:p-[22px_20px_48px] max-[421px]:p-[20px_16px_40px]">
+        <div class="mx-auto flex w-full min-w-0 max-w-[1327px] flex-1 flex-col">
+            <x-navbar :active="$dosenActive" />
 
-<body class="text-gray-900 antialiased">
-
-    {{-- Navbar Khusus Dosen --}}
-    @include('layouts.partials.navbar-dosen')
-
-    <!-- Main Content -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        @yield('content')
+            <div class="mt-8 min-w-0 flex-1 max-[1101px]:mt-6">
+                @yield('content')
+            </div>
+        </div>
     </main>
 
+    <x-flash-toast />
     @stack('scripts')
 </body>
-
 </html>

@@ -12,17 +12,16 @@
             <span class="rounded-lg bg-sand px-4 py-2 font-medium text-ink">{{ $pengajuans->total() }} Menunggu Verifikasi</span>
         </section>
 
-        @if (session('success'))
-            <p role="status" class="mt-5 rounded-lg bg-[#daffe0] p-4 text-[#067400]">{{ session('success') }}</p>
-        @endif
         @if ($errors->any())
             <div role="alert" class="mt-5 rounded-lg bg-red-50 p-4 text-red-700">{{ $errors->first() }}</div>
         @endif
 
-        <section class="mt-6 flex flex-col gap-5 overflow-y-auto overscroll-contain px-1 py-1 pr-2 sm:max-h-[calc(100vh-320px)]"
+        <x-pagination :paginator="$pengajuans" label="pengajuan" />
+
+        <section class="scroll-fade mt-4 flex min-w-0 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain [contain:paint] px-1 pt-1 pb-1 sm:pb-12 sm:max-h-[calc(100vh_-_350px)]"
                  tabindex="0" role="region" aria-label="Antrean pendaftaran">
             @forelse ($pengajuans as $pengajuan)
-                <article class="rounded-lg border-2 border-brand bg-white p-6">
+                <article class="min-w-0 break-words rounded-lg border-2 border-brand bg-white p-6">
                     <div class="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <h2 class="m-0 text-xl font-semibold text-ink">{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }}</h2>
@@ -36,20 +35,24 @@
                     <p class="mt-4 text-sm text-ink"><strong>Usulan dosen pembimbing:</strong> {{ is_array($pengajuan->usulan_dosen_pembimbing) ? implode(', ', $pengajuan->usulan_dosen_pembimbing) : $pengajuan->usulan_dosen_pembimbing }}</p>
                     <a class="mt-4 inline-block text-brand hover:underline" href="{{ route('admin.verifikasi.detail', $pengajuan) }}">Lihat detail pengajuan →</a>
 
-                    <div class="mt-6 flex flex-wrap justify-end gap-3">
-                        <form method="POST" action="{{ route('admin.verifikasi.decide', $pengajuan) }}" class="flex flex-wrap justify-end gap-3">
+                    <div class="mt-6 flex min-w-0 flex-wrap items-center justify-end gap-3">
+                        <form method="POST" action="{{ route('admin.verifikasi.decide', $pengajuan) }}" class="flex min-w-0 flex-wrap items-center justify-end gap-3">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status_pengajuan" value="rejected">
                             <label class="sr-only" for="alasan-{{ $pengajuan->id }}">Alasan penolakan</label>
-                            <input id="alasan-{{ $pengajuan->id }}" name="alasan_penolakan" required maxlength="2000" placeholder="Alasan reject / revisi" class="min-w-[240px] rounded-lg border border-line px-3 py-2" value="{{ old('alasan_penolakan') }}">
+                            <input id="alasan-{{ $pengajuan->id }}" name="alasan_penolakan" required maxlength="2000" placeholder="Alasan reject / revisi" class="w-full min-w-0 rounded-lg border border-line px-3 py-2 sm:w-auto sm:min-w-[240px]" value="{{ old('alasan_penolakan') }}">
                             <button class="rounded-lg border border-red-600 px-5 py-2 text-red-600" type="submit">Tolak / Revisi</button>
                         </form>
-                        <form method="POST" action="{{ route('admin.verifikasi.decide', $pengajuan) }}">
+                        <form id="form-approve-pengajuan-{{ $pengajuan->id }}" method="POST" action="{{ route('admin.verifikasi.decide', $pengajuan) }}">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status_pengajuan" value="approved">
-                            <button class="rounded-lg bg-brand px-5 py-2 font-semibold text-white" type="submit">Setujui</button>
+                            <button class="cursor-pointer rounded-lg bg-brand px-5 py-2 font-semibold text-white"
+                                    type="button"
+                                    data-notif-open="notif-konfirmasi-setujui"
+                                    data-notif-target="#form-approve-pengajuan-{{ $pengajuan->id }}"
+                                    data-notif-subject="{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }} — {{ $pengajuan->judul_penelitian }}">Setujui</button>
                         </form>
                     </div>
                 </article>
@@ -57,7 +60,13 @@
                 <div class="rounded-lg bg-line p-8 text-center text-ink">Tidak ada pengajuan yang menunggu verifikasi.</div>
             @endforelse
         </section>
-
-        <x-pagination :paginator="$pengajuans" label="pengajuan" />
     </x-admin-shell>
+
+    <x-notif-dialog id="notif-konfirmasi-setujui" title="Setujui pengajuan ini?" :actions="[
+        ['label' => 'Batal', 'variant' => 'secondary'],
+        ['label' => 'Ya, setujui', 'act' => 'submit:dynamic'],
+    ]">
+        <p class="m-0">Pengajuan dari <strong data-notif-subject-target></strong> akan disetujui.</p>
+        <p class="m-0">Pastikan data mahasiswa dan usulan dosen sudah sesuai sebelum melanjutkan.</p>
+    </x-notif-dialog>
 @endsection

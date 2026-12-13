@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Berita Acara Sidang — LARAS')
+@section('title', 'Berita Acara — LARAS')
 
 @section('content')
     <x-admin-shell active="Berita Acara" padding-bottom="pb-[73px]">
@@ -8,25 +8,19 @@
         <section class="mt-[92px] flex min-h-[120px] flex-wrap items-center justify-between gap-4 rounded-[15px] bg-line px-7 py-6 max-[1101px]:mt-8 max-[1101px]:p-[18px_22px]">
             <div class="space-y-1">
                 <h1 class="m-0 text-[22px] font-semibold leading-[1.4] text-ink max-[761px]:text-[19px]">
-                    Berita Acara Sidang
+                    Berita Acara
                 </h1>
                 <p class="m-0 text-[15px] text-ink/75 max-[761px]:text-[13px]">
-                    Kelola draf, penerbitan, dan unduhan berkas PDF berita acara sidang skripsi mahasiswa
+                    Kelola draf, penerbitan, dan unduhan berkas PDF berita acara seminar proposal dan sidang skripsi
                 </p>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium text-ink/70">
-                Halaman {{ $pengajuans->currentPage() }} dari {{ $pengajuans->lastPage() }} ({{ $pengajuans->total() }} pengajuan)
-            </div>
+            <span class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-sand px-4 text-[15px] font-medium leading-[1.5] whitespace-nowrap text-ink max-[1101px]:h-[38px] max-[1101px]:text-[14px]">
+                {{ $pengajuans->total() }} Pengajuan
+            </span>
         </section>
 
-        {{-- Flash & Validation Alerts --}}
-        @if (session('success'))
-            <div role="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-800">
-                {{ session('success') }}
-            </div>
-        @endif
-
+        {{-- Validation Alerts --}}
         @error('berita_acara')
             <div role="alert" class="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-sm font-medium text-rose-800">
                 {{ $message }}
@@ -77,8 +71,19 @@
             </button>
         </div>
 
+        @if ($pengajuans->hasPages())
+            <x-pagination :paginator="$pengajuans" label="pengajuan" />
+        @else
+            <nav id="berita-acara-pagination" hidden class="mt-4 flex-col items-center justify-between gap-4 rounded-lg border border-line bg-white px-5 py-4 sm:flex-row" aria-label="Navigasi halaman"></nav>
+        @endif
+
         {{-- Daftar Antrean Berita Acara --}}
-        <section class="mt-4 space-y-4">
+        <section id="berita-acara-list"
+                 class="scroll-fade mt-4 flex min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain [contain:paint] px-1 pt-1 pb-1 sm:pb-12 sm:max-h-[calc(100vh_-_360px)]"
+                 tabindex="0" role="region" aria-label="Daftar berita acara"
+                 @if (! $pengajuans->hasPages())
+                     data-client-paginate data-per-page="5" data-label="pengajuan" data-paginate-nav="#berita-acara-pagination"
+                 @endif>
             @forelse ($pengajuans as $pengajuan)
                 @php
                     $hasil = $rekap[$pengajuan->id];
@@ -92,7 +97,8 @@
                 @endphp
 
                 <article class="ba-card rounded-2xl border border-line bg-white p-5 sm:p-6 transition hover:border-gray-300"
-                         data-status="{{ $statusRaw }}">
+                         data-status="{{ $statusRaw }}"
+                         data-paginate-item>
                     <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                         {{-- Kolom Kiri: Identitas Mahasiswa, Judul & Preview Nilai --}}
                         <div class="min-w-0 flex-1 space-y-3">
@@ -100,6 +106,10 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold {{ $badgeClass }}">
                                     {{ ucfirst($statusRaw) }}
+                                </span>
+
+                                <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-0.5 text-xs font-semibold text-indigo-700">
+                                    {{ $pengajuan->jenis_pengajuan === 'seminar proposal' ? 'Seminar Proposal' : 'Sidang Skripsi' }}
                                 </span>
 
                                 @if ($berita?->nomor)
@@ -120,7 +130,7 @@
 
                                 @if ($pengajuan->jadwal?->tanggal_jadwal)
                                     <span class="inline-flex items-center rounded-full bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700">
-                                        Sidang: {{ $pengajuan->jadwal->tanggal_jadwal->locale('id')->translatedFormat('d M Y') }}
+                                        {{ $pengajuan->jenis_pengajuan === 'seminar proposal' ? 'Sempro' : 'Sidang' }}: {{ $pengajuan->jadwal->tanggal_jadwal->locale('id')->translatedFormat('d M Y') }}
                                     </span>
                                 @endif
                             </div>
@@ -189,31 +199,40 @@
                             @endif
 
                             @if ($berita?->file_path)
+                                <a href="{{ route('admin.berita-acara.preview', $pengajuan) }}" target="_blank" rel="noopener"
+                                   class="inline-flex w-full items-center justify-center rounded-xl border border-[#EE7816] bg-white px-4 py-2.5 text-xs font-semibold text-[#EE7816] transition hover:bg-[#FFF4EA]">
+                                    Pratinjau PDF
+                                </a>
                                 <a href="{{ route('admin.berita-acara.download', $pengajuan) }}"
                                    class="inline-flex w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-semibold text-ink transition hover:border-ink">
                                     Unduh PDF
                                 </a>
+                                @if ($berita->status === 'terbit')
+                                    <form method="POST" action="{{ route('admin.berita-acara.email', $pengajuan) }}">
+                                        @csrf
+                                        <button type="submit"
+                                                class="w-full cursor-pointer rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-semibold text-ink transition hover:border-ink">
+                                            Kirim ulang email
+                                        </button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     </div>
                 </article>
             @empty
                 <div class="rounded-2xl border border-line bg-white p-10 text-center text-sm text-ink/60">
-                    Belum ada pengajuan sidang skripsi.
+                    Belum ada pengajuan seminar proposal atau sidang skripsi.
                 </div>
             @endforelse
         </section>
-
-        {{-- Pagination --}}
-        <div class="mt-6">
-            {{ $pengajuans->links() }}
-        </div>
     </x-admin-shell>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const buttons = document.querySelectorAll('.ba-filter');
             const cards = document.querySelectorAll('.ba-card');
+            const list = document.getElementById('berita-acara-list');
 
             buttons.forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -224,8 +243,17 @@
                     btn.className = 'ba-filter cursor-pointer rounded-lg bg-[#EE7816] px-4 py-1.5 text-xs font-semibold text-white transition';
 
                     cards.forEach(card => {
-                        card.classList.toggle('hidden', status !== 'all' && card.dataset.status !== status);
+                        const hidden = status !== 'all' && card.dataset.status !== status;
+                        card.dataset.filterHidden = hidden ? 'true' : 'false';
+
+                        if (!list?.hasAttribute('data-client-paginate')) {
+                            card.classList.toggle('hidden', hidden);
+                        }
                     });
+
+                    if (list?.hasAttribute('data-client-paginate')) {
+                        list.dispatchEvent(new CustomEvent('paginate:refresh'));
+                    }
                 });
             });
         });

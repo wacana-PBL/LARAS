@@ -9,7 +9,7 @@
          ===================================================================== --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Penilaian Sidang Skripsi</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Penilaian Sidang &amp; Sempro</h1>
             <p class="text-xs text-gray-500 mt-1">Pilih mahasiswa yang ditugaskan kepada Anda untuk mengisi rubrik dan keputusan sidang.</p>
         </div>
         <span class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 text-xs font-medium px-4 py-1.5 rounded-full">
@@ -17,11 +17,7 @@
         </span>
     </div>
 
-    @if (session('success'))
-        <div role="status" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium px-4 py-3 rounded-xl">
-            {{ session('success') }}
-        </div>
-    @endif
+    <x-pagination :paginator="$pengajuans" label="pengajuan" />
 
     <div class="bg-white border border-gray-200 rounded-2xl shadow-2xs overflow-hidden">
         @forelse ($pengajuans as $sidang)
@@ -43,6 +39,9 @@
                                 {{ $sidang->mahasiswa->nim }}
                             </span>
                         @endif
+                        <span class="text-[11px] font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                            {{ ucwords($sidang->jenis_pengajuan ?? 'Sidang') }}
+                        </span>
                         @if ($isTerbit)
                             <span class="border border-gray-300 bg-gray-100 text-gray-700 text-[11px] font-medium px-2.5 py-0.5 rounded-full">
                                 Berita Acara Terbit
@@ -61,9 +60,9 @@
                 </div>
 
                 <div class="shrink-0">
-                    <a href="{{ route('dosen.penilaian.show', $sidang) }}"
+                    <a href="{{ $sidang->jenis_pengajuan === 'sidang skripsi' ? route('dosen.penilaian.show', $sidang) : route('dosen.detail-penilaian.form', $sidang) }}"
                        class="inline-flex items-center justify-center gap-2 bg-[#EE7816] hover:bg-[#d9690d] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-2xs">
-                        <span>{{ $isTerbit ? 'Lihat Rekap' : ($sudahDinilai ? 'Edit Penilaian' : 'Beri Nilai') }}</span>
+                        <span>{{ $isTerbit ? 'Lihat Rekap' : ($sudahDinilai ? 'Lihat Penilaian' : 'Beri Nilai') }}</span>
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
@@ -78,18 +77,14 @@
         @endforelse
     </div>
 
-    @if ($pengajuans->hasPages())
-        <div class="pt-2">
-            {{ $pengajuans->links() }}
-        </div>
-    @endif
-
 @else
     {{-- =====================================================================
          MODE 2: FORM DETAIL PENILAIAN & REKAP PANEL (PenilaianController@show)
          ===================================================================== --}}
     @php
         $isTerbit = $pengajuan->beritaAcara?->status === 'terbit';
+        $sudahDinilai = $rubrik->contains(fn ($item) => $item['nilai'] !== null);
+        $isLocked = $isTerbit || $sudahDinilai;
         $totalKriteria = $rubrik->count();
         $totalBobot = (int) $rubrik->sum('bobot');
         $firstNilai = $rubrik->first()['nilai'] ?? null;
@@ -121,12 +116,6 @@
     </div>
 
     <!-- Alert Feedback -->
-    @if (session('success'))
-        <div role="status" class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium px-4 py-3 rounded-xl">
-            {{ session('success') }}
-        </div>
-    @endif
-
     @if ($errors->any())
         <div role="alert" class="bg-red-50 border border-red-200 text-red-700 text-xs px-4 py-3 rounded-xl space-y-1">
             @foreach ($errors->all() as $error)
@@ -146,6 +135,10 @@
             @if ($isTerbit)
                 <span class="inline-block border border-gray-300 bg-gray-100 text-gray-700 text-xs font-medium px-4 py-1.5 rounded-full">
                     Terkunci &bull; Berita Acara Terbit
+                </span>
+            @elseif ($sudahDinilai)
+                <span id="status-badge" class="inline-block border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-medium px-4 py-1.5 rounded-full">
+                    Penilaian Terkirim &bull; Terkunci
                 </span>
             @elseif ($isCompleteInit && $selectedKeputusan)
                 <span id="status-badge" class="inline-block border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-medium px-4 py-1.5 rounded-full">
@@ -177,11 +170,15 @@
         </div>
     </div>
 
-    @if (! $isTerbit)
+    @if (! $isTerbit || $sudahDinilai)
     <!-- Main 2-Column Layout -->
+    @if ($isLocked)
+    <div id="form-penilaian" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    @else
     <form id="form-penilaian" action="{{ route('dosen.penilaian.update', $pengajuan) }}" method="POST" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         @csrf
         @method('PUT')
+    @endif
 
         <!-- LEFT COLUMN (7 Cols): Penilaian per Kriteria -->
         <div class="lg:col-span-7 bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
@@ -232,7 +229,8 @@
                                            data-weight="{{ $item['bobot'] }}"
                                            data-index="{{ $idx }}"
                                            data-name="{{ $item['kriteria'] }}"
-                                           class="skor-input w-12 text-sm font-semibold text-gray-900 focus:outline-none bg-transparent"
+                                           @disabled($isLocked)
+                                           class="skor-input w-12 text-sm font-semibold text-gray-900 focus:outline-none bg-transparent disabled:text-gray-500"
                                            placeholder="—">
                                     <span class="text-xs text-gray-400">/100</span>
                                 </div>
@@ -329,7 +327,8 @@
                     <select id="keputusan-select"
                             name="keputusan"
                             required
-                            class="mt-3 w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-[#EE7816] transition">
+                            @disabled($isLocked)
+                            class="mt-3 w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-800 bg-white focus:outline-none focus:border-[#EE7816] transition disabled:bg-gray-50 disabled:text-gray-500">
                         <option value="">Pilih keputusan</option>
                         @foreach ($keputusan as $status)
                             <option value="{{ $status }}" @selected($selectedKeputusan === $status)>
@@ -347,27 +346,41 @@
                               name="catatan_revisi"
                               rows="4"
                               maxlength="255"
+                              @disabled($isLocked)
                               placeholder="Tulis catatan keseluruhan atau rekomendasi revisi..."
-                              class="mt-3 w-full border border-gray-300 rounded-xl p-3.5 text-xs text-gray-800 leading-relaxed focus:outline-none focus:border-[#EE7816] transition">{{ $savedCatatan }}</textarea>
+                              class="mt-3 w-full border border-gray-300 rounded-xl p-3.5 text-xs text-gray-800 leading-relaxed focus:outline-none focus:border-[#EE7816] transition disabled:bg-gray-50 disabled:text-gray-500">{{ $savedCatatan }}</textarea>
                 </div>
             </div>
 
             <!-- Card 3: Action Button -->
             <div class="bg-[#DFE2E6] rounded-2xl p-5 space-y-3">
-                <button type="submit"
-                        id="btn-submit"
-                        @disabled(! $isCompleteInit)
-                        class="w-full {{ $isCompleteInit ? 'bg-[#16A34A] hover:bg-[#15803d] text-white cursor-pointer' : 'bg-[#C7C9C5] text-gray-500 cursor-not-allowed' }} text-xs sm:text-sm font-semibold py-3 rounded-xl transition shadow-2xs">
-                    Simpan Penilaian
-                </button>
+                @if ($isLocked)
+                    <div class="w-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold py-3 rounded-xl text-center">
+                        Penilaian Telah Dikirim
+                    </div>
+                    <p class="text-[11px] text-gray-600 leading-relaxed pt-0.5">
+                        Penilaian Anda sudah tersimpan dan tidak dapat diubah lagi.
+                    </p>
+                @else
+                    <button type="submit"
+                            id="btn-submit"
+                            @disabled(! $isCompleteInit)
+                            class="w-full {{ $isCompleteInit ? 'bg-[#16A34A] hover:bg-[#15803d] text-white cursor-pointer' : 'bg-[#C7C9C5] text-gray-500 cursor-not-allowed' }} text-xs sm:text-sm font-semibold py-3 rounded-xl transition shadow-2xs">
+                        Simpan Penilaian
+                    </button>
 
-                <p id="action-hint" class="text-[11px] text-gray-500 leading-relaxed pt-0.5">
-                    {{ $isCompleteInit ? 'Semua skor lengkap. Pastikan keputusan sidang sudah dipilih sebelum menyimpan.' : 'Lengkapi seluruh skor kriteria untuk mengaktifkan tombol simpan penilaian.' }}
-                </p>
+                    <p id="action-hint" class="text-[11px] text-gray-500 leading-relaxed pt-0.5">
+                        {{ $isCompleteInit ? 'Semua skor lengkap. Pastikan keputusan sidang sudah dipilih sebelum menyimpan.' : 'Lengkapi seluruh skor kriteria untuk mengaktifkan tombol simpan penilaian.' }}
+                    </p>
+                @endif
             </div>
 
         </div>
+    @if ($isLocked)
+    </div>
+    @else
     </form>
+    @endif
     @endif
 
     <!-- Rekap Dewan Penguji -->
@@ -398,7 +411,7 @@
 
 </div>
 
-@if (! isset($pengajuans) && ! ($pengajuan->beritaAcara?->status === 'terbit'))
+@if (! isset($pengajuans) && ! $isLocked)
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const inputs = document.querySelectorAll('.skor-input');

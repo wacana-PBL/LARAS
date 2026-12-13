@@ -64,7 +64,7 @@ class ProfileController extends Controller
             $mahasiswa = $user->mahasiswa;
 
             $pengajuan = Pengajuan::with([
-                'plotting_dosen_pengajuan.dosen',
+                ...Pengajuan::ROLE_RELATIONS,
                 'seminar_proposal',
                 'skripsi',
                 'jadwal',
@@ -79,8 +79,8 @@ class ProfileController extends Controller
 
         if ($user->role === 'dosen' && $user->dosen) {
             $dosen = $user->dosen;
-            $bimbinganAktif = $dosen->plottingPembimbingAktif()
-                ->where('status_plotting', 'diterima')
+            $bimbinganAktif = $dosen->pengajuanPembimbingAktif()
+                ->where('status_pembimbing', 'diterima')
                 ->count();
 
             return view('dosen.profil', compact('user', 'dosen', 'bimbinganAktif'));

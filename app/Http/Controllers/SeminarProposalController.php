@@ -26,11 +26,17 @@ class SeminarProposalController extends Controller
         $mahasiswa = $request->user()->mahasiswa;
         abort_unless($mahasiswa, 403);
         $bimbingan = $persyaratan->pengajuanBimbingan($mahasiswa);
+        $riwayatPendaftaran = $mahasiswa->pengajuan()
+            ->where('jenis_pengajuan', 'seminar proposal')
+            ->with(['dokumen' => fn ($dokumen) => $dokumen->latest('id')])
+            ->latest('id')
+            ->get();
 
         return view('mahasiswa.pendaftaran-sempro', [
             'jumlahKonsultasi' => $bimbingan?->konsultasi_disetujui ?? 0,
             'minimalKonsultasi' => PersyaratanSempro::MINIMAL_KONSULTASI,
             'judul' => $bimbingan?->judul_penelitian,
+            'riwayatPendaftaran' => $riwayatPendaftaran,
         ]);
     }
 

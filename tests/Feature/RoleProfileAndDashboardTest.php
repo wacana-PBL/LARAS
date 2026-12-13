@@ -7,7 +7,6 @@ use App\Models\Dosen;
 use App\Models\Konsultasi;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
-use App\Models\Plotting_Dosen_Pengajuan;
 use App\Models\Seminar_Proposal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,13 +113,8 @@ class RoleProfileAndDashboardTest extends TestCase
             'jenis_pengajuan' => 'seminar proposal',
             'status_pengajuan' => 'approved',
             'judul_penelitian' => 'Sistem Manajemen Sidang LARAS',
-        ]);
-
-        Plotting_Dosen_Pengajuan::factory()->create([
-            'id_pengajuan' => $pengajuan->id,
-            'id_dosen' => $pembimbing->id,
-            'role' => 'pembimbing',
-            'status_plotting' => 'diterima',
+            'id_pembimbing' => $pembimbing->id,
+            'status_pembimbing' => 'diterima',
         ]);
 
         Konsultasi::factory()->create([
@@ -149,7 +143,7 @@ class RoleProfileAndDashboardTest extends TestCase
             ->assertSee('Sistem Manajemen Sidang LARAS')
             ->assertSee('ACC FULL')
             ->assertSee('90')
-            ->assertSee('1 / 1')
+            ->assertSee('1 / 3')
             ->assertSee('Bambang Warsuta')
             ->assertSee('15 Des 2026');
     }
@@ -161,13 +155,8 @@ class RoleProfileAndDashboardTest extends TestCase
         $pengajuan = Pengajuan::factory()->create([
             'jenis_pengajuan' => 'bimbingan',
             'status_pengajuan' => 'approved',
-        ]);
-
-        Plotting_Dosen_Pengajuan::factory()->create([
-            'id_pengajuan' => $pengajuan->id,
-            'id_dosen' => $dosen->id,
-            'role' => 'pembimbing',
-            'status_plotting' => 'diterima',
+            'id_pembimbing' => $dosen->id,
+            'status_pembimbing' => 'diterima',
         ]);
 
         Konsultasi::factory()->create([

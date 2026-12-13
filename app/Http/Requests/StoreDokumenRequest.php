@@ -24,8 +24,8 @@ class StoreDokumenRequest extends FormRequest
     {
         return [
             'judul_penelitian' => ['required', 'string', 'max:255'],
-            'versi_dokumen' => ['required', 'string', 'max:30'],
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+            'versi_dokumen' => ['nullable', 'string', 'max:30'],
+            'file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         ];
     }
 }

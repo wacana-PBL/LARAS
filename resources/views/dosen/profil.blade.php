@@ -14,12 +14,6 @@
         $penuh = $dosen->kuota_bimbingan > 0 && $bimbinganAktif >= $dosen->kuota_bimbingan;
     @endphp
 
-    @if (session('status') === 'profile-updated')
-        <div class="bg-[#5CE889] text-gray-900 text-sm font-semibold px-5 py-3 rounded-2xl" role="status">
-            Data profil berhasil diperbarui.
-        </div>
-    @endif
-
     <!-- SECTION 1: Header Profil -->
     <div class="bg-[#DFE2E6] rounded-2xl p-5 sm:px-7 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center space-x-4">

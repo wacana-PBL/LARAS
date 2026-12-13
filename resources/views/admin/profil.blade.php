@@ -13,14 +13,6 @@
             <p class="mt-2 text-base leading-[1.5] text-ink max-[1101px]:text-[14px]">Kelola akun, kata sandi, dan keamanan akses pengelola sistem.</p>
         </div>
 
-        @if (session('status') === 'profile-updated')
-            <p class="mt-5 rounded-lg bg-line px-5 py-3 text-[14px] font-semibold leading-[1.45] text-ink" role="status">Data akun berhasil diperbarui.</p>
-        @endif
-
-        @if (session('status') === 'password-updated')
-            <p class="mt-5 rounded-lg bg-line px-5 py-3 text-[14px] font-semibold leading-[1.45] text-ink" role="status">Kata sandi berhasil diperbarui.</p>
-        @endif
-
         <section class="mt-6 rounded-[15px] bg-line p-6 max-[761px]:p-[20px_18px]" aria-labelledby="adm-identitas">
             <div class="flex flex-wrap items-center gap-5">
                 <span class="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand text-[20px] font-semibold text-ink" aria-hidden="true">{{ $inisial }}</span>

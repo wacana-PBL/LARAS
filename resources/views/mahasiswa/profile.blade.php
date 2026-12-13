@@ -10,8 +10,7 @@
         ->map(fn ($kata) => mb_substr($kata, 0, 1))
         ->implode('');
 
-    $plotting = collect($pengajuan?->plotting_dosen_pengajuan ?? [])
-        ->where('status_plotting', '!=', 'ditolak');
+    $plotting = $pengajuan?->assignedRoles() ?? collect();
     $pembimbing = $plotting->where('role', 'pembimbing')->pluck('dosen')->filter();
     $penguji = $plotting
         ->filter(fn ($plot) => str_starts_with($plot->role, 'penguji'))
@@ -21,6 +20,7 @@
         'seminar proposal' => 'Tahap Sempro',
         'sidang skripsi' => 'Tahap Skripsi',
         'bimbingan' => 'Tahap Bimbingan',
+        'pembimbing' => 'Tahap Pengajuan Pembimbing',
         default => 'Belum Ada Pengajuan',
     };
 @endphp
@@ -30,12 +30,6 @@
         <div class="mx-auto flex w-full max-w-[1327px] flex-1 flex-col">
 
             <x-navbar variant="orange" />
-
-            @if (session('status') === 'profile-updated')
-                <p class="mt-6 rounded-[15px] bg-[#5af4a5] px-5 py-3 text-sm font-semibold text-[#0a4619]" role="status">
-                    Data profil berhasil diperbarui.
-                </p>
-            @endif
 
             <section class="mt-[55px] flex min-h-[123px] items-center gap-6 rounded-[15px] bg-line py-4 pr-10 pl-6 max-[901px]:mt-8 max-[901px]:flex-wrap max-[901px]:gap-4 max-[901px]:p-[18px_20px] max-[421px]:mt-6 max-[421px]:p-4">
                 <span class="flex h-[91px] w-[96px] shrink-0 items-center justify-center rounded-[12px] bg-brand text-[40px] font-bold leading-none text-white max-[901px]:size-16 max-[901px]:rounded-[10px] max-[901px]:text-[26px]" aria-hidden="true">{{ $inisial }}</span>

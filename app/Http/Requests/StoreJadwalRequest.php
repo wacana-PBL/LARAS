@@ -31,7 +31,7 @@ class StoreJadwalRequest extends FormRequest
             'lokasi_jadwal' => 'required_without:id_ruangan|nullable|string|max:255',
             'id_ruangan' => 'nullable|integer|exists:ruangans,id',
             'pembimbing_hadir' => 'sometimes|boolean',
-            'id_dosen' => 'required|exists:dosens,id',
+            'id_dosen' => 'nullable|exists:dosens,id',
         ];
     }
 }

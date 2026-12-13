@@ -26,7 +26,10 @@ class JadwalController extends Controller
     {
         $jadwals = Jadwal::with([
             'pengajuan.mahasiswa',
-            'pengajuan.plotting_dosen_pengajuan.dosen',
+            'pengajuan.pembimbing',
+            'pengajuan.penguji1',
+            'pengajuan.penguji2',
+            'pengajuan.penguji3',
             'dosen',
             'ruangan',
         ])->orderBy('tanggal_jadwal', 'asc')->get();
@@ -52,16 +55,19 @@ class JadwalController extends Controller
         $dosen = Dosen::where('id_pengguna', Auth::id())->first();
         $jadwals = Jadwal::with([
             'pengajuan.mahasiswa',
-            'pengajuan.plotting_dosen_pengajuan.dosen',
+            'pengajuan.pembimbing',
+            'pengajuan.penguji1',
+            'pengajuan.penguji2',
+            'pengajuan.penguji3',
+            'pengajuan.Detail_penilaian',
             'dosen',
             'ruangan',
         ])
             ->where(function ($query) use ($dosen) {
-                $query->where('id_dosen', $dosen?->id)
-                    ->orWhereHas('pengajuan.plotting_dosen_pengajuan', function ($q) use ($dosen) {
-                        $q->where('id_dosen', $dosen?->id)
-                            ->where('status_plotting', '!=', 'ditolak');
-                    });
+                $query->where('id_dosen', $dosen?->id);
+                if ($dosen) {
+                    $query->orWhereHas('pengajuan', fn ($q) => $q->forDosen($dosen->id, excludeRejected: true));
+                }
             })
             ->orderBy('tanggal_jadwal', 'asc')
             ->get();
@@ -72,9 +78,11 @@ class JadwalController extends Controller
     public function create()
     {
         if (Auth::user()?->role === 'admin') {
-            $pengajuans = Pengajuan::with(['mahasiswa', 'plotting_dosen_pengajuan.dosen'])
+            $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
                 ->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
+                ->where('status_pengajuan', 'approved')
                 ->whereDoesntHave('jadwal')
+                ->latest('id')
                 ->get();
             $dosens = Dosen::orderBy('nama_dosen')->get();
             $ruangans = DB::table('ruangans')->orderBy('kode_ruangan')->get();

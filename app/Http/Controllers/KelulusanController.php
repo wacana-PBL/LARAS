@@ -141,9 +141,7 @@ class KelulusanController extends Controller
         $isAssignedDosen = $user->role === 'dosen'
             && $user->dosen
             && $pengajuan !== null
-            && $pengajuan->plotting_dosen_pengajuan()
-                ->where('id_dosen', $user->dosen->id)
-                ->exists();
+            && $pengajuan->roleForDosen($user->dosen->id) !== null;
 
         abort_unless($user->role === 'admin' || $isOwner || $isAssignedDosen, 403);
         abort_unless($dokumen->file_path && Storage::disk('local')->exists($dokumen->file_path), 404);

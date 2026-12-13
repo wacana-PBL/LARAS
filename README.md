@@ -37,7 +37,7 @@ LARAS menyatukan proses itu dalam satu aplikasi:
 
 - Mahasiswa melihat status alur studinya dan mengirim berkas di satu tempat.
 - Dosen mereview logbook bimbingan, menilai sempro/sidang, dan melihat jadwalnya.
-- Admin memverifikasi pendaftaran, mengatur plotting dosen, menjadwalkan sidang, dan menerbitkan berita acara.
+- Admin memverifikasi pendaftaran, mengatur plotting dosen, menjadwalkan sempro/sidang, dan menerbitkan berita acara.
 
 Hasil akhir yang ingin dicapai: setiap tahap punya status yang jelas, berkas tersimpan di sistem, dan nilai sidang dihitung otomatis dari rubrik yang sama untuk semua penguji.
 
@@ -45,7 +45,7 @@ Hasil akhir yang ingin dicapai: setiap tahap punya status yang jelas, berkas ter
 
 1. Menghapus pencatatan manual status pendaftaran dan bimbingan.
 2. Menjaga urutan alur: syarat harus terpenuhi sebelum mahasiswa boleh mendaftar sempro atau sidang.
-3. Menyediakan satu sumber nilai dan berita acara sidang.
+3. Menyediakan satu sumber nilai dan berita acara untuk sempro maupun sidang.
 
 ---
 
@@ -84,7 +84,7 @@ Hasil akhir yang ingin dicapai: setiap tahap punya status yang jelas, berkas ter
 | Verifikasi pendaftaran | Antrean pengajuan, detail pengajuan, tombol setujui, dan tolak dengan alasan wajib. |
 | Plotting dosen | Menetapkan pembimbing dan penguji 1–3. Kuota bimbingan dicek otomatis. |
 | Penjadwalan | Membuat, mengubah, dan menghapus jadwal. Sistem menolak bentrok ruangan atau dosen pada jam yang sama. |
-| Berita acara | Membuat draf PDF, menerbitkan, dan mengunduh berita acara sidang. Penerbitan hanya bisa dilakukan setelah semua penguji menilai. |
+| Berita acara | Membuat draf PDF sesuai form F3 (seminar proposal) atau F5 (sidang skripsi), pratinjau, menerbitkan, dan mengunduh. Penerbitan hanya bisa dilakukan setelah semua penguji menilai, lalu sistem mengirim email + lampiran PDF ke alamat akun mahasiswa. |
 | Penetapan kelulusan | Menetapkan status `lulus` atau mengembalikannya ke `belum lulus`. |
 | Verifikasi skripsi final | Menerima atau menolak skripsi final. Penerimaan menutup alur studi menjadi `selesai`. |
 | Master data | Mengelola akun, dosen, dan ruangan. |
@@ -95,7 +95,7 @@ Hasil akhir yang ingin dicapai: setiap tahap punya status yang jelas, berkas ter
 - Sidang skripsi: syarat bimbingan dan presensi diperiksa sebelum pendaftaran.
 - Jadwal: satu pengajuan hanya punya satu jadwal; ruangan dan dosen tidak boleh bentrok.
 - Nilai sidang: rubrik harus lengkap dan total bobot tepat 100.
-- Berita acara: draf hanya bisa dibuat setelah penilaian semua panel lengkap; setelah `terbit`, penilaian, plotting, dan jadwal dikunci.
+- Berita acara sempro/sidang: draf hanya bisa dibuat setelah penilaian semua panel lengkap; setelah `terbit`, penilaian, plotting, dan jadwal dikunci.
 - Skripsi final: hanya bisa diunggah saat status `lulus`; verifikasi admin mengubah status menjadi `selesai`.
 
 ---
@@ -229,9 +229,8 @@ flowchart LR
 | `users` | Akun dan peran (`admin`, `dosen`, `mahasiswa`). |
 | `mahasiswas`, `dosens` | Profil yang terhubung ke `users`. `dosens` menyimpan NIDN dan kuota bimbingan. |
 | `ruangans` | Daftar ruangan untuk jadwal. |
-| `pengajuans` | Judul, jenis pengajuan, status, usulan pembimbing, status kelulusan. |
+| `pengajuans` | Judul, jenis pengajuan, status, usulan pembimbing, plotting pembimbing &amp; penguji 1–3 beserta statusnya, status kelulusan. |
 | `jadwals` | Tanggal, jam, ruangan, dosen, dan status kehadiran pembimbing. |
-| `plotting__dosen__pengajuans` | Peran dosen pada satu pengajuan: pembimbing atau penguji 1–3. |
 | `konsultasis` | Logbook bimbingan: status logbook, approval, presensi, dan berkas draf. |
 | `dokumens` | Berkas pendaftaran dan skripsi final, termasuk versi dan status verifikasi. |
 | `penilaians`, `detail__penilaians` | Kriteria rubrik, bobot, nilai per dosen, dan rekap nilai akhir. |
@@ -250,7 +249,7 @@ Diagram ERD tersedia di [`docs/ERD_LARAS.erdplus`](docs/ERD_LARAS.erdplus) dan d
 | Presensi | `pending`, `hadir`, `tidak_hadir` |
 | Plotting | `pending`, `diterima`, `ditolak` |
 | Berita acara | `draft`, `terbit` |
-| Keputusan sidang | `lulus`, `lulus bersyarat`, `tidak lulus` |
+| Keputusan sempro/sidang | `lulus`, `lulus bersyarat`, `tidak lulus` |
 
 ---
 
@@ -455,11 +454,12 @@ di terminal terpisah dari `php artisan serve`.
 
 **Menerbitkan berita acara**
 
-1. Buka **Berita Acara**.
-2. Pastikan penilaian semua penguji lengkap.
+1. Buka **Berita Acara**. Antrean memuat pengajuan seminar proposal dan sidang skripsi.
+2. Pastikan penilaian semua penguji lengkap. Draf memakai kop dan isi form resmi F3 untuk seminar proposal atau F5 untuk sidang skripsi (data mahasiswa, dewan penguji, dan kolom tanda tangan).
 3. Klik **Buat draf PDF**.
-4. Periksa hasilnya, lalu klik **Terbitkan**.
-5. Unduh PDF lewat tombol **Unduh PDF**.
+4. Periksa hasilnya lewat **Pratinjau PDF** (terbuka inline di tab baru), lalu klik **Terbitkan**.
+5. Saat terbit, sistem mengirim email beserta lampiran PDF ke alamat akun mahasiswa. Alamat tersebut dapat diubah admin lewat **Manajemen Akun → Edit** atau oleh mahasiswa sendiri di halaman **Profil**.
+6. Unduh PDF lewat tombol **Unduh PDF** bila perlu. Untuk mengirim ulang email dokumen yang sudah terbit, gunakan **Kirim ulang email**.
 
 **Menutup alur studi**
 
@@ -505,6 +505,8 @@ Kontrak API awal untuk pengembangan berikutnya ada di [`docs/api-contract.md`](d
 | POST | `/admin/store/jadwal` | `admin.store.jadwal` | admin | Buat jadwal |
 | POST | `/admin/berita-acara/{pengajuan}/draft` | `admin.berita-acara.draft` | admin | Buat draf PDF |
 | POST | `/admin/berita-acara/{pengajuan}/terbit` | `admin.berita-acara.publish` | admin | Terbitkan berita acara |
+| GET | `/admin/berita-acara/{pengajuan}/pratinjau` | `admin.berita-acara.preview` | admin | Lihat PDF inline |
+| POST | `/admin/berita-acara/{pengajuan}/email` | `admin.berita-acara.email` | admin | Kirim ulang email berita acara terbit |
 | PATCH | `/admin/kelulusan/{pengajuan}` | `admin.kelulusan.tetapkan` | admin | Tetapkan status lulus |
 | PATCH | `/admin/dokumen/{dokumen}/kelulusan` | `admin.dokumen.verifikasi` | admin | Verifikasi skripsi final |
 
@@ -629,7 +631,8 @@ Duration: 39.49s
 | `RoleProfileAndDashboardTest` | Profil dan dashboard untuk ketiga peran memakai data asli. |
 | `PendaftaranSemproTest` | Syarat minimal konsultasi dan penyimpanan pendaftaran sempro. |
 | `PenjadwalanTest` | Validasi jadwal, bentrok ruangan, dan bentrok dosen. |
-| `SidangSkripsiTest` | Rekap penilaian panel, penerbitan PDF berita acara, dan pembimbing tanpa presensi. |
+| `SidangSkripsiTest` | Rekap penilaian panel, penerbitan PDF berita acara sidang, dan pembimbing tanpa presensi. |
+| `BeritaAcaraSemproTest` | Draf, PDF, penerbitan, dan unduhan berita acara seminar proposal. |
 | `ModelRelationshipConstraintTest` | Relasi antar model dan constraint database. |
 | `JadwalRuanganRelationshipsTest` | Relasi jadwal dan ruangan. |
 | `PlottingMigrationCompatibilityTest` | Kompatibilitas migrasi plotting lama dan pemetaan peran penguji. |

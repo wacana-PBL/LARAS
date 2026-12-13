@@ -7,12 +7,6 @@
         <p class="text-xs sm:text-sm text-gray-700 mt-1">Perbarui informasi nama maupun kredensial akun dosen.</p>
     </div>
 
-    @if (session('success'))
-        <div class="bg-green-50 border border-green-200 text-green-700 rounded-xl p-4 text-xs font-medium">
-            {{ session('success') }}
-        </div>
-    @endif
-
     <form method="POST" action="{{ route('update.dosen', data_get($dosen ?? [], 'id', 1)) }}" class="bg-[#DFE2E6] rounded-2xl p-6 shadow-sm space-y-4">
         @csrf
         @method('PUT')

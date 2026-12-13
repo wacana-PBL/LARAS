@@ -8,6 +8,7 @@ use App\Http\Controllers\DosenController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\MahasiswaController;
+use App\Http\Controllers\NeonRealtimeController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\PlottingDosenPengajuanController;
@@ -33,6 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/realtime/seal', [NeonRealtimeController::class, 'seal'])->name('neon.realtime.seal');
 
     Route::middleware('Role:mahasiswa')
         ->prefix('mahasiswa')
@@ -57,7 +59,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/pendaftaran/sempro', [SeminarProposalController::class, 'create'])->name('pendaftaran.sempro');
             Route::post('/pendaftaran/sempro', [DokumenController::class, 'store'])->name('pendaftaran.sempro.store');
             Route::get('/pendaftaran/skripsi', fn () => view('mahasiswa.pendaftaran-skripsi'))->name('pendaftaran.skripsi');
-            Route::get('/profile', fn () => view('mahasiswa.profile'))->name('profile');
+            Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
 
         });
     Route::middleware('Role:dosen')
@@ -71,7 +73,8 @@ Route::middleware('auth')->group(function () {
             Route::patch('/logbook/{konsultasi}/review', [KonsultasiController::class, 'review'])->name('logbook.review');
             Route::patch('/logbook/{konsultasi}/presensi', [KonsultasiController::class, 'attendance'])->name('logbook.presensi');
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
-            Route::get('/pengajuan', fn () => view('dosen.pengajuan'))->name('pengajuan');
+            Route::get('/pengajuan', [PengajuanController::class, 'dosenIndex'])->name('pengajuan');
+            Route::patch('/pengajuan/{pengajuan}/keputusan', [PengajuanController::class, 'decidePlotting'])->name('pengajuan.keputusan');
             Route::get('/jadwal', [JadwalController::class, 'dosenIndex'])->name('jadwal');
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
@@ -109,6 +112,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/berita-acara', [BeritaAcaraController::class, 'index'])->name('berita-acara');
             Route::post('/berita-acara/{pengajuan}/draft', [BeritaAcaraController::class, 'draft'])->name('berita-acara.draft');
             Route::post('/berita-acara/{pengajuan}/terbit', [BeritaAcaraController::class, 'publish'])->name('berita-acara.publish');
+            Route::get('/berita-acara/{pengajuan}/pratinjau', [BeritaAcaraController::class, 'preview'])->name('berita-acara.preview');
+            Route::post('/berita-acara/{pengajuan}/email', [BeritaAcaraController::class, 'kirimEmail'])->name('berita-acara.email');
             Route::get('/berita-acara/{pengajuan}/unduh', [BeritaAcaraController::class, 'download'])->name('berita-acara.download');
             Route::get('/verifikasi/{pengajuan}', [PengajuanController::class, 'detail'])->name('verifikasi.detail');
             Route::patch('/verifikasi/{pengajuan}', [PengajuanController::class, 'decide'])->name('verifikasi.decide');
@@ -117,6 +122,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
             Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
             Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
+            Route::get('/daftar-dosen', [PlottingDosenPengajuanController::class, 'dosens'])->name('daftar-dosen');
+            Route::get('/rubrik', [PlottingDosenPengajuanController::class, 'rubrik'])->name('rubrik');
 
             // Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');

@@ -2,6 +2,8 @@
 .DS_Store
 .env
 .env.backup
+.env.dev
+.env.local
 .env.production
 .phpactor.json
 .phpunit.result.cache
@@ -25,3 +27,4 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+.neon

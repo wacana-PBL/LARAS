@@ -25,15 +25,23 @@ class PengajuanController extends Controller
 {
     public function queue()
     {
-        $pengajuans = Pengajuan::with(['mahasiswa', 'plotting_dosen_pengajuan.dosen', 'konsultasi'])
-            ->where('is_active', true)->where('status_pengajuan', 'pending')->latest()->paginate(10);
+        $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS, 'konsultasi'])
+            ->where('is_active', true)
+            ->where('status_pengajuan', 'pending')
+            ->where(function ($query) {
+                $query->where('jenis_pengajuan', '!=', 'seminar proposal')
+                    ->orWhereNull('id_pembimbing')
+                    ->orWhere('status_pembimbing', 'diterima');
+            })
+            ->latest()
+            ->paginate(5);
 
         return view('admin.verifikasi', compact('pengajuans'));
     }
 
     public function detail(Pengajuan $pengajuan)
     {
-        $pengajuan->load(['mahasiswa', 'plotting_dosen_pengajuan.dosen', 'konsultasi', 'dokumen']);
+        $pengajuan->load(['mahasiswa', ...Pengajuan::ROLE_RELATIONS, 'konsultasi', 'dokumen']);
 
         return view('admin.verifikasi-detail', compact('pengajuan'));
     }
@@ -51,6 +59,12 @@ class PengajuanController extends Controller
             'status_pengajuan' => $validated['status_pengajuan'],
             'alasan_penolakan' => $validated['status_pengajuan'] === 'rejected' ? ($validated['alasan_penolakan'] ?? null) : null,
         ]);
+
+        if ($validated['status_pengajuan'] === 'approved' && in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true)) {
+            return redirect()
+                ->route('admin.create.jadwal.form', ['pengajuan' => $pengajuan->id])
+                ->with('success', 'Pengajuan disetujui. Silakan tentukan jadwal sidang.');
+        }
 
         return redirect()->route('admin.verifikasi')->with('success', 'Keputusan verifikasi berhasil disimpan.');
     }
@@ -89,6 +103,106 @@ class PengajuanController extends Controller
         }
 
         return redirect()->route('mahasiswa.pengajuan');
+    }
+
+    /**
+     * Daftar pengajuan yang ditugaskan kepada dosen yang sedang masuk.
+     */
+    public function dosenIndex(Request $request)
+    {
+        $dosen = $request->user()?->dosen;
+
+        abort_unless($dosen, 403, 'Akun ini belum terhubung ke data dosen.');
+
+        $plots = Pengajuan::with(['mahasiswa', 'beritaAcara', ...Pengajuan::ROLE_RELATIONS])
+            ->forDosen($dosen->id)
+            ->latest('id')
+            ->get()
+            ->map(function (Pengajuan $pengajuan) use ($dosen) {
+                $role = $pengajuan->roleForDosen($dosen->id);
+
+                return (object) [
+                    'id' => $pengajuan->id,
+                    'pengajuan' => $pengajuan,
+                    'role' => $role,
+                    'status_plotting' => $pengajuan->statusByRole($role) ?? 'pending',
+                ];
+            })
+            ->values();
+
+        return view('dosen.pengajuan', [
+            'dosen' => $dosen,
+            'plots' => $plots,
+            'roles' => ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'],
+        ]);
+    }
+
+    /**
+     * Dosen menerima atau menolak penugasan pada satu pengajuan.
+     */
+    public function decidePlotting(Request $request, Pengajuan $pengajuan)
+    {
+        $validated = $request->validate([
+            'status_plotting' => ['required', Rule::in(['diterima', 'ditolak'])],
+        ]);
+
+        $dosen = $request->user()?->dosen;
+        abort_unless($dosen, 403, 'Penugasan ini bukan milik Anda.');
+
+        DB::transaction(function () use ($pengajuan, $dosen, $validated) {
+            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+            $role = $pengajuan->roleForDosen($dosen->id);
+
+            abort_unless($role, 403, 'Penugasan ini bukan milik Anda.');
+            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+
+            if ($role === 'pembimbing' && $validated['status_plotting'] === 'diterima') {
+                $updates = ['status_pembimbing' => 'diterima'];
+                if (! in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true)) {
+                    $updates['status_pengajuan'] = 'approved';
+                }
+
+                $pengajuan->update($updates);
+
+                return;
+            }
+
+            if ($role === 'pembimbing' && $validated['status_plotting'] === 'ditolak') {
+                if (in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true)) {
+                    $pengajuan->update([
+                        'status_pembimbing' => 'ditolak',
+                        'status_pengajuan' => 'rejected',
+                    ]);
+
+                    return;
+                }
+
+                $usulan = array_values(array_filter((array) ($pengajuan->usulan_dosen_pembimbing ?? [])));
+                $remaining = array_values(array_filter($usulan, fn ($nama) => $nama !== $dosen->nama_dosen));
+                $nextDosen = $remaining !== []
+                    ? (Dosen::where('nama_dosen', $remaining[0])->first() ?? Dosen::whereIn('nama_dosen', $remaining)->first())
+                    : null;
+
+                $updates = ['usulan_dosen_pembimbing' => $remaining];
+                if ($nextDosen) {
+                    $updates['id_pembimbing'] = $nextDosen->id;
+                    $updates['status_pembimbing'] = 'pending';
+                } else {
+                    $updates['status_pembimbing'] = 'ditolak';
+                }
+
+                $pengajuan->update($updates);
+
+                return;
+            }
+
+            [, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
+            $pengajuan->update([$statusColumn => $validated['status_plotting']]);
+        }, 3);
+
+        return back()->with('success', $validated['status_plotting'] === 'diterima'
+            ? 'Penugasan berhasil diterima.'
+            : 'Penugasan berhasil ditolak.');
     }
 
     public function index() {}
@@ -158,6 +272,15 @@ class PengajuanController extends Controller
             $usulan,
         ))));
         $validated['usulan_dosen_pembimbing'] = $usulan ?: $this->usulanPembimbing($request);
+        if ($validated['jenis_pengajuan'] === 'pembimbing' && ! empty($validated['usulan_dosen_pembimbing'])) {
+            $usulanList = $validated['usulan_dosen_pembimbing'];
+            $dosen = Dosen::where('nama_dosen', $usulanList[0])->first()
+                ?? Dosen::whereIn('nama_dosen', $usulanList)->first();
+            if ($dosen) {
+                $validated['id_pembimbing'] = $dosen->id;
+                $validated['status_pembimbing'] = 'pending';
+            }
+        }
         if ($validated['jenis_pengajuan'] == 'dokumen' || $validated['jenis_pengajuan'] == 'skripsi') {
             return DB::transaction(function () use ($request, $validated) {
                 $pengajuan = Pengajuan::create($validated);
@@ -237,6 +360,10 @@ class PengajuanController extends Controller
         }
 
         Pengajuan::create($validated);
+
+        if ($validated['jenis_pengajuan'] === 'pembimbing') {
+            return redirect()->route('mahasiswa.pengajuan')->with('success', 'Pengajuan pembimbing berhasil dikirim dan sedang menunggu verifikasi.');
+        }
 
         return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
     }

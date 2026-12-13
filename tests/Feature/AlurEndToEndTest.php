@@ -46,7 +46,7 @@ class AlurEndToEndTest extends TestCase
 
     private function pdf(string $name = 'proposal.pdf'): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent($name, app(\App\Services\BeritaAcaraPdf::class)->render(['QA isolated PDF']));
+        return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
     }
 
     private function proposal(): array
@@ -118,9 +118,9 @@ class AlurEndToEndTest extends TestCase
             $this->assertSame('approved', $bimbingan->fresh()->status_pengajuan);
             $this->assertEquals($quota, $supervisor->fresh()->kuota_bimbingan); return 'HTTP 302; approved; kuota='.$quota;
         });
-        $this->bridges[] = 'Observasi approval: status='.$bimbingan->fresh()->status_pengajuan.'; plotting='.$bimbingan->plotting_dosen_pengajuan()->count().'; kuota '.$quota.' -> '.$supervisor->fresh()->kuota_bimbingan;
-        if (! $bimbingan->plotting_dosen_pengajuan()->exists()) {
-            $bimbingan->plotting_dosen_pengajuan()->create(['id_dosen' => $supervisor->id, 'role' => 'pembimbing', 'status_plotting' => 'pending']);
+        $this->bridges[] = 'Observasi approval: status='.$bimbingan->fresh()->status_pengajuan.'; pembimbing='.($bimbingan->fresh()->id_pembimbing ? 1 : 0).'; kuota '.$quota.' -> '.$supervisor->fresh()->kuota_bimbingan;
+        if (! $bimbingan->fresh()->id_pembimbing) {
+            $bimbingan->update(['id_pembimbing' => $supervisor->id, 'status_pembimbing' => 'pending']);
             $this->bridges[] = '1d: plotting pembimbing fixture ditambahkan supaya endpoint logbook dapat diuji.';
         }
         $this->check('3-neg', 'Kurang dari 3 konsultasi: 422 dan pesan validasi, tanpa dokumen', function () use ($student) {
@@ -172,14 +172,16 @@ class AlurEndToEndTest extends TestCase
             $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk()->assertViewHas('nilaiSempro', fn ($value) => (float) $value === 79.0);
             return 'HTTP 200; nilai akhir=79; dashboard=79';
         });
-        $this->check('5b', 'Sempro dengan catatan valid menghasilkan 79 dan dashboard juga 79', function () use ($sempro, $supervisor, $student) {
+        $this->check('5b', 'Sempro dengan catatan valid menghasilkan 79 dan dashboard juga 79; dosen tidak bisa input ulang', function () use ($sempro, $supervisor, $panel, $student) {
             $scores = array_combine($sempro->penilaians()->orderBy('id')->pluck('id')->all(), [100, 80, 70, 60]);
-            $this->actingAs($supervisor->user)->putJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Tidak ada revisi'])
+            $this->actingAs($supervisor->user)->putJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Ubah paksa'])
+                ->assertConflict();
+            $this->actingAs($panel[1]->user)->putJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Tidak ada revisi'])
                 ->assertOk()->assertJsonPath('data.nilai_akhir', 79);
             $dashboard = $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk();
             $actual = $dashboard->viewData('nilaiSempro');
             $this->assertEquals(79, $actual, 'Nilai DB berbobot=79 tetapi dashboard='.var_export($actual, true));
-            return 'HTTP 200; DB dan dashboard=79';
+            return 'HTTP 409 resubmit; HTTP 200 penguji 1; DB dan dashboard=79';
         });
         $this->check('2-after-sempro', 'Dashboard mempertahankan 3 logbook setelah membuat pengajuan sempro', function () use ($student) {
             $r = $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk();
@@ -217,7 +219,7 @@ class AlurEndToEndTest extends TestCase
             $this->actingAs($admin)->patch('/admin/verifikasi/'.$sidang->id, ['status_pengajuan' => 'approved'])->assertRedirect()->assertSessionHasNoErrors();
             $this->put('/admin/plotting/'.$sidang->id, ['assignments' => $assignments])->assertRedirect()->assertSessionHasNoErrors();
             $this->post('/admin/store/jadwal', $sidangSlot)->assertRedirect()->assertSessionHasNoErrors();
-            $this->assertSame(4, $sidang->plotting_dosen_pengajuan()->count()); return 'HTTP 302; approved; panel=4; jadwal tersimpan';
+            $this->assertSame(4, $sidang->fresh()->assignedRoles()->count()); return 'HTTP 302; approved; panel=4; jadwal tersimpan';
         });
         foreach (['7-room' => ['id_ruangan', $rooms[0]->id], '7-dosen' => ['id_dosen', $rooms[1]->id]] as $no => [$error, $room]) {
             $this->check($no, 'Bentrok jadwal sidang ditolak', function () use ($admin, $other, $sidangSlot, $room, $error) {

@@ -16,6 +16,18 @@ class Penjadwalan
         return DB::transaction(function () use ($data, $existing) {
             $pengajuan = Pengajuan::whereKey($data['id_pengajuan'])->lockForUpdate()->firstOrFail();
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            if (empty($data['id_dosen'])) {
+                $activeByRole = $pengajuan->assignedRoles()->pluck('id_dosen', 'role');
+                $data['id_dosen'] = $activeByRole->get('penguji 1')
+                    ?? $activeByRole->get('penguji 2')
+                    ?? $activeByRole->get('penguji 3')
+                    ?? $activeByRole->get('pembimbing');
+            }
+            if (empty($data['id_dosen'])) {
+                throw ValidationException::withMessages([
+                    'id_dosen' => 'Dosen penguji utama belum ditetapkan. Silakan plotting penguji terlebih dahulu atau pilih penguji utama.',
+                ]);
+            }
             $jadwal = $existing ? Jadwal::whereKey($existing->id)->lockForUpdate()->firstOrFail() : new Jadwal;
             if ($jadwal->exists && (int) $jadwal->id_pengajuan !== (int) $pengajuan->id) {
                 $pengajuanLama = $jadwal->pengajuan()->lockForUpdate()->first();
@@ -36,8 +48,7 @@ class Penjadwalan
                 $data[$field] = substr($data[$field], 0, 5).':00';
             }
             $jadwal->fill($data);
-            $roles = $pengajuan->plotting_dosen_pengajuan()->where('status_plotting', '!=', 'ditolak')
-                ->lockForUpdate()->pluck('id_dosen', 'role');
+            $roles = $pengajuan->assignedRoles()->pluck('id_dosen', 'role');
             $this->periksa($jadwal, $pengajuan, $roles);
             if (Jadwal::where('id_pengajuan', $pengajuan->id)->when($jadwal->exists, fn ($q) => $q->whereKeyNot($jadwal->id))->exists()) {
                 throw ValidationException::withMessages(['id_pengajuan' => 'Pengajuan ini sudah memiliki jadwal.']);
@@ -69,14 +80,14 @@ class Penjadwalan
             ->where('waktu_mulai', '<', $jadwal->waktu_selesai)
             ->where('waktu_selesai', '>', $jadwal->waktu_mulai)
             ->when($jadwal->exists, fn ($q) => $q->whereKeyNot($jadwal->id))
-            ->with(['pengajuan.plotting_dosen_pengajuan' => fn ($q) => $q->where('status_plotting', '!=', 'ditolak')->lockForUpdate()])
+            ->with(['pengajuan'])
             ->lockForUpdate()->get();
 
         foreach ($overlaps as $other) {
             if ($other->id_ruangan == $jadwal->id_ruangan) {
                 throw ValidationException::withMessages(['id_ruangan' => 'Ruangan sudah digunakan pada rentang waktu tersebut.']);
             }
-            $otherRoles = $other->pengajuan->plotting_dosen_pengajuan->pluck('id_dosen', 'role');
+            $otherRoles = $other->pengajuan->assignedRoles()->pluck('id_dosen', 'role');
             if ($participants->intersect($this->peserta($other, $otherRoles))->isNotEmpty()) {
                 throw ValidationException::withMessages(['id_dosen' => 'Dosen sudah memiliki jadwal pada rentang waktu tersebut.']);
             }

@@ -2,11 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
-use App\Models\Plotting_Dosen_Pengajuan;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,20 +29,25 @@ class ModelRelationshipConstraintTest extends TestCase
         $this->assertNotNull($jadwal->dosen);
     }
 
-    public function test_plotting_assignment_cannot_be_duplicated_for_the_same_role(): void
+    public function test_pengajuan_role_columns_resolve_assigned_dosen_and_clear_on_delete(): void
     {
-        $plotting = Plotting_Dosen_Pengajuan::factory()->create();
+        $pembimbing = Dosen::factory()->create();
+        $penguji1 = Dosen::factory()->create();
+        $pengajuan = Pengajuan::factory()->create([
+            'id_pembimbing' => $pembimbing->id,
+            'status_pembimbing' => 'diterima',
+            'id_penguji_1' => $penguji1->id,
+            'status_penguji_1' => 'pending',
+        ]);
 
-        try {
-            Plotting_Dosen_Pengajuan::factory()->create([
-                'id_dosen' => $plotting->id_dosen,
-                'id_pengajuan' => $plotting->id_pengajuan,
-                'peran_dosen' => $plotting->peran_dosen,
-            ]);
-            $this->fail('The database should reject a duplicate plotting assignment.');
-        } catch (QueryException) {
-            $this->assertDatabaseCount('plotting__dosen__pengajuans', 1);
-        }
+        $this->assertTrue($pengajuan->pembimbing->is($pembimbing));
+        $this->assertTrue($pengajuan->penguji1->is($penguji1));
+        $this->assertSame('pembimbing', $pengajuan->roleForDosen($pembimbing->id));
+        $this->assertSame('penguji 1', $pengajuan->roleForDosen($penguji1->id));
+        $this->assertSame(2, $pengajuan->assignedRoles()->count());
+
+        $penguji1->delete();
+        $this->assertNull($pengajuan->fresh()->id_penguji_1);
     }
 
     public function test_deleting_a_student_account_cascades_only_through_its_owned_records(): void

@@ -25,16 +25,6 @@
             </a>
         </section>
 
-        {{-- Alert Sukses --}}
-        @if (session('success'))
-            <div role="status" class="mt-6 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-800">
-                <svg class="size-5 shrink-0 text-emerald-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
-                </svg>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-
         {{-- Ringkasan Statistik --}}
         <section class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Ringkasan jadwal">
             <div class="rounded-2xl border border-line bg-white p-5">
@@ -55,16 +45,19 @@
             </div>
         </section>
 
+        <nav id="jadwal-pagination" hidden class="mt-6 flex-col items-center justify-between gap-4 rounded-lg border border-line bg-white px-5 py-4 sm:flex-row" aria-label="Navigasi halaman"></nav>
+
         {{-- Daftar Jadwal: tinggi dibatasi, daftar digulir di dalam panel --}}
-        <section class="mt-6 max-h-[min(70vh,720px)] space-y-4 overflow-y-auto rounded-2xl pr-2" aria-label="Daftar jadwal sidang">
+        <section class="scroll-fade mt-4 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain [contain:paint] rounded-2xl px-1 pt-1 pb-1 sm:pb-12 sm:max-h-[calc(100vh_-_360px)]"
+                 tabindex="0" role="region" aria-label="Daftar jadwal sidang"
+                 data-client-paginate data-per-page="5" data-label="jadwal" data-paginate-nav="#jadwal-pagination">
             @forelse ($jadwals as $jadwal)
                 @php
                     $namaRuang = $jadwal->ruangan
                         ? $jadwal->ruangan->kode_ruangan . ($jadwal->ruangan->nama_gedung ? ' (' . $jadwal->ruangan->nama_gedung . ')' : '')
                         : ($jadwal->lokasi_jadwal ?? '-');
 
-                    $pengujiList = $jadwal->pengajuan?->plotting_dosen_pengajuan
-                        ?->where('status_plotting', '!=', 'ditolak')
+                    $pengujiList = $jadwal->pengajuan?->assignedRoles()
                         ->map(fn ($p) => ucwords($p->role) . ': ' . ($p->dosen->nama_dosen ?? '-'))
                         ->values();
 
@@ -72,7 +65,7 @@
                     $isSempro = $jenis === 'seminar proposal';
                 @endphp
 
-                <article class="group rounded-2xl border border-line bg-white p-5 transition duration-150 hover:border-[#EE7816]/60 hover:shadow-md sm:p-6">
+                <article class="group rounded-2xl border border-line bg-white p-5 transition duration-150 hover:border-[#EE7816]/60 hover:shadow-md sm:p-6" data-paginate-item>
                     <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
                         {{-- Kiri: Blok Tanggal + Konten --}}
                         <div class="flex items-start gap-4 sm:gap-5">
