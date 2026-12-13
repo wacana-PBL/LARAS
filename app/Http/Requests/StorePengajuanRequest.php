@@ -32,7 +32,19 @@ class StorePengajuanRequest extends FormRequest
             'jenis_pengajuan' => ['required', Rule::in(['bimbingan', 'sidang skripsi', 'seminar proposal', 'pembimbing', 'preferensi', 'skripsi', 'dokumen'])],
             'id_mahasiswa' => ['required', 'exists:mahasiswas,id'],
             'usulan_dosen_pembimbing' => ['nullable'],
-            'usulan_dosen_pembimbing.*' => ['nullable', 'string', 'max:255'],
+            'usulan_dosen_pembimbing.*' => ['nullable', 'string', 'max:255', 'distinct:ignore_case'],
+        ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'usulan_dosen_pembimbing.*.distinct' => 'Dosen usulan tidak boleh sama. Pilih dosen yang berbeda untuk setiap usulan.',
         ];
     }
 }

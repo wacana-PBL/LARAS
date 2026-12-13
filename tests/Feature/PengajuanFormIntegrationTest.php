@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\{Dosen, Mahasiswa, Pengajuan, User};
+use App\Models\Dosen;
+use App\Models\Mahasiswa;
+use App\Models\Pengajuan;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -11,7 +14,8 @@ class PengajuanFormIntegrationTest extends TestCase
     protected function setUp(): void
     {
         foreach (['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:', 'DB_URL' => '', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync'] as $key => $value) {
-            putenv("$key=$value"); $_ENV[$key] = $_SERVER[$key] = $value;
+            putenv("$key=$value");
+            $_ENV[$key] = $_SERVER[$key] = $value;
         }
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'database.connections.sqlite.url' => null,
@@ -38,7 +42,7 @@ class PengajuanFormIntegrationTest extends TestCase
             'id_mahasiswa' => $mahasiswa->id,
             'semester' => '5',
             'tahun_ajaran' => '2026',
-            'usulan_dosen_pembimbing' => ['Dosen Uji', '', 'Dosen Uji'],
+            'usulan_dosen_pembimbing' => ['Dosen Uji', '', ''],
         ])->assertRedirect(route('mahasiswa.pengajuan'))
             ->assertSessionHas('success')
             ->assertSessionHasNoErrors();
@@ -90,5 +94,80 @@ class PengajuanFormIntegrationTest extends TestCase
         $this->assertSame($dosen2->id, $pengajuan->id_pembimbing);
         $this->assertSame('diterima', $pengajuan->status_pembimbing);
         $this->assertSame('approved', $pengajuan->status_pengajuan);
+    }
+
+    public function test_pengajuan_pembimbing_menolak_dosen_usulan_yang_sama(): void
+    {
+        $user = User::factory()->create(['role' => 'mahasiswa']);
+        $mahasiswa = Mahasiswa::factory()->create(['id_pengguna' => $user->id]);
+        Dosen::factory()->create(['nama_dosen' => 'Dosen Uji']);
+
+        $this->actingAs($user)->from(route('mahasiswa.pengajuan'))->post('/mahasiswa/create/pengajuan/pembimbing', $this->dataPengajuanPembimbing($mahasiswa, ['Dosen Uji', '', 'Dosen Uji']))
+            ->assertRedirect(route('mahasiswa.pengajuan'))
+            ->assertSessionHasErrors(['usulan_dosen_pembimbing.2' => 'Dosen usulan tidak boleh sama. Pilih dosen yang berbeda untuk setiap usulan.']);
+
+        $this->assertSame(0, Pengajuan::count());
+    }
+
+    public function test_pengajuan_pembimbing_kedua_ditolak_selama_pengajuan_sebelumnya_pending_atau_disetujui(): void
+    {
+        $user = User::factory()->create(['role' => 'mahasiswa']);
+        $mahasiswa = Mahasiswa::factory()->create(['id_pengguna' => $user->id]);
+        $dosen = Dosen::factory()->create(['nama_dosen' => 'Dosen Uji']);
+
+        $this->actingAs($user)->post('/mahasiswa/create/pengajuan/pembimbing', $this->dataPengajuanPembimbing($mahasiswa, ['Dosen Uji']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame($dosen->id, Pengajuan::sole()->id_pembimbing);
+
+        foreach (['pending', 'approved'] as $status) {
+            Pengajuan::query()->update(['status_pengajuan' => $status]);
+
+            $this->actingAs($user)->post('/mahasiswa/create/pengajuan/pembimbing', $this->dataPengajuanPembimbing($mahasiswa, ['Dosen Uji']))
+                ->assertSessionHasErrors('pengajuan');
+
+            $this->assertSame(1, Pengajuan::count());
+        }
+    }
+
+    public function test_pengajuan_pembimbing_boleh_diajukan_ulang_setelah_ditolak(): void
+    {
+        $user = User::factory()->create(['role' => 'mahasiswa']);
+        $mahasiswa = Mahasiswa::factory()->create(['id_pengguna' => $user->id]);
+        $dosen = Dosen::factory()->create(['nama_dosen' => 'Dosen Uji']);
+
+        $this->actingAs($user)->post('/mahasiswa/create/pengajuan/pembimbing', $this->dataPengajuanPembimbing($mahasiswa, ['Dosen Uji']))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($dosen->user)
+            ->patch(route('dosen.pengajuan.keputusan', Pengajuan::sole()), ['status_plotting' => 'ditolak'])
+            ->assertRedirect();
+        $this->assertSame('ditolak', Pengajuan::sole()->status_pembimbing);
+
+        $this->actingAs($user)->post('/mahasiswa/create/pengajuan/pembimbing', $this->dataPengajuanPembimbing($mahasiswa, ['Dosen Uji']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2, Pengajuan::count());
+
+        Pengajuan::latest('id')->firstOrFail()->update(['status_pengajuan' => 'rejected']);
+
+        $this->actingAs($user)->post('/mahasiswa/create/pengajuan/pembimbing', $this->dataPengajuanPembimbing($mahasiswa, ['Dosen Uji']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(3, Pengajuan::count());
+    }
+
+    /**
+     * @param  array<int, string>  $usulan
+     * @return array<string, mixed>
+     */
+    private function dataPengajuanPembimbing(Mahasiswa $mahasiswa, array $usulan): array
+    {
+        return [
+            'jenis_pengajuan' => 'pembimbing',
+            'status_pengajuan' => 'pending',
+            'judul_penelitian' => 'Judul Uji Pembimbing',
+            'id_mahasiswa' => $mahasiswa->id,
+            'semester' => '7',
+            'tahun_ajaran' => '2026',
+            'usulan_dosen_pembimbing' => $usulan,
+        ];
     }
 }

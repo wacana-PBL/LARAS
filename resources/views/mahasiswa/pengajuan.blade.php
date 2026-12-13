@@ -40,7 +40,7 @@
                     </div>
                 @endif
 
-                <p class="mt-3 m-0 text-[13px] leading-[1.45] text-muted">Mengirim ulang formulir di bawah akan membuat pengajuan baru.</p>
+                <p class="mt-3 m-0 text-[13px] leading-[1.45] text-muted">Pengajuan baru hanya bisa dikirim jika pengajuan ini ditolak.</p>
             </section>
         @elseif ($mahasiswa)
             <p class="mt-3 text-[14px] leading-[1.45] text-ink">Belum ada pengajuan pembimbing.</p>
