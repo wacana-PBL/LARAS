@@ -40,8 +40,7 @@
                 $dosen = $dosen ?? \App\Models\Dosen::where('id_pengguna', auth()->id())->first();
                 $daftarJadwal = ($jadwals ?? collect())->map(function ($j) use ($dosen) {
                     $tgl = $j->tanggal_jadwal ? \Carbon\Carbon::parse($j->tanggal_jadwal)->locale('id') : null;
-                    $plottingDosen = $j->pengajuan?->plotting_dosen_pengajuan
-                            ?->where('status_plotting', '!=', 'ditolak')
+                    $plottingDosen = $j->pengajuan?->assignedRoles()
                         ->firstWhere('id_dosen', $dosen?->id);
                     $peran = ($plottingDosen && strtolower($plottingDosen->role) === 'pembimbing')
                         ? 'Pembimbing'
@@ -95,7 +94,7 @@
                     </div>
 
                     <div class="flex items-center justify-end shrink-0">
-                        <a href="{{ route('dosen.penilaian.show', $jadwal['id_pengajuan']) }}"
+                        <a href="{{ strtolower($jadwal['jenis']) === 'sidang skripsi' ? route('dosen.penilaian.show', $jadwal['id_pengajuan']) : route('dosen.detail-penilaian.form', $jadwal['id_pengajuan']) }}"
                             class="bg-[#EE7816] hover:bg-[#d9690d] text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition">
                             Input Nilai
                         </a>

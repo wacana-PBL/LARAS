@@ -9,7 +9,7 @@
          ===================================================================== --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Penilaian Sidang Skripsi</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Penilaian Sidang &amp; Sempro</h1>
             <p class="text-xs text-gray-500 mt-1">Pilih mahasiswa yang ditugaskan kepada Anda untuk mengisi rubrik dan keputusan sidang.</p>
         </div>
         <span class="inline-flex items-center gap-2 border border-gray-200 bg-white text-gray-700 text-xs font-medium px-4 py-1.5 rounded-full">
@@ -22,6 +22,8 @@
             {{ session('success') }}
         </div>
     @endif
+
+    <x-pagination :paginator="$pengajuans" label="pengajuan" />
 
     <div class="bg-white border border-gray-200 rounded-2xl shadow-2xs overflow-hidden">
         @forelse ($pengajuans as $sidang)
@@ -43,6 +45,9 @@
                                 {{ $sidang->mahasiswa->nim }}
                             </span>
                         @endif
+                        <span class="text-[11px] font-medium text-gray-600 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                            {{ ucwords($sidang->jenis_pengajuan ?? 'Sidang') }}
+                        </span>
                         @if ($isTerbit)
                             <span class="border border-gray-300 bg-gray-100 text-gray-700 text-[11px] font-medium px-2.5 py-0.5 rounded-full">
                                 Berita Acara Terbit
@@ -61,7 +66,7 @@
                 </div>
 
                 <div class="shrink-0">
-                    <a href="{{ route('dosen.penilaian.show', $sidang) }}"
+                    <a href="{{ $sidang->jenis_pengajuan === 'sidang skripsi' ? route('dosen.penilaian.show', $sidang) : route('dosen.detail-penilaian.form', $sidang) }}"
                        class="inline-flex items-center justify-center gap-2 bg-[#EE7816] hover:bg-[#d9690d] text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shadow-2xs">
                         <span>{{ $isTerbit ? 'Lihat Rekap' : ($sudahDinilai ? 'Edit Penilaian' : 'Beri Nilai') }}</span>
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -77,12 +82,6 @@
             </div>
         @endforelse
     </div>
-
-    @if ($pengajuans->hasPages())
-        <div class="pt-2">
-            {{ $pengajuans->links() }}
-        </div>
-    @endif
 
 @else
     {{-- =====================================================================

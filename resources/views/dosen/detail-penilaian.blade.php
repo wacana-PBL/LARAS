@@ -6,20 +6,20 @@
 
         $namaMahasiswa = $hasPengajuan
             ? ($pengajuan->mahasiswa->nama_mahasiswa ?? $pengajuan->mahasiswa->nama ?? $pengajuan->mahasiswa->name ?? 'Mahasiswa')
-            : 'Asfar Azuria';
+            : '';
         $infoMahasiswa = $hasPengajuan
             ? (($pengajuan->mahasiswa->kelas ?? 'TI') . ' • ' . ucwords($pengajuan->jenis_pengajuan ?? 'Seminar Proposal'))
-            : 'TI 2A • Seminar Proposal';
+            : '';
         $judulPenelitian = $hasPengajuan
             ? ($pengajuan->judul_penelitian ?? '-')
-            : 'Implementasi Sistem Manajemen Sidang Skripsi (LARAS) Berbasis Web';
+            : '';
 
-        // Ambil rubrik dari DB jika ada, fallback ke data contoh jika dibuka tanpa parameter ID
-        if ($hasPengajuan && $pengajuan->penilaians->isNotEmpty()) {
-            $rubrikList = $pengajuan->penilaians->map(function ($item) use ($dosenId) {
-                $detailSaya = $item->details->firstWhere('id_dosen', $dosenId);
+        $rubrikSource = $rubrik ?? ($hasPengajuan ? $pengajuan->penilaians->keyBy('id') : collect());
+        if ($hasPengajuan && $rubrikSource->isNotEmpty()) {
+            $rubrikList = $rubrikSource->map(function ($item, $id) use ($dosenId) {
+                $detailSaya = ($item->details ?? collect())->firstWhere('id_dosen', $dosenId);
                 return [
-                    'id' => $item->id,
+                    'id' => $id,
                     'nama' => $item->kriteria_penilaian ?? 'Kriteria Penilaian',
                     'bobot' => (float) ($item->bobot_penilaian ?? 0),
                     'deskripsi' => 'Penilaian berdasarkan rubrik ' . ($item->kriteria_penilaian ?? 'sidang') . ' yang ditetapkan admin.',
@@ -29,44 +29,7 @@
                 ];
             })->values()->all();
         } else {
-            $rubrikList = [
-                [
-                    'id' => 1,
-                    'nama' => 'Kualitas Konsep & Metodologi',
-                    'bobot' => 30,
-                    'deskripsi' => 'Kekuatan ide, relevansi teori, dan konsistensi metodologi penelitian.',
-                    'indikator' => 'Dinilai dari kejelasan tujuan, keterkaitan teori, dan konsistensi metode.',
-                    'skor' => 85,
-                    'catatan' => 'Perjelas alasan pemilihan metode pengembangan sistem.',
-                ],
-                [
-                    'id' => 2,
-                    'nama' => 'Kemampuan Analisis & Interpretasi',
-                    'bobot' => 25,
-                    'deskripsi' => 'Kemampuan menganalisis data, menarik kesimpulan, dan menghubungkan hasil dengan tujuan penelitian.',
-                    'indikator' => 'Dinilai dari kedalaman analisis, ketepatan interpretasi, dan konsistensi kesimpulan.',
-                    'skor' => 80,
-                    'catatan' => '',
-                ],
-                [
-                    'id' => 3,
-                    'nama' => 'Sistematika & Penulisan',
-                    'bobot' => 20,
-                    'deskripsi' => 'Keteraturan struktur, kejelasan kalimat, dan penerapan pedoman penulisan yang konsisten.',
-                    'indikator' => 'Dinilai dari keteraturan bab, kejelasan kalimat, dan konsistensi format penulisan.',
-                    'skor' => 90,
-                    'catatan' => '',
-                ],
-                [
-                    'id' => 4,
-                    'nama' => 'Presentasi & Jawaban Pertanyaan',
-                    'bobot' => 25,
-                    'deskripsi' => 'Kemampuan menyampaikan hasil, menjawab pertanyaan, dan menunjukkan penguasaan materi.',
-                    'indikator' => 'Dinilai dari kejelasan presentasi, ketepatan jawaban, dan kesiapan menghadapi pertanyaan.',
-                    'skor' => null,
-                    'catatan' => '',
-                ],
-            ];
+            $rubrikList = [];
         }
 
         $totalBobot = collect($rubrikList)->sum('bobot');
@@ -91,6 +54,16 @@
             </div>
         @endif
 
+        @if (! $hasPengajuan)
+            <div class="bg-white border border-gray-200 rounded-2xl p-8 text-center space-y-3 shadow-2xs">
+                <p class="text-base font-semibold text-gray-900">Belum ada pengajuan yang dipilih untuk dinilai.</p>
+                <p class="text-xs text-gray-500">Pilih mahasiswa dari daftar penilaian sidang terlebih dahulu.</p>
+                <a href="{{ route('dosen.detail-penilaian') }}"
+                   class="inline-flex items-center gap-2 rounded-xl bg-[#EE7816] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#d9690d]">
+                    Lihat Daftar Penilaian
+                </a>
+            </div>
+        @else
         <!-- Back Navigation -->
         <div>
             <a href="{{ route('dosen.jadwal') }}"
@@ -314,9 +287,11 @@
 
             </div>
         </form>
+        @endif
 
     </div>
 
+    @if ($hasPengajuan)
     <!-- Interactive Calculation & Draft Script -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -504,4 +479,5 @@
             updateCalculation();
         });
     </script>
+    @endif
 @endsection
