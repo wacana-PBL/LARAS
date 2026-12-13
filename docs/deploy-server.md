@@ -88,3 +88,4 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
 | 2026-12-13 | `a000479` | tolak dosen usulan ganda dan pengajuan pembimbing dobel (PR #34), tanpa migrasi |
 | 2026-12-13 | `bcf995e` | mahasiswa hanya bisa mengajukan atas nama sendiri dengan status `pending` (PR #35), tanpa migrasi |
 | 2026-12-13 | `aa8f62e` | pill profil navbar dikecilkan (PR #37), hanya view, tanpa migrasi |
+| 2026-12-13 | `26010ae` | hanya admin yang menjadwalkan, hapus plotting dosen dan route ubah pengajuan (PR #38), tanpa migrasi |
