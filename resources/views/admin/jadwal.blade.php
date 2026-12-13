@@ -25,6 +25,13 @@
             </a>
         </section>
 
+        @if (! empty($tanggal))
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-5 py-3 text-sm text-ink">
+                <span>Menampilkan jadwal bulan <strong>{{ \Illuminate\Support\Carbon::createFromFormat('!Y-m', $tanggal)->locale('id')->translatedFormat('F Y') }}</strong> ({{ $tanggal }}).</span>
+                <a href="{{ route('admin.jadwal') }}" class="font-semibold text-brand hover:underline">Lihat semua jadwal</a>
+            </div>
+        @endif
+
         {{-- Ringkasan Statistik --}}
         <section class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Ringkasan jadwal">
             <div class="rounded-2xl border border-line bg-white p-5">

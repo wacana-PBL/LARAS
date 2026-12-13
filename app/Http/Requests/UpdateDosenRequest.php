@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Dosen;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateDosenRequest extends FormRequest
 {
@@ -12,7 +14,7 @@ class UpdateDosenRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user()?->role === 'admin';
     }
 
     /**
@@ -22,8 +24,13 @@ class UpdateDosenRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Dosen|null $dosen */
+        $dosen = $this->route('dosen');
+
         return [
-            //
+            'nama_dosen' => ['bail', 'required', 'string', 'max:255'],
+            'email' => ['bail', 'required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($dosen?->id_pengguna)],
+            'password' => ['bail', 'nullable', 'string', 'min:8'],
         ];
     }
 }

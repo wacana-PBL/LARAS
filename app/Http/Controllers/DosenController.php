@@ -219,7 +219,7 @@ class DosenController extends Controller
      */
     public function edit(Dosen $dosen)
     {
-        $dosen = Dosen::with('user')->findOrFail($dosen->id);
+        $dosen->loadMissing('user');
 
         return view('dosen.show', compact('dosen'));
     }
@@ -229,26 +229,26 @@ class DosenController extends Controller
      */
     public function update(UpdateDosenRequest $request, Dosen $dosen)
     {
-        $validated = $request->validate([
-            'nama_dosen' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,'.$dosen->user->id,
-            'password' => 'required|string|min:8',
-        ]);
-        $dosen = Dosen::with('user')->findOrFail($dosen->id);
+        $validated = $request->validated();
+        $dosen->loadMissing('user');
 
         DB::transaction(function () use ($validated, $dosen) {
-            $dosen->user->update([
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-            ]);
+            if ($dosen->user) {
+                $userData = ['email' => $validated['email']];
+
+                if (filled($validated['password'] ?? null)) {
+                    $userData['password'] = Hash::make($validated['password']);
+                }
+
+                $dosen->user->update($userData);
+            }
 
             $dosen->update([
                 'nama_dosen' => $validated['nama_dosen'],
             ]);
         });
 
-        return redirect()->route('dosen.show', $dosen->id)->with('success', 'Dosen berhasil diperbarui.');
-
+        return redirect()->route('admin.edit.dosen', $dosen)->with('success', 'Dosen berhasil diperbarui.');
     }
 
     /**

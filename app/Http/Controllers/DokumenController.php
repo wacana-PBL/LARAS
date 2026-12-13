@@ -93,9 +93,20 @@ class DokumenController extends Controller
      */
     public function show(Dokumen $dokumen)
     {
-        $disk = Storage::disk('local')->exists($dokumen->file_path) ? 'local' : 'public';
+        abort_unless(filled($dokumen->file_path), 404);
 
-        return Storage::disk($disk)->download($dokumen->file_path, $dokumen->nama_file);
+        $disk = match (true) {
+            Storage::disk('local')->exists($dokumen->file_path) => 'local',
+            Storage::disk('public')->exists($dokumen->file_path) => 'public',
+            default => null,
+        };
+
+        abort_if($disk === null, 404);
+
+        return Storage::disk($disk)->download(
+            $dokumen->file_path,
+            $dokumen->nama_file ?: basename($dokumen->file_path)
+        );
     }
 
     /**
