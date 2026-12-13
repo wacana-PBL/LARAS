@@ -34,4 +34,15 @@ class StoreJadwalRequest extends FormRequest
             'id_dosen' => 'nullable|exists:dosens,id',
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'lokasi_jadwal.required_without' => 'Ruangan sidang wajib dipilih atau diisi secara manual.',
+            'id_ruangan.exists' => 'Ruangan yang dipilih tidak ditemukan.',
+        ];
+    }
 }

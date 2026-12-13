@@ -18,10 +18,30 @@
         }
     </script>
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{ Vite::fonts() }}
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script type="speculationrules">
+        {
+            "prefetch": [
+                {
+                    "where": {
+                        "and": [
+                            { "href_matches": "/*" },
+                            { "not": { "href_matches": "/logout" } },
+                            { "not": { "href_matches": "/*/unduh*" } },
+                            { "not": { "href_matches": "/*/pratinjau*" } },
+                            { "not": { "href_matches": "/*/draft*" } },
+                            { "not": { "selector_matches": "[data-no-prefetch], [download]" } }
+                        ]
+                    },
+                    "eagerness": "conservative"
+                }
+            ]
+        }
+    </script>
 </head>
 <body class="font-sans antialiased">
+    <div id="laras-nav-progress" class="laras-nav-progress" aria-hidden="true"></div>
     @isset($slot)
         @include('layouts.navigation')
 

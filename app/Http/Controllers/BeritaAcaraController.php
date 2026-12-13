@@ -52,7 +52,7 @@ class BeritaAcaraController extends Controller
     {
         $pengajuan->loadMissing('mahasiswa.user');
         $berita = $pengajuan->beritaAcara;
-        abort_unless($berita?->status === 'terbit' && $berita->file_path && Storage::disk('local')->exists($berita->file_path), 409);
+        abort_unless($berita?->status === 'terbit' && $berita->file_path && Storage::disk('local')->exists($berita->file_path), 409, 'Berita acara belum terbit atau berkas PDF tidak ditemukan.');
 
         $tujuan = $pengajuan->mahasiswa?->user?->email;
         if (! $tujuan) {
@@ -89,7 +89,7 @@ class BeritaAcaraController extends Controller
                 abort_unless(in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true), 404);
                 $berita = $pengajuan->beritaAcara;
                 if ($berita?->status === 'terbit') {
-                    abort_unless($terbit, 409, 'Berita acara sudah terbit.');
+                    abort_unless($terbit, 409, 'Berita acara sudah terbit dan tidak dapat diubah kembali menjadi draf.');
 
                     return ['lama' => null, 'berita' => $berita, 'kirim' => false, 'jenis' => null];
                 }

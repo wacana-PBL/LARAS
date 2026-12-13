@@ -15,11 +15,23 @@ use App\Http\Controllers\PlottingDosenPengajuanController;
 use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RuanganController;
+use App\Http\Controllers\RubrikController;
 use App\Http\Controllers\SeminarProposalController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::redirect('/', 'login');
+Route::redirect('/', 'login')->withoutMiddleware([
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+    ShareErrorsFromSession::class,
+    PreventRequestForgery::class,
+]);
 
 Route::middleware('auth')->group(function () {
     // dashboard
@@ -123,7 +135,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
             Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
             Route::get('/daftar-dosen', [PlottingDosenPengajuanController::class, 'dosens'])->name('daftar-dosen');
-            Route::get('/rubrik', [PlottingDosenPengajuanController::class, 'rubrik'])->name('rubrik');
+            Route::get('/rubrik', [RubrikController::class, 'index'])->name('rubrik');
+            Route::put('/rubrik', [RubrikController::class, 'update'])->name('rubrik.update');
 
             // Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');

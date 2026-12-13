@@ -26,8 +26,7 @@ class ProfileController extends Controller
     {
         $counts = [
             'pending' => Pengajuan::where('is_active', true)->where('status_pengajuan', 'pending')->count(),
-            'approved' => Pengajuan::where('is_active', true)->where('status_pengajuan', 'approved')
-                ->whereDoesntHave('jadwal')->whereDoesntHave('seminar_proposal')->whereDoesntHave('skripsi')->count(),
+            'approved' => Pengajuan::siapDijadwalkan()->count(),
             'today' => Jadwal::whereDate('tanggal_jadwal', now()->toDateString())->count()
                 + Seminar_Proposal::whereDate('tanggal_sidang', now()->toDateString())->count()
                 + Skripsi::whereDate('tanggal_sidang', now()->toDateString())->count(),

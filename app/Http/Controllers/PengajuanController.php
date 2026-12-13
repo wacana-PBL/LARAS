@@ -154,7 +154,7 @@ class PengajuanController extends Controller
             $role = $pengajuan->roleForDosen($dosen->id);
 
             abort_unless($role, 403, 'Penugasan ini bukan milik Anda.');
-            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Status penugasan tidak dapat diubah karena berita acara sudah terbit.');
 
             if ($role === 'pembimbing' && $validated['status_plotting'] === 'diterima') {
                 $updates = ['status_pembimbing' => 'diterima'];
