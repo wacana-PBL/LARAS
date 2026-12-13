@@ -9,16 +9,21 @@ use Illuminate\View\Component;
 class Navbar extends Component
 {
     /**
-     * @param  array<int, array{label: string, href?: string}>  $items
+     * @param  array<int, array{label: string, href?: string, children?: array<int, array{label: string, href: string}>}>  $items
      */
     public function __construct(public ?string $active = null, public string $variant = 'default', array $items = [])
     {
         $items = $items ?: ($variant === 'admin' ? [
             ['label' => 'Dashboard', 'href' => route('admin.dashboard')],
-            ['label' => 'Verifikasi', 'href' => route('admin.verifikasi')],
+            ['label' => 'Verifikasi', 'href' => \Illuminate\Support\Facades\Route::has('admin.verifikasi') ? route('admin.verifikasi') : route('admin.pengajuan.antrean')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
             ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
-            ['label' => 'Manajemen Data', 'href' => route('admin.plotting')],
+            ['label' => 'Manajemen Data', 'children' => [
+                ['label' => 'Daftar Dosen', 'href' => route('admin.daftar-dosen')],
+                ['label' => 'Plotting Pengajuan', 'href' => route('admin.plotting')],
+                ['label' => 'Rubrik Penilaian', 'href' => route('admin.rubrik')],
+                ['label' => 'Manajemen Akun', 'href' => route('admin.account')],
+            ]],
         ] : match (auth()->user()?->role) {
             'dosen' => [
                 ['label' => 'Dashboard', 'href' => route('dosen.dashboard')],
@@ -29,18 +34,35 @@ class Navbar extends Component
             ],
             'mahasiswa' => [
                 ['label' => 'Dashboard', 'href' => route('mahasiswa.dashboard')],
+                ['label' => 'Pengajuan', 'href' => route('mahasiswa.pengajuan')],
                 ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
+                ['label' => 'Jadwal', 'href' => route('mahasiswa.jadwal')],
+                ['label' => 'Pendaftaran', 'children' => [
+                    ['label' => 'Seminar Proposal', 'href' => route('mahasiswa.pendaftaran.sempro')],
+                    ['label' => 'Sidang Skripsi', 'href' => route('mahasiswa.pendaftaran.skripsi')],
+                ]],
             ],
             default => [
                 ['label' => 'Dashboard', 'href' => route('dashboard')],
             ],
         });
 
-        $this->items = array_map(fn (array $item) => [
-            'label' => $item['label'],
-            'href' => $item['href'] ?? '#',
-            'active' => $active !== null && strcasecmp($item['label'], $active) === 0,
-        ], $items);
+        $this->items = array_map(function (array $item) use ($active) {
+            $children = array_map(fn(array $child) => [
+                'label' => $child['label'],
+                'href' => $child['href'],
+                'active' => rtrim(request()->url(), '/') === rtrim($child['href'], '/'),
+            ], $item['children'] ?? []);
+
+            $childActive = count(array_filter($children, fn(array $child) => $child['active'])) > 0;
+
+            return [
+                'label' => $item['label'],
+                'href' => $item['href'] ?? '#',
+                'active' => ($active !== null && strcasecmp($item['label'], $active) === 0) || $childActive,
+                'children' => $children,
+            ];
+        }, $items);
 
         $this->notifications = $variant === 'admin' ? [
             [
@@ -69,25 +91,11 @@ class Navbar extends Component
             ],
         ] : [
             [
-                'title' => 'Pendaftaran sempro perlu diperbaiki',
-                'body' => 'Baca catatan pemeriksa, lalu kirim ulang pendaftaranmu.',
-                'time' => '20 menit lalu',
-                'unread' => true,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-sempro',
-            ],
-            [
                 'title' => 'Pendaftaran sidang perlu diperbaiki',
                 'body' => 'Lampiran hasil pengujian belum diunggah.',
                 'time' => '6 jam lalu',
                 'unread' => false,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-skripsi',
-            ],
-            [
-                'title' => 'Pengajuan pembimbing perlu diperbaiki',
-                'body' => 'Urutan usulan dosen belum sesuai bidang topik.',
-                'time' => '2 hari lalu',
-                'unread' => false,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-pengajuan',
+                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-skripsi',
             ],
             [
                 'title' => 'Judul proposal disetujui',
@@ -116,7 +124,7 @@ class Navbar extends Component
         ];
     }
 
-    /** @var array<int, array{label: string, href: string, active: bool}> */
+    /** @var array<int, array{label: string, href: string, active: bool, children: array<int, array{label: string, href: string, active: bool}>}> */
     public array $items;
 
     /** @var array<int, array{title: string, body: string, time: string, unread: bool, href?: string}> */

@@ -10,10 +10,11 @@ use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
+use App\Models\Ruangan;
 use App\Models\User;
 use App\Services\Penjadwalan;
-use App\Services\PersyaratanSempro;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class JadwalController extends Controller
@@ -23,27 +24,76 @@ class JadwalController extends Controller
      */
     public function index(?string $tanggal = null)
     {
-        $jadwals = Jadwal::with(['Pengajuan', 'Dosen'])->get();
+        $jadwals = Jadwal::with([
+            'pengajuan.mahasiswa',
+            'pengajuan.pembimbing',
+            'pengajuan.penguji1',
+            'pengajuan.penguji2',
+            'pengajuan.penguji3',
+            'dosen',
+            'ruangan',
+        ])->orderBy('tanggal_jadwal', 'asc')->get();
 
-        return view('admin.jadwal', compact('jadwals'));
+        $siapDijadwalkan = Pengajuan::siapDijadwalkan()
+            ->with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
+            ->latest('id')
+            ->get();
+
+        return view('admin.jadwal', compact('jadwals', 'siapDijadwalkan'));
+    }
+
+    public function mahasiswaIndex()
+    {
+        $mahasiswa = Mahasiswa::where('id_pengguna', Auth::id())->first();
+        $jadwals = Jadwal::with(['pengajuan.mahasiswa', 'dosen', 'ruangan'])
+            ->whereHas('pengajuan', function ($query) use ($mahasiswa) {
+                $query->where('id_mahasiswa', $mahasiswa?->id);
+            })
+            ->orderBy('tanggal_jadwal', 'asc')
+            ->get();
+
+        return view('mahasiswa.jadwal', compact('jadwals'));
+    }
+
+    public function dosenIndex()
+    {
+        $dosen = Dosen::where('id_pengguna', Auth::id())->first();
+        $jadwals = Jadwal::with([
+            'pengajuan.mahasiswa',
+            'pengajuan.pembimbing',
+            'pengajuan.penguji1',
+            'pengajuan.penguji2',
+            'pengajuan.penguji3',
+            'pengajuan.Detail_penilaian',
+            'dosen',
+            'ruangan',
+        ])
+            ->where(function ($query) use ($dosen) {
+                $query->where('id_dosen', $dosen?->id);
+                if ($dosen) {
+                    $query->orWhereHas('pengajuan', fn ($q) => $q->forDosen($dosen->id, excludeRejected: true));
+                }
+            })
+            ->orderBy('tanggal_jadwal', 'asc')
+            ->get();
+
+        return view('dosen.jadwal', compact('jadwals', 'dosen'));
     }
 
     public function create()
     {
-        return view('mahasiswa.pengajuan');
+        $pengajuans = Pengajuan::siapDijadwalkan()
+            ->with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
+            ->latest('id')
+            ->get();
+        $dosens = Dosen::orderBy('nama_dosen')->get();
+        $ruangans = Ruangan::orderBy('kode_ruangan')->get();
+
+        return view('admin.create-jadwal', compact('pengajuans', 'dosens', 'ruangans'));
     }
 
     public function store(StoreJadwalRequest $request)
     {
-        $mahasiswa = $request->user()->mahasiswa;
-        if ($request->user()->role === 'mahasiswa') {
-            abort_unless($mahasiswa, 403);
-            $pengajuan = Pengajuan::where('id_mahasiswa', $mahasiswa->id)->findOrFail($request->validated('id_pengajuan'));
-            if ($pengajuan->jenis_pengajuan === 'seminar proposal') {
-                app(PersyaratanSempro::class)->pastikanBolehDaftar($mahasiswa);
-            }
-        }
-
         try {
             app(Penjadwalan::class)->simpan($request->validated());
         } catch (ValidationException $exception) {
@@ -89,7 +139,6 @@ class JadwalController extends Controller
                 ->whereMonth('tanggal_jadwal', $month)
                 ->orderBy('tanggal_jadwal', 'asc')
                 ->get();
-
         }
 
         $route = match (Auth::user()->role) {
@@ -107,9 +156,24 @@ class JadwalController extends Controller
     public function edit(ViewJadwalRequest $request, Jadwal $jadwal)
     {
         $request->validated();
-        $jadwal = Jadwal::with('pengajuan')->findOrFail($jadwal->id);
+        $jadwal = Jadwal::with(['pengajuan.mahasiswa', 'dosen', 'ruangan'])->findOrFail($jadwal->id);
+
+        if (Auth::user()?->role === 'admin') {
+            $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
+                ->whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
+                ->where(function ($query) use ($jadwal) {
+                    $query->where(fn ($ready) => $ready->siapDijadwalkan())
+                        ->orWhere('id', $jadwal->id_pengajuan);
+                })
+                ->latest('id')
+                ->get();
+            $dosens = Dosen::orderBy('nama_dosen')->get();
+            $ruangans = Ruangan::orderBy('kode_ruangan')->get();
+
+            return view('admin.edit-jadwal', compact('jadwal', 'pengajuans', 'dosens', 'ruangans'));
+        }
+
         $route = match (Auth::user()->role) {
-            'admin' => 'admin.jadwal',
             'mahasiswa' => 'mahasiswa.jadwal',
             'dosen' => 'dosen.jadwal',
         };
@@ -137,8 +201,9 @@ class JadwalController extends Controller
     {
         $request->validated();
         DB::transaction(function () use ($jadwal) {
+            /** @var Pengajuan|null $pengajuan */
             $pengajuan = $jadwal->pengajuan()->lockForUpdate()->first();
-            abort_if($pengajuan?->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            abort_if($pengajuan?->beritaAcara?->status === 'terbit', 409, 'Jadwal tidak dapat dihapus karena berita acara sudah terbit.');
             $jadwal->delete();
             $pengajuan?->delete();
         });

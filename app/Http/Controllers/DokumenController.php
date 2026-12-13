@@ -40,10 +40,13 @@ class DokumenController extends Controller
         $bimbingan = $this->persyaratan->pastikanBolehDaftar($mahasiswa);
 
         $file = $request->file('file');
-        $path = $file->store('dokumen/sempro', 'local');
-        abort_unless($path, 500);
+        $path = $file ? $file->store('dokumen/sempro', 'local') : null;
+        if ($file) {
+            abort_unless($path, 500);
+        }
+
         try {
-            $dokumen = DB::transaction(function () use ($mahasiswa, $bimbingan, $request, $file, $path) {
+            $result = DB::transaction(function () use ($mahasiswa, $bimbingan, $request, $file, $path) {
                 $mahasiswa->newQuery()->whereKey($mahasiswa->id)->lockForUpdate()->firstOrFail();
                 $pengajuan = Pengajuan::firstOrCreate(
                     ['id_mahasiswa' => $mahasiswa->id, 'jenis_pengajuan' => 'seminar proposal', 'is_active' => true],
@@ -53,8 +56,14 @@ class DokumenController extends Controller
                         'tahun_ajaran' => $bimbingan->tahun_ajaran,
                         'status_pengajuan' => 'pending',
                         'usulan_dosen_pembimbing' => $bimbingan->usulan_dosen_pembimbing,
+                        'id_pembimbing' => $bimbingan->id_pembimbing,
+                        'status_pembimbing' => $bimbingan->id_pembimbing ? 'pending' : null,
                     ],
                 );
+
+                if (! $file) {
+                    return $pengajuan;
+                }
 
                 return $pengajuan->dokumen()->create([
                     'pengunggah' => $mahasiswa->nama_mahasiswa,
@@ -66,7 +75,9 @@ class DokumenController extends Controller
                 ]);
             });
         } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($path);
+            if ($path) {
+                Storage::disk('local')->delete($path);
+            }
             throw $exception;
         }
 
@@ -74,7 +85,7 @@ class DokumenController extends Controller
             return back()->with('success', 'Pendaftaran seminar proposal berhasil dikirim.');
         }
 
-        return response()->json(['data' => $dokumen], 201);
+        return response()->json(['data' => $result], 201);
     }
 
     /**
