@@ -154,6 +154,56 @@ class PengajuanFormIntegrationTest extends TestCase
         $this->assertSame(3, Pengajuan::count());
     }
 
+    public function test_mahasiswa_tidak_bisa_mengajukan_atas_nama_mahasiswa_lain_atau_langsung_disetujui(): void
+    {
+        $user = User::factory()->create(['role' => 'mahasiswa']);
+        $mahasiswa = Mahasiswa::factory()->create(['id_pengguna' => $user->id]);
+        $mahasiswaLain = Mahasiswa::factory()->create();
+        $dosen = Dosen::factory()->create(['nama_dosen' => 'Dosen Uji']);
+
+        $this->actingAs($user)->post('/mahasiswa/create/pengajuan/pembimbing', array_replace($this->dataPengajuanPembimbing($mahasiswaLain, ['Dosen Uji']), [
+            'status_pengajuan' => 'approved',
+            'alasan_penolakan' => 'disisipkan',
+            'is_active' => false,
+            'status_pembimbing' => 'diterima',
+            'id_penguji_1' => $dosen->id,
+            'status_penguji_1' => 'diterima',
+            'status_kelulusan' => 'lulus',
+        ]))->assertRedirect(route('mahasiswa.pengajuan'))
+            ->assertSessionHasNoErrors();
+
+        $pengajuan = Pengajuan::sole();
+        $this->assertSame($mahasiswa->id, $pengajuan->id_mahasiswa);
+        $this->assertSame('pending', $pengajuan->status_pengajuan);
+        $this->assertSame('pending', $pengajuan->status_pembimbing);
+        $this->assertNull($pengajuan->alasan_penolakan);
+        $this->assertNull($pengajuan->id_penguji_1);
+        $this->assertNull($pengajuan->status_penguji_1);
+        $this->assertNotSame('lulus', $pengajuan->status_kelulusan);
+        $this->assertTrue((bool) $pengajuan->is_active);
+        $this->assertSame(0, Pengajuan::where('id_mahasiswa', $mahasiswaLain->id)->count());
+    }
+
+    public function test_mahasiswa_tidak_bisa_mengajukan_bimbingan_atas_nama_mahasiswa_lain_dengan_status_approved(): void
+    {
+        $user = User::factory()->create(['role' => 'mahasiswa']);
+        $mahasiswa = Mahasiswa::factory()->create(['id_pengguna' => $user->id]);
+        $mahasiswaLain = Mahasiswa::factory()->create();
+
+        $this->actingAs($user)->post('/mahasiswa/create/pengajuan/pembimbing', [
+            'jenis_pengajuan' => 'bimbingan',
+            'status_pengajuan' => 'approved',
+            'judul_penelitian' => 'Judul Bimbingan',
+            'id_mahasiswa' => $mahasiswaLain->id,
+            'semester' => '7',
+            'tahun_ajaran' => '2026',
+        ])->assertSessionHasNoErrors();
+
+        $pengajuan = Pengajuan::sole();
+        $this->assertSame($mahasiswa->id, $pengajuan->id_mahasiswa);
+        $this->assertSame('pending', $pengajuan->status_pengajuan);
+    }
+
     /**
      * @param  array<int, string>  $usulan
      * @return array<string, mixed>
