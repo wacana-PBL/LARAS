@@ -29,6 +29,7 @@ class Navbar extends Component
                 ['label' => 'Dashboard', 'href' => route('dosen.dashboard')],
                 ['label' => 'Bimbingan', 'href' => route('dosen.bimbingan')],
                 ['label' => 'Pengajuan', 'href' => route('dosen.pengajuan')],
+                ['label' => 'Judul Tawaran', 'href' => route('dosen.judul-tawaran')],
                 ['label' => 'Jadwal', 'href' => route('dosen.jadwal')],
                 ['label' => 'Penilaian', 'href' => route('dosen.detail-penilaian')],
             ],

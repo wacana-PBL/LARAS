@@ -7,11 +7,13 @@ use App\Http\Requests\StorePengajuanRequest;
 use App\Http\Requests\StoreSkripsiRequest;
 use App\Models\Dosen;
 use App\Models\Jadwal;
+use App\Models\JudulTawaran;
 use App\Models\Konsultasi;
 use App\Models\Pengajuan;
 use App\Models\PenolakanPenugasan;
 use App\Services\PersyaratanSempro;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -48,13 +50,24 @@ class PengajuanController extends Controller
             'status_pengajuan' => ['required', Rule::in(['approved', 'rejected'])],
             'alasan_penolakan' => ['required_if:status_pengajuan,rejected', 'nullable', 'string', 'max:2000'],
         ]);
-        if ($pengajuan->status_pengajuan !== 'pending') {
-            return back()->withErrors(['status_pengajuan' => 'Pengajuan ini sudah diputuskan.']);
+        $gagal = DB::transaction(function () use ($pengajuan, $validated) {
+            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+            if ($pengajuan->status_pengajuan !== 'pending') {
+                return ['status_pengajuan' => 'Pengajuan ini sudah diputuskan.'];
+            }
+            if ($validated['status_pengajuan'] === 'approved' && $this->judulTawaranSudahDiambil($pengajuan)) {
+                return ['status_pengajuan' => 'Judul tawaran ini sudah disetujui untuk mahasiswa lain.'];
+            }
+            $pengajuan->update([
+                'status_pengajuan' => $validated['status_pengajuan'],
+                'alasan_penolakan' => $validated['status_pengajuan'] === 'rejected' ? ($validated['alasan_penolakan'] ?? null) : null,
+            ]);
+
+            return null;
+        });
+        if ($gagal) {
+            return back()->withErrors($gagal);
         }
-        $pengajuan->update([
-            'status_pengajuan' => $validated['status_pengajuan'],
-            'alasan_penolakan' => $validated['status_pengajuan'] === 'rejected' ? ($validated['alasan_penolakan'] ?? null) : null,
-        ]);
 
         if ($validated['status_pengajuan'] === 'approved' && in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true)) {
             return redirect()
@@ -99,6 +112,59 @@ class PengajuanController extends Controller
             ->whereIn('status_pengajuan', ['pending', 'approved'])
             ->where(fn ($query) => $query->whereNull('status_pembimbing')->orWhere('status_pembimbing', '!=', 'ditolak'))
             ->exists();
+    }
+
+    /**
+     * Simpan pengajuan pembimbing yang memilih judul tawaran dosen. Judul dan dosen usulan
+     * selalu diambil dari data judul di server, bukan dari isian form.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function simpanPengajuanJudulTawaran(array $validated): RedirectResponse
+    {
+        $gagal = DB::transaction(function () use ($validated) {
+            $judulTawaran = JudulTawaran::tersedia()
+                ->with('dosen')
+                ->whereKey($validated['id_judul_tawaran'])
+                ->lockForUpdate()
+                ->first();
+
+            if (! $judulTawaran || ! $judulTawaran->dosen) {
+                return 'Judul tawaran yang dipilih sudah tidak tersedia. Pilih judul lain atau isi judul sendiri.';
+            }
+
+            Pengajuan::create([
+                ...$validated,
+                'judul_penelitian' => $judulTawaran->judul,
+                'id_judul_tawaran' => $judulTawaran->id,
+                'usulan_dosen_pembimbing' => [$judulTawaran->dosen->nama_dosen],
+                'id_pembimbing' => $judulTawaran->dosen->id,
+                'status_pembimbing' => 'pending',
+            ]);
+
+            return null;
+        });
+
+        if ($gagal) {
+            return back()->withInput()->withErrors(['id_judul_tawaran' => $gagal]);
+        }
+
+        return redirect()->route('mahasiswa.pengajuan')->with('success', 'Pengajuan pembimbing berhasil dikirim dan sedang menunggu verifikasi.');
+    }
+
+    /**
+     * Judul tawaran hanya boleh disetujui untuk satu mahasiswa. Kunci baris judul agar dua
+     * persetujuan bersamaan tidak sama-sama lolos.
+     */
+    private function judulTawaranSudahDiambil(Pengajuan $pengajuan): bool
+    {
+        if (! $pengajuan->id_judul_tawaran) {
+            return false;
+        }
+
+        $judulTawaran = JudulTawaran::whereKey($pengajuan->id_judul_tawaran)->lockForUpdate()->first();
+
+        return $judulTawaran?->sudahDiambil($pengajuan->id) ?? false;
     }
 
     /**
@@ -156,7 +222,7 @@ class PengajuanController extends Controller
         $dosen = $request->user()?->dosen;
         abort_unless($dosen, 403, 'Penugasan ini bukan milik Anda.');
 
-        DB::transaction(function () use ($pengajuan, $dosen, $validated) {
+        $gagal = DB::transaction(function () use ($pengajuan, $dosen, $validated) {
             $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
             $role = $pengajuan->roleForDosen($dosen->id);
 
@@ -168,6 +234,9 @@ class PengajuanController extends Controller
             }
 
             if ($role === 'pembimbing' && $validated['status_plotting'] === 'diterima') {
+                if ($this->judulTawaranSudahDiambil($pengajuan)) {
+                    return 'Judul tawaran ini sudah disetujui untuk mahasiswa lain.';
+                }
                 $updates = ['status_pembimbing' => 'diterima'];
                 if (! in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true)) {
                     $updates['status_pengajuan'] = 'approved';
@@ -175,7 +244,7 @@ class PengajuanController extends Controller
 
                 $pengajuan->update($updates);
 
-                return;
+                return null;
             }
 
             if ($role === 'pembimbing' && $validated['status_plotting'] === 'ditolak') {
@@ -185,7 +254,7 @@ class PengajuanController extends Controller
                         'status_pengajuan' => 'rejected',
                     ]);
 
-                    return;
+                    return null;
                 }
 
                 $usulan = array_values(array_filter((array) ($pengajuan->usulan_dosen_pembimbing ?? [])));
@@ -204,12 +273,18 @@ class PengajuanController extends Controller
 
                 $pengajuan->update($updates);
 
-                return;
+                return null;
             }
 
             [, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
             $pengajuan->update([$statusColumn => $validated['status_plotting']]);
+
+            return null;
         }, 3);
+
+        if ($gagal) {
+            return back()->withErrors(['status_plotting' => $gagal]);
+        }
 
         return back()->with('success', $validated['status_plotting'] === 'diterima'
             ? 'Penugasan berhasil diterima.'
@@ -250,6 +325,7 @@ class PengajuanController extends Controller
         $pengajuan = $mahasiswa
             ? Pengajuan::where('id_mahasiswa', $mahasiswa->id)
                 ->whereIn('jenis_pengajuan', ['pembimbing', 'bimbingan'])
+                ->with('judulTawaran.dosen:id,nama_dosen')
                 ->latest('id')
                 ->first()
             : null;
@@ -265,6 +341,7 @@ class PengajuanController extends Controller
             'pengajuan' => $pengajuan,
             'usulan' => $usulan,
             'dosens' => Dosen::orderBy('nama_dosen')->get(['id', 'nama_dosen']),
+            'judulTawarans' => JudulTawaran::tersedia()->with('dosen:id,nama_dosen')->orderBy('judul')->get(),
             'semester' => old('semester', $pengajuan?->semester ?? 1),
             'tahunAjaran' => old('tahun_ajaran', $pengajuan?->tahun_ajaran ?? now()->year),
         ]);
@@ -288,6 +365,10 @@ class PengajuanController extends Controller
                 'pengajuan' => 'Kamu masih punya pengajuan pembimbing yang sedang diproses atau sudah disetujui. Pengajuan baru hanya bisa dikirim jika pengajuan sebelumnya ditolak.',
             ]);
         }
+        if ($validated['jenis_pengajuan'] === 'pembimbing' && ! empty($validated['id_judul_tawaran'])) {
+            return $this->simpanPengajuanJudulTawaran($validated);
+        }
+        unset($validated['id_judul_tawaran']);
         if ($validated['jenis_pengajuan'] === 'pembimbing' && ! empty($validated['usulan_dosen_pembimbing'])) {
             $usulanList = $validated['usulan_dosen_pembimbing'];
             $dosen = Dosen::where('nama_dosen', $usulanList[0])->first()
