@@ -13,7 +13,8 @@ class RuanganController extends Controller
      */
     public function index()
     {
-        $ruangan = Ruangan::all();
+        $ruangan = Ruangan::withCount('jadwals')->orderBy('kode_ruangan')->get();
+
         return view('admin.ruangan', compact('ruangan'));
     }
 
@@ -43,6 +44,7 @@ class RuanganController extends Controller
     public function show(Ruangan $ruangan)
     {
         $ruangan = Ruangan::findOrFail($ruangan->id);
+
         return view('admin.ruangan-show', compact('ruangan'));
     }
 
@@ -51,7 +53,7 @@ class RuanganController extends Controller
      */
     public function edit(Ruangan $ruangan)
     {
-//
+        //
     }
 
     /**
@@ -61,6 +63,7 @@ class RuanganController extends Controller
     {
         $validated = $request->validated();
         $ruangan->update($validated);
+
         return redirect()->back()->with('success', 'Ruangan berhasil diperbarui.');
     }
 
@@ -69,7 +72,12 @@ class RuanganController extends Controller
      */
     public function destroy(Ruangan $ruangan)
     {
+        if ($ruangan->jadwals()->exists()) {
+            return redirect()->back()->with('error', 'Ruangan sudah dipakai jadwal sehingga tidak dapat dihapus.');
+        }
+
         $ruangan->delete();
+
         return redirect()->back()->with('success', 'Ruangan berhasil dihapus.');
     }
 }
