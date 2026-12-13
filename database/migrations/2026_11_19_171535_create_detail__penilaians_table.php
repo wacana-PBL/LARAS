@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('detail__penilaians')) {
+            return;
+        }
+
         Schema::create('detail__penilaians', function (Blueprint $table) {
             $table->id();
             $table->timestamps();

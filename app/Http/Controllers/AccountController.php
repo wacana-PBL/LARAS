@@ -78,7 +78,7 @@ class AccountController extends Controller
                 $mahasiswa->save();
             }
         });
-        return redirect()->back()->with('success', 'Akun berhasil ditambahkan.');
+        return redirect()->back()->with('success', 'Akun berhasil diperbarui.');
     }
 
     public function destroy(Request $request, User $user){

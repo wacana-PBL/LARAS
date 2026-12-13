@@ -262,14 +262,14 @@ Validasi: `selesai > mulai`, bentrok ruangan/penguji → `422` dengan `errors.ja
 `PUT /admin/plotting` mengembalikan `{ "data": { "perubahan": 3, "tersimpan": 3 } }` dan menggantikan
 save bar "1 perubahan belum disimpan".
 
-### 5.5 Berita acara
+### 5.5 Berita acara (seminar proposal & sidang skripsi)
 
 | Method | Endpoint | Body / Query |
 |---|---|---|
 | GET | `/admin/berita-acara?status&page` | antrean "Menunggu Diterbitkan" |
-| GET | `/admin/berita-acara/{id}/preview` | data dokumen (nama, NIM, judul, keputusan, nilai) |
+| GET | `/admin/berita-acara/{id}/preview` | stream PDF inline (form F3/F5, terbuka di tab baru) |
 | POST | `/admin/berita-acara/{id}/generate` | buat PDF draft → `status: draft` |
-| POST | `/admin/berita-acara/{id}/publish` | → `terbit`, hanya bila `nilai_lengkap: true` |
+| POST | `/admin/berita-acara/{id}/publish` | → `terbit`, hanya bila `nilai_lengkap: true`; kirim email + lampiran PDF ke email akun mahasiswa |
 | GET | `/admin/berita-acara/{id}/download` | stream PDF |
 
 ### 5.6 Manajemen akun (halaman belum dibuat)

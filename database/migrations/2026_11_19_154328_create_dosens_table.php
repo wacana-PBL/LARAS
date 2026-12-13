@@ -11,6 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Migrasi ini pernah memakai nama file lain, jadi database lama bisa
+        // sudah punya tabelnya. Lewati supaya migrate tidak gagal.
+        if (Schema::hasTable('dosens')) {
+            return;
+        }
+
         Schema::create('dosens', function (Blueprint $table) {
             $table->id();
             $table->timestamps();

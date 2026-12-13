@@ -1,221 +1,129 @@
-<!doctype html>
-<html lang="id">
+@extends('layouts.dosen')
 
-<style>
-    body {
-        margin: 0;
-        background-color: #FFFFFF;
-        min-height: 100vh;
-    }
+@section('title', 'Dashboard Dosen — LARAS')
 
-    main#dashboard {
-        width: 100% !important;
-        max-width: 1152px !important;
-        /* Setara max-w-6xl halaman Bimbingan/Pengajuan/Jadwal */
-        box-sizing: border-box !important;
-        padding: 0 32px 48px 32px !important;
-        margin: 0 auto !important;
-    }
+@section('content')
+    @php
+        $statusAkhir = [
+            'belum lulus' => ['BELUM LULUS', 'bg-white text-[#555b65]'],
+            'lulus' => ['LULUS', 'bg-sand text-ink'],
+            'selesai' => ['SELESAI', 'bg-[#daffe0] text-[#067400]'],
+        ];
+        $pendingGrades = array_filter($pendingGrades, fn ($exam) => ! in_array(
+            $exam['status_kelulusan'] ?? null,
+            ['lulus', 'selesai'],
+            true,
+        ));
+    @endphp
 
-    /* Perkecil proporsi elemen dashboard di zoom 100% agar pas seperti zoom 80% */
-    main#dashboard .welcome {
-        padding: 20px 28px !important;
-        margin-bottom: 24px !important;
-    }
+    <section class="rounded-[15px] bg-line px-6 py-5 shadow-[0_4px_4px_rgb(0_0_0/0.15)] max-[761px]:p-[16px_18px]"
+             aria-label="Ringkasan dosen">
+        <h1 class="m-0 text-[24px] font-medium leading-[1.4] text-ink max-[1101px]:text-[21px] max-[761px]:text-[19px]">Dashboard Dosen</h1>
+        <p class="mt-2 text-[18px] font-normal leading-[1.5] text-ink max-[1101px]:text-[15px] max-[761px]:text-[14px]">Sistem Manajemen Sidang &amp; Bimbingan Mahasiswa</p>
+    </section>
 
-    main#dashboard .welcome h1 {
-        font-size: 20px !important;
-        margin-bottom: 4px !important;
-    }
+    <section class="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3 max-[1101px]:mt-7 max-[1101px]:gap-5"
+             aria-label="Statistik bimbingan dan penilaian">
+        @foreach ($metrics as $metric)
+            <article @class([
+                'rounded-[15px] bg-line p-6',
+                'shadow-[0_10px_4px_#020100]' => $loop->first,
+                'shadow-[0_10px_4px_#ed7a1c]' => ! $loop->first,
+            ])>
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="m-0 text-[20px] font-medium leading-[1.4] text-ink max-[1101px]:text-[17px]">{{ $metric['label'] }}</h2>
+                    @if ($metric['icon'])
+                        <img class="size-9 shrink-0" src="{{ asset('images/dosen/dashboard/' . $metric['icon'] . '.png') }}" width="36" height="36" alt="">
+                    @else
+                        <svg class="size-8 shrink-0 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 16 16 12 12 8"></polyline>
+                            <line x1="8" y1="12" x2="16" y2="12"></line>
+                        </svg>
+                    @endif
+                </div>
+                <p class="mt-3 mb-1 text-[32px] font-medium leading-[48px] text-ink max-[1101px]:text-[28px] max-[1101px]:leading-[40px]">{{ $metric['value'] }}</p>
+                <p class="m-0 text-base font-medium leading-[1.4] text-brand max-[1101px]:text-[14px]">{{ $metric['note'] }}</p>
+            </article>
+        @endforeach
+    </section>
 
-    main#dashboard .welcome p {
-        font-size: 14px !important;
-    }
-
-    main#dashboard .overview {
-        gap: 20px !important;
-    }
-
-    main#dashboard .metric {
-        padding: 20px 24px !important;
-    }
-
-    main#dashboard .metric h2 {
-        font-size: 15px !important;
-    }
-
-    main#dashboard .metric .count {
-        font-size: 28px !important;
-        margin: 10px 0 6px 0 !important;
-    }
-
-    main#dashboard .metric .note {
-        font-size: 12px !important;
-    }
-
-    main#dashboard .panel {
-        padding: 22px 24px !important;
-    }
-
-    main#dashboard .panel h2 {
-        font-size: 18px !important;
-    }
-
-    main#dashboard .activities li {
-        padding: 16px 20px !important;
-    }
-
-    main#dashboard .activities li strong {
-        font-size: 15px !important;
-    }
-
-    main#dashboard .activities li span {
-        font-size: 13px !important;
-    }
-</style>
-
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dashboard Dosen | LARAS</title>
-    <link rel="stylesheet" href="{{ asset('css/laras-navbar.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/laras-dosen-dashboard.css') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Krona+One&family=Poppins:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
-</head>
-
-<body>
-    <a class="skip" href="#dashboard">Langsung ke dashboard</a>
-    <main id="dashboard" style="padding-top: 0;">
-        <!-- Topbar / Navbar Dosen -->
-        <header class="dash-topbar"
-            style="display:flex; align-items:center; justify-content:space-between; width:100%; height:96px; margin-bottom:12px; font-family:'Poppins', sans-serif;">
-            <a class="dash-brand" href="{{ route('dosen.dashboard') }}"
-                style="font-family:'Krona One', sans-serif; text-decoration:none; color:#000000; font-size:24px; letter-spacing:1.5px;">
-                LARAS
-            </a>
-
-            <nav class="dash-nav" aria-label="Navigasi dosen" style="display:flex; align-items:center; gap:36px;">
-                <a class="dash-nav__link {{ request()->routeIs('dosen.dashboard') ? 'is-active' : '' }}"
-                    href="{{ route('dosen.dashboard') }}"
-                    style="text-decoration:none; font-size:15px; font-weight:{{ request()->routeIs('dosen.dashboard') ? '600' : '500' }}; color:{{ request()->routeIs('dosen.dashboard') ? '#EE7816' : '#1F2937' }};">
-                    Dashboard
-                </a>
-                <a class="dash-nav__link {{ request()->routeIs('dosen.bimbingan') ? 'is-active' : '' }}"
-                    href="{{ route('dosen.bimbingan') }}"
-                    style="text-decoration:none; font-size:15px; font-weight:{{ request()->routeIs('dosen.bimbingan') ? '600' : '500' }}; color:{{ request()->routeIs('dosen.bimbingan') ? '#EE7816' : '#1F2937' }};">
-                    Bimbingan
-                </a>
-                <a class="dash-nav__link {{ request()->routeIs('dosen.pengajuan') ? 'is-active' : '' }}"
-                    href="{{ route('dosen.pengajuan') }}"
-                    style="text-decoration:none; font-size:15px; font-weight:{{ request()->routeIs('dosen.pengajuan') ? '600' : '500' }}; color:{{ request()->routeIs('dosen.pengajuan') ? '#EE7816' : '#1F2937' }};">
-                    Pengajuan
-                </a>
-                <a class="dash-nav__link {{ request()->routeIs('dosen.jadwal') ? 'is-active' : '' }}"
-                    href="{{ route('dosen.jadwal') }}"
-                    style="text-decoration:none; font-size:15px; font-weight:{{ request()->routeIs('dosen.jadwal') ? '600' : '500' }}; color:{{ request()->routeIs('dosen.jadwal') ? '#EE7816' : '#1F2937' }};">
-                    Jadwal
-                </a>
-                <a class="dash-nav__link {{ request()->routeIs('dosen.detail-penilaian') ? 'is-active' : '' }}"
-                    href="{{ route('dosen.detail-penilaian') }}"
-                    style="text-decoration:none; font-size:15px; font-weight:{{ request()->routeIs('dosen.detail-penilaian') ? '600' : '500' }}; color:{{ request()->routeIs('dosen.detail-penilaian') ? '#EE7816' : '#1F2937' }};">
-                    Penilaian
-                </a>
-            </nav>
-
-            <div class="dash-tools"
-                style="display:flex; align-items:center; gap:14px; background:#D8D6C8; padding:8px 10px 8px 18px; border-radius:999px;">
-                <form method="POST" action="{{ route('logout') }}" style="margin:0; display:flex;">
-                    @csrf
-                    <button type="submit" class="dash-tools__logout" aria-label="Keluar" title="Keluar"
-                        style="background:#D35D53; border:none; border-radius:10px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; cursor:pointer;">
-                        <img src="{{ asset('images/dosen/dashboard/logout.svg') }}" alt="Keluar" width="22" height="22">
-                    </button>
-                </form>
-                <a href="{{ route('dosen.profil') }}" title="Profil Dosen"
-                    style="display:flex; border-radius:999px; overflow:hidden; width:50px; height:50px;">
-                    <img class="dash-tools__avatar" src="{{ asset('images/dosen/dashboard/avatar.png') }}"
-                        alt="Avatar dosen" style="width:50px; height:50px; object-fit:cover; border-radius:999px;">
+    <section class="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-3 max-[1101px]:mt-7 max-[1101px]:gap-5"
+             aria-label="Pantauan dan tindakan">
+        <section class="rounded-[15px] bg-line p-6 lg:col-span-2" id="pantauan">
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+                <h2 class="m-0 text-[22px] font-medium text-ink max-[761px]:text-[18px]">Pantauan Mahasiswa Bimbingan</h2>
+                <a class="text-sm font-semibold text-brand hover:underline" href="{{ route('dosen.pantauan-mahasiswa') }}">
+                    Lihat Semua &rarr;
                 </a>
             </div>
-        </header>
 
-        <!-- Welcome Banner -->
-        <header class="welcome">
-            <h1>Dashboard Dosen</h1>
-            <p>Sistem Manajemen Sidang &amp; Bimbingan Mahasiswa</p>
-        </header>
+            @if ($activities)
+                <ul class="mt-6 flex list-none flex-col gap-5 p-0" id="activities">
+                    @foreach ($activities as $activity)
+                        <li @class([
+                            'flex min-h-[82px] rounded-lg bg-[#bebebe] px-4 py-3',
+                            'flex-col justify-center border-l-4 border-brand' => isset($activity['project']),
+                            'items-center justify-between gap-3 border-l-4 border-muted max-[600px]:flex-wrap' => ! isset($activity['project']),
+                        ]) @if ($loop->index >= 2) hidden @endif>
+                            <strong class="text-[18px] font-medium text-ink max-[761px]:text-[15px]">{{ $activity['name'] }}</strong>
+                            <span class="text-sm font-light text-ink">{{ $activity['project'] ?? $activity['milestone'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="mt-5 text-sm text-ink">Belum ada aktivitas bimbingan.</p>
+            @endif
+        </section>
 
-        <!-- Overview Metrics & Panels -->
-        <div class="overview">
-            @foreach ($metrics as $metric)
-                <section class="metric">
-                    <h2>{{ $metric['label'] }}
-                        @if ($metric['icon'])
-                            <img src="{{ asset('images/dosen/dashboard/' . $metric['icon'] . '.png') }}" width="36" height="36"
-                                alt="">
-                        @else
-                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"
-                                stroke-linecap="round" stroke-linejoin="round" style="float:right;">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <polyline points="12 16 16 12 12 8"></polyline>
-                                <line x1="8" y1="12" x2="16" y2="12"></line>
-                            </svg>
-                        @endif
-                    </h2>
-                    <p class="count">{{ $metric['value'] }}</p>
-                    <p class="note">{{ $metric['note'] }}</p>
-                </section>
-            @endforeach
-
-            <!-- Pantauan Mahasiswa Bimbingan -->
-            <section class="monitor panel" id="pantauan">
-                <div class="section-head">
-                    <h2>Pantauan Mahasiswa Bimbingan</h2>
-                    <a href="{{ route('dosen.pantauan-mahasiswa') }}"
-                        style="color:#EE7816; font-weight:600; font-size:14px; text-decoration:none;">
-                        Lihat Semua &rarr;
-                    </a>
-                </div>
-                @if ($activities)
-                    <ul class="activities" id="activities">
-                        @foreach ($activities as $activity)
-                            <li class="{{ isset($activity['project']) ? 'project' : 'milestone' }}" @if ($loop->index >= 2)
-                            hidden @endif>
-                                <strong>{{ $activity['name'] }}</strong>
-                                <span>{{ $activity['project'] ?? $activity['milestone'] }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                @else
-                    <p class="empty">Belum ada aktivitas bimbingan.</p>
-                @endif
-            </section>
-
-            <!-- Tindakan Diperlukan / Penilaian -->
-            <section class="actions panel">
-                @if ($pendingGrades)
-                    <h2>Tindakan Diperlukan!</h2>
-                    <p class="alert">Ada {{ count($pendingGrades) }} mahasiswa yang belum<br>Anda input nilainya.</p>
+        <section class="rounded-[15px] bg-line p-6">
+            @if ($pendingGrades)
+                <h2 class="m-0 text-[20px] font-medium text-[#ce0003]">Tindakan Diperlukan!</h2>
+                <p class="mt-2 text-sm text-[#ce0003]">Ada {{ count($pendingGrades) }} mahasiswa yang belum Anda input nilainya.</p>
+                <div class="mt-5 space-y-4">
                     @foreach ($pendingGrades as $exam)
-                        <div class="exam">
-                            <h3>{{ $exam['name'] }}</h3>
-                            <p>{{ $exam['exam'] }}</p>
-                            <a href="{{ route('dosen.detail-penilaian') }}" class="grade"
-                                style="display:inline-block; text-decoration:none; text-align:center;">
+                        <div class="rounded-lg border border-ink/40 bg-white/60 p-4">
+                            <h3 class="m-0 text-[18px] font-medium text-ink">{{ $exam['name'] }}</h3>
+                            <p class="mt-1 text-sm text-ink/80">{{ $exam['exam'] }}</p>
+                            <a href="{{ $exam['url'] ?? route('dosen.detail-penilaian') }}"
+                               class="mt-3 block w-full rounded-lg bg-brand px-3 py-2 text-center text-sm font-semibold text-ink transition hover:bg-brand-dark">
                                 Form Input Nilai
                             </a>
                         </div>
                     @endforeach
-                @else
-                    <h2>Penilaian</h2>
-                    <p class="empty">Tidak ada nilai yang perlu diinput.</p>
-                @endif
-            </section>
-        </div>
-    </main>
-</body>
+                </div>
+            @else
+                <h2 class="m-0 text-[20px] font-medium text-ink">Penilaian</h2>
+                <p class="mt-4 text-sm text-ink">Tidak ada nilai yang perlu diinput.</p>
+            @endif
+        </section>
+    </section>
 
-</html>
+    <section class="mt-8 rounded-[15px] bg-line p-6 max-[761px]:p-4" aria-labelledby="dosen-status-akhir">
+        <h2 class="m-0 text-lg font-semibold text-ink" id="dosen-status-akhir">Status Akhir Skripsi</h2>
+        @if (isset($kelulusanDashboard))
+            <dl class="mt-4 grid grid-cols-3 gap-3 max-[480px]:grid-cols-1">
+                @foreach ($statusAkhir as $status => [$label, $badge])
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3" data-status-kelulusan="{{ $status }}">
+                        <dt class="rounded-lg px-2 py-1 text-sm font-semibold {{ $badge }}">{{ $label }}</dt>
+                        <dd class="m-0 text-xl font-semibold tabular-nums">{{ $kelulusanDashboard['jumlah'][$status] ?? '—' }}</dd>
+                    </div>
+                @endforeach
+            </dl>
+
+            <ul class="mt-4 flex list-none flex-col gap-2 p-0">
+                @forelse ($kelulusanDashboard['mahasiswa'] ?? [] as $mahasiswa)
+                    @php([$label, $badge] = $statusAkhir[$mahasiswa['status_kelulusan'] ?? ''] ?? ['Status belum tersedia', 'bg-line text-ink'])
+                    <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
+                        <span class="min-w-0 wrap-anywhere">{{ $mahasiswa['nama_mahasiswa'] }}</span>
+                        <span class="rounded-lg px-2 py-1 text-sm font-semibold {{ $badge }}">{{ $label }}</span>
+                    </li>
+                @empty
+                    <li class="text-sm text-ink">Belum ada pengajuan skripsi.</li>
+                @endforelse
+            </ul>
+        @else
+            <p class="mt-3 text-sm text-ink">Data kelulusan belum tersedia.</p>
+        @endif
+    </section>
+@endsection

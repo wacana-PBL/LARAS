@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Pengajuan;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePengajuanRequest extends FormRequest
 {
@@ -12,7 +14,20 @@ class StorePengajuanRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', $this->route('Pengajuan'));
+        return $this->user()?->can('create', Pengajuan::class) ?? false;
+    }
+
+    /**
+     * Mahasiswa hanya boleh mengajukan atas nama dirinya sendiri dan status awal selalu pending.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->user()?->role === 'mahasiswa') {
+            $this->merge([
+                'id_mahasiswa' => $this->user()->mahasiswa?->id,
+                'status_pengajuan' => 'pending',
+            ]);
+        }
     }
 
     /**
@@ -23,13 +38,26 @@ class StorePengajuanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'semester' => 'required|string|max:255',
-            'tahun_ajaran' => 'required|string|max:255',
-            'status_pengajuan' => 'required|in:pending, approved, rejected',
-            'judul_penelitian' => 'required|string|max:255',
-            'jenis_pengajuan' => 'required|in:bimbingan, sidang skripsi, seminar proposal, preferensi, skripsi, dokumen',
-            'id_mahasiswa' =>'required|exists:mahasiswa, id',
-            'usulan_dosen_pembimbing' => 'string|max:255',
+            'semester' => ['required', 'string', 'max:255'],
+            'tahun_ajaran' => ['required', 'string', 'max:255'],
+            'status_pengajuan' => ['required', Rule::in(['pending', 'approved', 'rejected'])],
+            'judul_penelitian' => ['required', 'string', 'max:255'],
+            'jenis_pengajuan' => ['required', Rule::in(['bimbingan', 'sidang skripsi', 'seminar proposal', 'pembimbing', 'preferensi', 'skripsi', 'dokumen'])],
+            'id_mahasiswa' => ['required', 'exists:mahasiswas,id'],
+            'usulan_dosen_pembimbing' => ['nullable'],
+            'usulan_dosen_pembimbing.*' => ['nullable', 'string', 'max:255', 'distinct:ignore_case'],
+        ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'usulan_dosen_pembimbing.*.distinct' => 'Dosen usulan tidak boleh sama. Pilih dosen yang berbeda untuk setiap usulan.',
         ];
     }
 }

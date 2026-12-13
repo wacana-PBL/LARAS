@@ -46,6 +46,75 @@
     }
 }
 
+/* Dropdown navigasi: menu muncul dengan animasi halus, panahnya ikut berputar */
+[data-nav-dropdown-panel] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    transform-origin: top;
+    pointer-events: none;
+    transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+}
+
+[data-nav-dropdown][data-open] [data-nav-dropdown-panel] {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+    transition: opacity 160ms ease, transform 160ms ease, visibility 0s;
+}
+
+[data-nav-dropdown-icon] {
+    transition: transform 200ms ease;
+}
+
+[data-nav-dropdown][data-open] [data-nav-dropdown-icon] {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-nav-dropdown-panel],
+    [data-nav-dropdown-icon],
+    .laras-nav-progress {
+        transition: none;
+    }
+}
+
+/* Indikator progres navigasi atas tanpa pergeseran layout (CLS 0) */
+.laras-nav-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    height: 2px;
+    background-color: var(--color-brand);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+}
+
+.laras-nav-progress.is-active {
+    opacity: 1;
+    transform: scaleX(0.82);
+}
+
+/* Gradasi lembut di tepi bawah navbar sticky agar tidak tampak terpotong kotak */
+.navbar-fade {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+}
+
+/* Gradasi lembut di tepi bawah daftar scrollable agar kartu tidak tampak terpotong tajam */
+@media (min-width: 640px) {
+    .scroll-fade {
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 48px), transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 48px), transparent 100%);
+    }
+}
+
 /* Tombol pilihan warna aksen di halaman profil */
 [data-accent-option] {
     transition: border-color 150ms, background-color 150ms, color 150ms;
@@ -106,6 +175,22 @@
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+    }
+
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled {
+        cursor: not-allowed;
     }
 
     :focus-visible {

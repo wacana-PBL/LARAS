@@ -24,6 +24,7 @@ class AuthenticationTest extends TestCase
         $response = $this->post('/login', [
             'email' => $user->email,
             'password' => 'password',
+            'consent' => '1',
         ]);
 
         $this->assertAuthenticated();
@@ -37,9 +38,26 @@ class AuthenticationTest extends TestCase
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'wrong-password',
+            'consent' => '1',
         ]);
 
         $this->assertGuest();
+    }
+
+    public function test_users_can_not_authenticate_without_consent(): void
+    {
+        $user = User::factory()->create(['role' => 'mahasiswa']);
+
+        $response = $this->from('/login')->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertGuest();
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors([
+            'consent' => 'Centang pernyataan kepemilikan akun sebelum masuk.',
+        ]);
     }
 
     public function test_users_can_logout(): void

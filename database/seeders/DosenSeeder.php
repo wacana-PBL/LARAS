@@ -14,15 +14,20 @@ class DosenSeeder extends Seeder
     public function run(): void
     {
         $dosens = [
-            ['nama_dosen' => 'Mera Kartika Delimayanti, S.Si., M.T., Ph.D.', 'nidn' => '0015087301', 'kuota_bimbingan' => 4],
-            ['nama_dosen' => 'Dr. Anita Hidayati, S.Kom., M.Kom.', 'nidn' => '0023107602', 'kuota_bimbingan' => 5],
-            ['nama_dosen' => 'Dr. Hata Maulana, S.Si., M.T.', 'nidn' => '0012077803', 'kuota_bimbingan' => 3],
-            ['nama_dosen' => 'Bambang Warsuta, S.Kom., M.T.I.', 'nidn' => '0019057504', 'kuota_bimbingan' => 4],
-            ['nama_dosen' => 'Dewi Anggraini, S.Kom., M.Kom.', 'nidn' => '0021088205', 'kuota_bimbingan' => 3],
+            ['nama_dosen' => 'Mera Kartika Delimayanti, S.Si., M.T., Ph.D.', 'nidn' => '0015087301', 'kuota_bimbingan' => 4, 'role_1' => 'pembimbing', 'role_2' => 'penguji'],
+            ['nama_dosen' => 'Dr. Anita Hidayati, S.Kom., M.Kom.', 'nidn' => '0023107602', 'kuota_bimbingan' => 5, 'role_1' => 'pembimbing', 'role_2' => 'penguji'],
+            ['nama_dosen' => 'Dr. Hata Maulana, S.Si., M.T.', 'nidn' => '0012077803', 'kuota_bimbingan' => 3, 'role_1' => 'pembimbing', 'role_2' => 'penguji'],
+            ['nama_dosen' => 'Bambang Warsuta, S.Kom., M.T.I.', 'nidn' => '0019057504', 'kuota_bimbingan' => 4, 'role_1' => 'pembimbing', 'role_2' => 'penguji'],
+            ['nama_dosen' => 'Dewi Anggraini, S.Kom., M.Kom.', 'nidn' => '0021088205', 'kuota_bimbingan' => 3, 'role_1' => 'pembimbing', 'role_2' => 'penguji'],
+            ['nama_dosen' => 'Ir. Rahmat Hidayat, M.Kom.', 'nidn' => '0014038006', 'kuota_bimbingan' => 4, 'role_1' => 'penguji', 'role_2' => 'pembimbing'],
+            ['nama_dosen' => 'Dr. Siti Nurhayati, M.T.', 'nidn' => '0027098107', 'kuota_bimbingan' => 4, 'role_1' => 'penguji', 'role_2' => 'pembimbing'],
+            ['nama_dosen' => 'Fajar Pratama, S.Kom., M.Cs.', 'nidn' => '0008118508', 'kuota_bimbingan' => 3, 'role_1' => 'penguji', 'role_2' => null],
         ];
 
         foreach ($dosens as $data) {
-            $dosen = Dosen::where('nidn', $data['nidn'])->first();
+            $dosen = Dosen::where('nidn', $data['nidn'])
+                ->orWhere('nama_dosen', $data['nama_dosen'])
+                ->first();
 
             if ($dosen) {
                 $dosen->update($data);
@@ -34,7 +39,10 @@ class DosenSeeder extends Seeder
                 ['role' => 'dosen', 'password' => 'password'],
             );
 
-            Dosen::create($data + ['id_pengguna' => $user->id]);
+            Dosen::firstOrCreate(
+                ['id_pengguna' => $user->id],
+                $data,
+            );
         }
     }
 }

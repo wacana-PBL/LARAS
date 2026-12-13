@@ -26,8 +26,7 @@ class ProfileController extends Controller
     {
         $counts = [
             'pending' => Pengajuan::where('is_active', true)->where('status_pengajuan', 'pending')->count(),
-            'approved' => Pengajuan::where('is_active', true)->where('status_pengajuan', 'approved')
-                ->whereDoesntHave('jadwal')->whereDoesntHave('seminar_proposal')->whereDoesntHave('skripsi')->count(),
+            'approved' => Pengajuan::siapDijadwalkan()->count(),
             'today' => Jadwal::whereDate('tanggal_jadwal', now()->toDateString())->count()
                 + Seminar_Proposal::whereDate('tanggal_sidang', now()->toDateString())->count()
                 + Skripsi::whereDate('tanggal_sidang', now()->toDateString())->count(),
@@ -64,7 +63,7 @@ class ProfileController extends Controller
             $mahasiswa = $user->mahasiswa;
 
             $pengajuan = Pengajuan::with([
-                'plotting_dosen_pengajuan.dosen',
+                ...Pengajuan::ROLE_RELATIONS,
                 'seminar_proposal',
                 'skripsi',
                 'jadwal',
@@ -79,14 +78,14 @@ class ProfileController extends Controller
 
         if ($user->role === 'dosen' && $user->dosen) {
             $dosen = $user->dosen;
-            $bimbinganAktif = $dosen->plottingPembimbingAktif()
-                ->where('status_plotting', 'diterima')
+            $bimbinganAktif = $dosen->pengajuanPembimbingAktif()
+                ->where('status_pembimbing', 'diterima')
                 ->count();
 
             return view('dosen.profil', compact('user', 'dosen', 'bimbinganAktif'));
         }
 
-        return view('profile.edit', ['user' => $user]);
+        return view('admin.profil', compact('user'));
     }
 
     /**

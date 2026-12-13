@@ -30,10 +30,7 @@ class RuanganController extends Controller
      */
     public function store(StoreRuanganRequest $request)
     {
-        $validated = $request->validated([
-            'kode_ruangan' => 'required|string|max:255|unique:ruangans,kode_ruangan',
-            'nama_gedung' => 'required|string|max:255',
-        ]);
+        $validated = $request->validated();
 
         Ruangan::create($validated);
 

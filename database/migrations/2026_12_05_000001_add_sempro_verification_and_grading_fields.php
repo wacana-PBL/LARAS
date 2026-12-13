@@ -8,18 +8,30 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('dokumens', function (Blueprint $table) {
-            $table->text('alasan_verifikasi')->nullable()->after('status_verifikasi');
-        });
+        if (! Schema::hasColumn('dokumens', 'alasan_verifikasi')) {
+            Schema::table('dokumens', function (Blueprint $table) {
+                $table->text('alasan_verifikasi')->nullable()->after('status_verifikasi');
+            });
+        }
         Schema::table('penilaians', function (Blueprint $table) {
-            $table->foreignId('id_pengajuan')->nullable()->after('id')->constrained('pengajuans')->cascadeOnDelete();
-            $table->decimal('nilai_akhir', 5, 2)->nullable();
-            $table->string('status_kelulusan')->nullable();
-            $table->text('catatan_revisi')->nullable();
+            if (! Schema::hasColumn('penilaians', 'id_pengajuan')) {
+                $table->foreignId('id_pengajuan')->nullable()->after('id')->constrained('pengajuans')->cascadeOnDelete();
+            }
+            if (! Schema::hasColumn('penilaians', 'nilai_akhir')) {
+                $table->decimal('nilai_akhir', 5, 2)->nullable();
+            }
+            if (! Schema::hasColumn('penilaians', 'status_kelulusan')) {
+                $table->string('status_kelulusan')->nullable();
+            }
+            if (! Schema::hasColumn('penilaians', 'catatan_revisi')) {
+                $table->text('catatan_revisi')->nullable();
+            }
         });
-        Schema::table('detail__penilaians', function (Blueprint $table) {
-            $table->foreignId('id_pengajuan')->nullable()->after('id')->constrained('pengajuans')->cascadeOnDelete();
-        });
+        if (! Schema::hasColumn('detail__penilaians', 'id_pengajuan')) {
+            Schema::table('detail__penilaians', function (Blueprint $table) {
+                $table->foreignId('id_pengajuan')->nullable()->after('id')->constrained('pengajuans')->cascadeOnDelete();
+            });
+        }
     }
 
     public function down(): void
