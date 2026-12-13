@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Dosen;
 use App\Models\Konsultasi;
+use App\Models\Pengajuan;
 use App\Http\Requests\StoreDosenRequest;
 use App\Http\Requests\UpdateDosenRequest;
 use App\Models\User;
@@ -53,10 +54,9 @@ class DosenController extends Controller
             ]);
         }
 
-        $pembimbing = $dosen->plotting_dosen_pengajuan()
-            ->where('role', 'pembimbing')
-            ->where('status_plotting', 'diterima')
-            ->with('pengajuan.mahasiswa')
+        $pembimbing = $dosen->pengajuanPembimbing()
+            ->where('status_pembimbing', 'diterima')
+            ->with('mahasiswa')
             ->latest('id')
             ->get();
 
@@ -66,7 +66,7 @@ class DosenController extends Controller
             ->count();
 
         $lanjutSidang = $pembimbing
-            ->filter(fn ($plot) => $plot->pengajuan?->status_pengajuan === 'approved')
+            ->filter(fn ($pengajuan) => $pengajuan->status_pengajuan === 'approved')
             ->count();
 
         $metrics = [
@@ -87,23 +87,27 @@ class DosenController extends Controller
             ])
             ->all();
 
-        $pendingGrades = $dosen->plotting_dosen_pengajuan()
-            ->where('role', 'like', 'penguji%')
-            ->where('status_plotting', '!=', 'ditolak')
-            ->whereHas('pengajuan', function ($query) {
-                $query->where(function ($query) {
-                    $query->whereHas('jadwal')
-                        ->orWhereHas('seminar_proposal')
-                        ->orWhereHas('skripsi');
-                });
+        $pendingGrades = Pengajuan::forExaminer($dosen->id)
+            ->where(function ($query) {
+                $query->whereHas('jadwal')
+                    ->orWhereHas('seminar_proposal')
+                    ->orWhereHas('skripsi');
             })
-            ->whereDoesntHave('pengajuan.detail_penilaian', fn ($query) => $query->where('id_dosen', $dosen->id))
-            ->with('pengajuan.mahasiswa')
+            ->whereDoesntHave('detail_penilaian', fn ($query) => $query->where('id_dosen', $dosen->id))
+            ->with('mahasiswa')
             ->get()
-            ->map(fn ($plot) => [
-                'name' => $plot->pengajuan?->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
-                'exam' => Str::headline($plot->pengajuan?->jenis_pengajuan ?? 'Sidang').' ('.Str::headline($plot->role).')',
-            ])
+            ->map(function (Pengajuan $pengajuan) use ($dosen) {
+                $role = $pengajuan->roleForDosen($dosen->id) ?? 'penguji';
+
+                return [
+                    'id' => $pengajuan->id,
+                    'name' => $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
+                    'exam' => Str::headline($pengajuan->jenis_pengajuan ?? 'Sidang').' ('.Str::headline($role).')',
+                    'url' => $pengajuan->jenis_pengajuan === 'sidang skripsi'
+                        ? route('dosen.penilaian.show', $pengajuan)
+                        : route('dosen.detail-penilaian.form', $pengajuan),
+                ];
+            })
             ->all();
 
         return view('dosen.dashboard', compact('dosen', 'metrics', 'activities', 'pendingGrades'));

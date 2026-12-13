@@ -15,11 +15,11 @@ class KonsultasiController extends Controller
     public function studentIndex(Request $request)
     {
         $mahasiswa = Mahasiswa::where('id_pengguna', $request->user()->id)->firstOrFail();
-        $pengajuans = Pengajuan::with(['plotting_dosen_pengajuan.dosen'])
+        $pengajuans = Pengajuan::with(['pembimbing'])
             ->where('id_mahasiswa', $mahasiswa->id)
             ->where('is_active', true)
-            ->get()
-            ->filter(fn ($pengajuan) => $pengajuan->plotting_dosen_pengajuan->contains(fn ($plot) => $plot->role === 'pembimbing' && $plot->status_plotting !== 'ditolak'));
+            ->withActivePembimbing()
+            ->get();
 
         $logbooks = Konsultasi::with('dosen')
             ->whereHas('pengajuan', fn ($query) => $query->where('id_mahasiswa', $mahasiswa->id))
@@ -37,10 +37,7 @@ class KonsultasiController extends Controller
         $pengajuan = Pengajuan::where('id', $validated['id_pengajuan'])
             ->where('id_mahasiswa', $mahasiswa->id)
             ->where('is_active', true)
-            ->firstOrFail();
-        $plotting = $pengajuan->plotting_dosen_pengajuan()
-            ->where('role', 'pembimbing')
-            ->where('status_plotting', '!=', 'ditolak')
+            ->withActivePembimbing()
             ->firstOrFail();
 
         $file = $request->file('file_draft')?->store('logbook', 'local');
@@ -54,7 +51,7 @@ class KonsultasiController extends Controller
             'file_draft' => $file,
             'id_pengajuan' => $pengajuan->id,
             'id_mahasiswa' => $mahasiswa->id,
-            'id_dosen' => $plotting->id_dosen,
+            'id_dosen' => $pengajuan->id_pembimbing,
         ]);
 
         return back()->with('success', $validated['intent'] === 'draft' ? 'Draf logbook berhasil disimpan.' : 'Logbook berhasil dikirim ke dosen pembimbing.');
@@ -110,13 +107,19 @@ class KonsultasiController extends Controller
         $validated = $request->validate([
             'status_approval' => ['required', Rule::in(['approved', 'rejected'])],
             'catatan_review' => ['required_if:status_approval,rejected', 'nullable', 'string', 'max:3000'],
+            'status_presensi' => ['nullable', Rule::in(['hadir', 'tidak_hadir'])],
         ]);
 
-        $konsultasi->update([
+        $payload = [
             'status_approval' => $validated['status_approval'],
             'status_logbook' => $validated['status_approval'],
             'catatan_review' => $validated['catatan_review'] ?? null,
-        ]);
+        ];
+        if (! empty($validated['status_presensi'])) {
+            $payload['status_presensi'] = $validated['status_presensi'];
+        }
+
+        $konsultasi->update($payload);
 
         return back()->with('success', 'Review logbook berhasil disimpan.');
     }

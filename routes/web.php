@@ -72,7 +72,7 @@ Route::middleware('auth')->group(function () {
             Route::patch('/logbook/{konsultasi}/presensi', [KonsultasiController::class, 'attendance'])->name('logbook.presensi');
             Route::get('/logbook/{konsultasi}/draft', [KonsultasiController::class, 'download'])->name('logbook.download');
             Route::get('/pengajuan', [PengajuanController::class, 'dosenIndex'])->name('pengajuan');
-            Route::patch('/pengajuan/{plotting}/keputusan', [PengajuanController::class, 'decidePlotting'])->name('pengajuan.keputusan');
+            Route::patch('/pengajuan/{pengajuan}/keputusan', [PengajuanController::class, 'decidePlotting'])->name('pengajuan.keputusan');
             Route::get('/jadwal', [JadwalController::class, 'dosenIndex'])->name('jadwal');
             Route::get('/profil', [ProfileController::class, 'edit'])->name('profil');
             Route::get('/detail-penilaian', [PenilaianController::class, 'index'])->name('detail-penilaian');
@@ -118,6 +118,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/dokumen/{dokumen}/unduh', [KelulusanController::class, 'download'])->name('dokumen.unduh');
             Route::get('/plotting', [PlottingDosenPengajuanController::class, 'index'])->name('plotting');
             Route::put('/plotting/{pengajuan}', [PlottingDosenPengajuanController::class, 'update'])->name('plotting.update');
+            Route::get('/daftar-dosen', [PlottingDosenPengajuanController::class, 'dosens'])->name('daftar-dosen');
+            Route::get('/rubrik', [PlottingDosenPengajuanController::class, 'rubrik'])->name('rubrik');
 
             // Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');

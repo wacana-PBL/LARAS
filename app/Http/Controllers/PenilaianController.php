@@ -7,6 +7,7 @@ use App\Models\Pengajuan;
 use App\Services\PenilaianSidang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class PenilaianController extends Controller
@@ -17,13 +18,11 @@ class PenilaianController extends Controller
     {
         $dosenId = $request->user()->dosen?->id;
         abort_unless($dosenId, 403);
-        $pengajuans = Pengajuan::where('jenis_pengajuan', 'sidang skripsi')
+        $pengajuans = Pengajuan::whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
             ->where(function ($query) use ($dosenId) {
-                $query->whereHas('plotting_dosen_pengajuan', fn ($plot) => $plot->where('id_dosen', $dosenId)
-                    ->where('status_plotting', '!=', 'ditolak')->whereIn('role', ['penguji 1', 'penguji 2', 'penguji 3']))
+                $query->forExaminer($dosenId)
                     ->orWhere(fn ($query) => $query->whereHas('jadwal', fn ($jadwal) => $jadwal->where('pembimbing_hadir', true))
-                        ->whereHas('plotting_dosen_pengajuan', fn ($plot) => $plot->where('id_dosen', $dosenId)
-                            ->where('status_plotting', '!=', 'ditolak')->where('role', 'pembimbing')));
+                        ->withActivePembimbing($dosenId));
             })
             ->with('mahasiswa')->latest('id')->paginate(20);
 
@@ -111,51 +110,76 @@ class PenilaianController extends Controller
             return view('dosen.detail-penilaian');
         }
 
-        $pengajuan->load(['mahasiswa', 'penilaians.details']);
+        $pengajuan->load(['mahasiswa', 'jadwal.penilaian.details', 'penilaians.details']);
         $dosenId = $request->user()?->dosen?->id;
+        $rubrik = $this->penilaian->rubrik($pengajuan);
 
         if ($request->wantsJson()) {
-            $rubrik = $pengajuan->penilaians()->with('details')->get();
-
-            return response()->json(['data' => ['pengajuan' => $pengajuan, 'rubrik' => $rubrik]]);
+            return response()->json(['data' => ['pengajuan' => $pengajuan, 'rubrik' => $rubrik->values()]]);
         }
 
-        return view('dosen.detail-penilaian', compact('pengajuan', 'dosenId'));
+        return view('dosen.detail-penilaian', compact('pengajuan', 'dosenId', 'rubrik'));
     }
 
     /**
      * Simpan nilai sempro dari dosen (dari branch c29).
      */
-    public function updateSempro(StorePenilaianRequest $request, Pengajuan $pengajuan)
+    public function updateSempro(Request $request, Pengajuan $pengajuan)
     {
         abort_unless($request->user()?->role === 'dosen', 403);
-        $validated = $request->validated();
+        $validated = $request->validate([
+            'scores' => ['required', 'array', 'min:1'],
+            'scores.*' => ['required', 'numeric', 'min:0', 'max:100'],
+            'keputusan' => ['nullable', Rule::in(PenilaianSidang::KEPUTUSAN)],
+            'catatan_revisi' => ['nullable', 'string', 'max:255'],
+        ]);
         $dosen = $request->user()->dosen;
         abort_unless($dosen, 403);
 
-        foreach ($validated['scores'] as $criterionId => $score) {
-            $criterion = $pengajuan->penilaians()->findOrFail($criterionId);
-            $criterion->details()->updateOrCreate(['id_dosen' => $dosen->id], [
-                'nilai_skor' => $score,
-                'id_pengajuan' => $pengajuan->id,
-                'jenis_penilaian' => 'a',
-                'status_kelulusan' => 'lulus',
-                'catatan_revisi' => $validated['catatan_revisi'] ?? '',
+        $pengajuan->load(['jadwal.penilaian.details', 'penilaians.details']);
+        $rubrik = $this->penilaian->rubrik($pengajuan);
+
+        [$weighted, $statusKelulusan] = DB::transaction(function () use ($pengajuan, $dosen, $validated, $rubrik) {
+            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+
+            foreach ($validated['scores'] as $criterionId => $score) {
+                if ($rubrik->has($criterionId) && ! $pengajuan->penilaians->contains('id', (int) $criterionId)) {
+                    $template = $rubrik->get($criterionId);
+                    $criterion = $pengajuan->penilaians()->firstOrCreate(
+                        ['kriteria_penilaian' => $template->kriteria_penilaian],
+                        [
+                            'bobot_penilaian' => $template->bobot_penilaian,
+                            'id_jadwal' => $pengajuan->jadwal?->id,
+                        ],
+                    );
+                } else {
+                    $criterion = $pengajuan->penilaians()->findOrFail($criterionId);
+                }
+
+                $criterion->details()->updateOrCreate(['id_dosen' => $dosen->id], [
+                    'nilai_skor' => $score,
+                    'id_pengajuan' => $pengajuan->id,
+                    'jenis_penilaian' => 'a',
+                    'status_kelulusan' => 'lulus',
+                    'catatan_revisi' => $validated['catatan_revisi'] ?? '',
+                ]);
+            }
+
+            $details = $pengajuan->detail_penilaian()->get();
+            $weighted = $pengajuan->penilaians()->get()->sum(function ($criterion) use ($details) {
+                $average = $details->where('id_penilaian', $criterion->id)->avg('nilai_skor') ?? 0;
+
+                return $average * ((float) $criterion->bobot_penilaian / 100);
+            });
+
+            $statusKelulusan = $weighted >= 60 ? 'lulus' : 'tidak lulus';
+            $pengajuan->penilaians()->update([
+                'nilai_akhir' => $weighted,
+                'status_kelulusan' => $statusKelulusan,
             ]);
-        }
 
-        $details = $pengajuan->detail_penilaian()->get();
-        $weighted = $pengajuan->penilaians()->get()->sum(function ($criterion) use ($details) {
-            $average = $details->where('id_penilaian', $criterion->id)->avg('nilai_skor') ?? 0;
-
-            return $average * ((float) $criterion->bobot_penilaian / 100);
-        });
-
-        $statusKelulusan = $weighted >= 60 ? 'lulus' : 'tidak lulus';
-        $pengajuan->penilaians()->update([
-            'nilai_akhir' => $weighted,
-            'status_kelulusan' => $statusKelulusan,
-        ]);
+            return [$weighted, $statusKelulusan];
+        }, 3);
 
         if ($request->wantsJson()) {
             return response()->json([

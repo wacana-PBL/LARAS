@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Dosen;
 use App\Models\Pengajuan;
-use App\Models\Plotting_Dosen_Pengajuan;
 use App\Services\PenilaianSidang;
 use App\Services\Penjadwalan;
 use Illuminate\Http\Request;
@@ -14,13 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class PlottingDosenPengajuanController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request)
     {
         $roles = ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'];
-        $pengajuans = Pengajuan::with(['mahasiswa', 'plotting_dosen_pengajuan.dosen'])
+        $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS])
             ->where('is_active', true)
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = $request->string('q')->toString();
@@ -32,51 +28,41 @@ class PlottingDosenPengajuanController extends Controller
             })
             ->latest()
             ->paginate(10);
-        $dosens = Dosen::withCount('plottingPembimbingAktif')
-            ->with('plotting_dosen_pengajuan.pengajuan.mahasiswa')
+        $dosens = Dosen::withCount('pengajuanPembimbingAktif')
+            ->with([
+                'pengajuanPembimbing.mahasiswa',
+                'pengajuanPenguji1.mahasiswa',
+                'pengajuanPenguji2.mahasiswa',
+                'pengajuanPenguji3.mahasiswa',
+            ])
             ->orderBy('nama_dosen')->get();
 
         return view('admin.plotting', compact('pengajuans', 'dosens', 'roles'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function dosens()
     {
-        //
+        $roles = ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'];
+        $dosens = Dosen::withCount('pengajuanPembimbingAktif')
+            ->with([
+                'pengajuanPembimbing.mahasiswa',
+                'pengajuanPenguji1.mahasiswa',
+                'pengajuanPenguji2.mahasiswa',
+                'pengajuanPenguji3.mahasiswa',
+            ])
+            ->orderBy('nama_dosen')->get();
+
+        return view('admin.dosen', compact('dosens', 'roles'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function rubrik()
     {
-        //
+        return view('admin.rubrik');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Plotting_Dosen_Pengajuan $plotting_Dosen_Pengajuan)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Plotting_Dosen_Pengajuan $plotting_Dosen_Pengajuan)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Pengajuan $pengajuan)
     {
-        $roles = ['pembimbing', 'penguji 1', 'penguji 2', 'penguji 3'];
+        $roles = array_keys(Pengajuan::ROLE_COLUMNS);
         $validated = $request->validate([
             'assignments' => ['present', 'array'],
             'assignments.*' => ['nullable', 'integer', 'distinct', Rule::exists('dosens', 'id')],
@@ -96,34 +82,32 @@ class PlottingDosenPengajuanController extends Controller
             DB::transaction(function () use ($pengajuan, $assignments, $roles) {
                 $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
                 abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
-                $current = $pengajuan->plotting_dosen_pengajuan()->get()->keyBy('role');
 
                 $jadwal = $pengajuan->jadwal()->lockForUpdate()->first();
                 if ($jadwal) {
                     app(Penjadwalan::class)->periksa($jadwal, $pengajuan, $assignments->only($roles));
                 }
-                // Free changed roles before inserting replacements, including role swaps.
-                foreach ($current as $role => $existing) {
-                    if ($existing->id_dosen != $assignments->get($role)) {
-                        $existing->delete();
-                        $current->forget($role);
-                    }
-                }
+
+                $updates = [];
+
                 foreach ($roles as $role) {
+                    [$idColumn, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
                     $dosenId = $assignments->get($role);
-                    $existing = $current->get($role);
 
                     if ($dosenId === null) {
+                        $updates[$idColumn] = null;
+                        $updates[$statusColumn] = null;
+
                         continue;
                     }
 
                     $dosen = Dosen::whereKey($dosenId)->lockForUpdate()->firstOrFail();
 
                     if ($role === 'pembimbing') {
-                        $used = Plotting_Dosen_Pengajuan::where('id_dosen', $dosen->id)
-                            ->where('role', 'pembimbing')
-                            ->where('status_plotting', '!=', 'ditolak')
-                            ->where('id_pengajuan', '!=', $pengajuan->id)
+                        $used = Pengajuan::where('id_pembimbing', $dosen->id)
+                            ->where('is_active', true)
+                            ->where('id', '!=', $pengajuan->id)
+                            ->where(fn ($q) => $q->whereNull('status_pembimbing')->orWhere('status_pembimbing', '!=', 'ditolak'))
                             ->count();
 
                         if ($used >= $dosen->kuota_bimbingan) {
@@ -133,17 +117,12 @@ class PlottingDosenPengajuanController extends Controller
                         }
                     }
 
-                    if ($existing) {
-                        $existing->update(['id_dosen' => $dosen->id, 'status_plotting' => 'pending']);
-                    } else {
-                        Plotting_Dosen_Pengajuan::create([
-                            'id_dosen' => $dosen->id,
-                            'id_pengajuan' => $pengajuan->id,
-                            'role' => $role,
-                            'status_plotting' => 'pending',
-                        ]);
-                    }
+                    $updates[$idColumn] = $dosen->id;
+                    $updates[$statusColumn] = 'pending';
                 }
+
+                $pengajuan->update($updates);
+
                 if ($pengajuan->jenis_pengajuan === 'sidang skripsi' && $pengajuan->penilaians()->exists()) {
                     app(PenilaianSidang::class)->simpanRekap($pengajuan);
                 }
@@ -153,13 +132,5 @@ class PlottingDosenPengajuanController extends Controller
         }
 
         return back()->with('success', 'Penugasan dosen berhasil disimpan.');
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Plotting_Dosen_Pengajuan $plotting_Dosen_Pengajuan)
-    {
-        //
     }
 }
