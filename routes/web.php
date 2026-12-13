@@ -11,6 +11,7 @@ use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\NeonRealtimeController;
+use App\Http\Controllers\PendaftaranSkripsiController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\PlottingDosenPengajuanController;
@@ -68,7 +69,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/pengajuan', [PengajuanController::class, 'create'])->name('pengajuan');
             Route::get('/pendaftaran/sempro', [SeminarProposalController::class, 'create'])->name('pendaftaran.sempro');
             Route::post('/pendaftaran/sempro', [DokumenController::class, 'store'])->name('pendaftaran.sempro.store');
-            Route::get('/pendaftaran/skripsi', fn () => view('mahasiswa.pendaftaran-skripsi'))->name('pendaftaran.skripsi');
+            Route::get('/pendaftaran/skripsi', [PendaftaranSkripsiController::class, 'create'])->name('pendaftaran.skripsi');
+            Route::post('/pendaftaran/skripsi', [PendaftaranSkripsiController::class, 'store'])->name('pendaftaran.skripsi.store');
             Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
 
         });

@@ -37,6 +37,11 @@ class StorePengajuanRequest extends FormRequest
      */
     public function rules(): array
     {
+        if ($this->input('jenis_pengajuan') === 'sidang skripsi') {
+            // Metadata skripsi selalu diturunkan dari sempro milik mahasiswa pada server.
+            return ['jenis_pengajuan' => ['required', Rule::in(['sidang skripsi'])]];
+        }
+
         return [
             'semester' => ['required', 'string', 'max:255'],
             'tahun_ajaran' => ['required', 'string', 'max:255'],

@@ -8,14 +8,13 @@ use App\Http\Requests\StoreSkripsiRequest;
 use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\JudulTawaran;
-use App\Models\Konsultasi;
 use App\Models\Pengajuan;
 use App\Models\PenolakanPenugasan;
 use App\Services\PersyaratanSempro;
+use App\Services\PersyaratanSkripsi;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -354,9 +353,16 @@ class PengajuanController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StorePengajuanRequest $request)
+    public function store(StorePengajuanRequest $request, PersyaratanSkripsi $persyaratanSkripsi)
     {
         $validated = $request->validated();
+        if ($validated['jenis_pengajuan'] === 'sidang skripsi') {
+            $mahasiswa = $request->user()->mahasiswa;
+            abort_unless($request->user()->role === 'mahasiswa' && $mahasiswa, 403);
+            $persyaratanSkripsi->daftarkan($mahasiswa);
+
+            return redirect()->route('mahasiswa.pendaftaran.skripsi')->with('success', 'Pendaftaran sidang skripsi berhasil dikirim.');
+        }
         $usulan = $validated['usulan_dosen_pembimbing'] ?? null;
         $usulan = is_array($usulan) ? $usulan : (is_string($usulan) ? explode(',', $usulan) : []);
         $usulan = array_values(array_unique(array_filter(array_map(
@@ -401,25 +407,12 @@ class PengajuanController extends Controller
                 return app($controllerClass)->store($subRequest);
             });
         } elseif ($validated['jenis_pengajuan'] == 'bimbingan' ||
-        $validated['jenis_pengajuan'] == 'sidang skripsi' ||
         $validated['jenis_pengajuan'] == 'seminar proposal') {
 
             if ($validated['jenis_pengajuan'] == 'seminar proposal') {
                 $mahasiswa = $request->user()->mahasiswa;
                 abort_unless($mahasiswa && $mahasiswa->id === (int) $validated['id_mahasiswa'], 403);
                 app(PersyaratanSempro::class)->pastikanBolehDaftar($mahasiswa);
-            } elseif ($validated['jenis_pengajuan'] == 'sidang skripsi') {
-
-                $konsultasi = Konsultasi::where('id_mahasiswa', Auth::user()->mahasiswa->id)
-                    ->where('status_approval', 'approved')
-                    ->where('status_logbook', 'approved')
-                    ->where(fn ($query) => $query->whereNull('status_presensi')->orWhere('status_presensi', '!=', 'tidak_hadir'))
-                    ->count() >= 13;
-                if (! $konsultasi) {
-                    return redirect()->back()->withErrors([
-                        'konsultasi' => 'Minimal 13 konsultasi yang disetujui dan tidak berstatus tidak hadir diperlukan untuk mendaftar sidang skripsi.',
-                    ]);
-                }
             }
 
             Pengajuan::create($validated);

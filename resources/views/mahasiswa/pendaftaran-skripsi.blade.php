@@ -28,6 +28,9 @@
     @endphp
 
     <x-pembimbing-shell step="skripsi" title="Pendaftaran Sidang Skripsi" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
+        @if (session('success'))
+            <p class="mt-2 text-sm text-green-800" role="status">{{ session('success') }}</p>
+        @endif
         @foreach ($errors->all() as $error)
             <p class="mt-2 text-sm text-red-800" role="alert">{{ $error }}</p>
         @endforeach
@@ -46,7 +49,7 @@
                 @csrf
             </form>
         @elseif ($sudahTerdaftar)
-            <p class="mt-3 text-right text-sm">Pendaftaran sidang masih aktif. Cek statusnya di riwayat.</p>
+            <p class="mt-3 text-right text-sm">Pendaftaran sidang skripsi masih aktif. Cek statusnya di riwayat.</p>
         @elseif (! $endpointPendaftaran)
             <p class="mt-3 text-right text-sm">Pendaftaran sidang belum bisa dikirim.</p>
         @endif

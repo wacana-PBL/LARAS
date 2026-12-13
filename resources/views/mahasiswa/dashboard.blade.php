@@ -49,6 +49,12 @@
                         </span>
                     </div>
                     <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ (! empty($semproSummary) && ! $semproSummary['lengkap']) ? '—' : $nilai }}</p>
+                    @if (data_get($kesiapanSkripsi, 'sempro.beritaAcara.status') === 'terbit')
+                        <p class="mt-2 text-sm font-semibold">Keputusan BA sempro: {{ ucfirst(data_get($kesiapanSkripsi, 'sempro.beritaAcara.keputusan') ?? 'Belum tersedia') }}</p>
+                        @if (data_get($kesiapanSkripsi, 'sempro.beritaAcara.keputusan') === 'lulus bersyarat')
+                            <p class="mt-1 text-sm">Revisi ditangani di luar aplikasi.</p>
+                        @endif
+                    @endif
                     @if (! empty($semproSummary))
                         <p class="mt-2 mb-0 text-[13px] font-medium text-[#555b65]">
                             {{ $semproSummary['lengkap']
@@ -60,7 +66,7 @@
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">
                     <div class="flex items-start justify-between gap-4">
-                        <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]">Status ACC Sidang</h2>
+                        <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]">Status Pengajuan {{ $pengajuanSidang?->jenis_pengajuan === 'sidang skripsi' ? 'Skripsi' : 'Sempro' }}</h2>
                         <span class="-mt-[7px] flex shrink-0 text-[#2f9e57]">
                             <svg class="size-[46px] max-[901px]:size-[30px] max-[421px]:size-[26px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M5 12.8l4.4 4.4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -76,7 +82,7 @@
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">
                     <div class="flex items-start justify-between gap-4">
-                        <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]">Logbook Bimbingan</h2>
+                        <h2 class="m-0 text-[20px] font-bold uppercase leading-none text-black max-[901px]:text-[16px] max-[421px]:text-[15px]">Bimbingan Valid untuk Skripsi</h2>
                         <span class="-mt-[7px] flex shrink-0 text-brand">
                             <svg class="size-[46px] max-[901px]:size-[30px] max-[421px]:size-[26px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M14 4H7.5A1.5 1.5 0 0 0 6 5.5v13A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V8l-4-4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
@@ -84,7 +90,15 @@
                             </svg>
                         </span>
                     </div>
-                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $logbookApproved }} / {{ $logbookTarget ?? 3 }}</p>
+                    <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $logbookApproved }} / {{ $logbookTarget }}</p>
+                    <p class="mt-2 text-sm">Total termasuk bimbingan seminar proposal.</p>
+                    <p class="mt-2 text-sm font-semibold">{{ ($kesiapanSkripsi['boleh_daftar'] ?? false) ? 'Siap mendaftar sidang skripsi' : 'Pendaftaran sidang skripsi belum tersedia' }}</p>
+                    <ul class="mt-2 list-disc pl-5 text-sm">
+                        @foreach ($kesiapanSkripsi['alasan_blokir'] ?? ['Profil mahasiswa belum tersedia.'] as $alasan)
+                            <li>{{ $alasan }}</li>
+                        @endforeach
+                    </ul>
+                    <a class="mt-3 text-sm underline" href="{{ route('mahasiswa.pendaftaran.skripsi') }}">Periksa persyaratan sidang skripsi</a>
                 </article>
 
                 <article class="flex min-h-[134px] flex-col rounded-[15px] bg-line p-[19px_12px_19px_31px] max-[901px]:min-h-[128px] max-[901px]:p-[20px_16px_22px_22px] max-[421px]:min-h-[110px] max-[421px]:p-[18px_18px_20px]">

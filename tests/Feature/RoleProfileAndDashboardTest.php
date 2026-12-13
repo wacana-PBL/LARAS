@@ -143,7 +143,8 @@ class RoleProfileAndDashboardTest extends TestCase
             ->assertSee('Sistem Manajemen Sidang LARAS')
             ->assertSee('ACC FULL')
             ->assertSee('90')
-            ->assertSee('1 / 3')
+            ->assertSee('1 / 13')
+            ->assertSee('Status Pengajuan Sempro')
             ->assertSee('Bambang Warsuta')
             ->assertSee('15 Des 2026');
     }
