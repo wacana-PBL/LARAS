@@ -88,6 +88,8 @@
             ['label' => 'Ya, daftar sidang', 'act' => 'submit:#form-pendaftaran-skripsi'],
         ]">
             <p class="m-0">Pastikan data skripsi sudah sesuai sebelum mengirim pendaftaran.</p>
+            <p class="mt-3">Nama mahasiswa: {{ $mahasiswa?->nama_mahasiswa ?? 'Belum tersedia' }}</p>
+            <p class="mt-1">NIM: {{ $mahasiswa?->nim ?? 'Belum tersedia' }}</p>
         </x-notif-dialog>
     @endif
 

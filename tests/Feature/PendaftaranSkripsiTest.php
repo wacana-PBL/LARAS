@@ -174,6 +174,28 @@ class PendaftaranSkripsiTest extends TestCase
         $this->assertDatabaseMissing('pengajuans', ['jenis_pengajuan' => 'sidang skripsi']);
     }
 
+    #[TestWith(['mahasiswa.pendaftaran.skripsi.store'])]
+    #[TestWith(['mahasiswa.create.pengajuan.pembimbing'])]
+    public function test_nim_otomatis_dari_profil_di_halaman_dan_dialog_tidak_dapat_diganti_payload(string $endpoint): void
+    {
+        $sempro = $this->sempro();
+        $sempro->mahasiswa->update(['nim' => 'QA-NIM-PEMILIK']);
+        $lain = Mahasiswa::factory()->create(['nim' => 'QA-NIM-LAIN']);
+
+        $this->actingAs($sempro->mahasiswa->user)->get(route('mahasiswa.pendaftaran.skripsi', [
+            'id_mahasiswa' => $lain->id, 'nim' => 'QA-NIM-LAIN',
+        ]))->assertOk()->assertSee('NIM: QA-NIM-PEMILIK')->assertDontSee('QA-NIM-LAIN')
+            ->assertDontSee('name="nim"', false);
+        $this->post(route($endpoint), [
+            'jenis_pengajuan' => 'sidang skripsi', 'id_mahasiswa' => $lain->id, 'nim' => 'QA-NIM-LAIN',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('pengajuans', ['jenis_pengajuan' => 'sidang skripsi', 'id_mahasiswa' => $sempro->id_mahasiswa]);
+        $this->assertDatabaseMissing('pengajuans', ['jenis_pengajuan' => 'sidang skripsi', 'id_mahasiswa' => $lain->id]);
+        $this->assertSame('QA-NIM-PEMILIK', $sempro->mahasiswa->fresh()->nim);
+        $this->assertSame('QA-NIM-LAIN', $lain->fresh()->nim);
+    }
+
     public function test_generic_memakai_identitas_dan_metadata_server_serta_menolak_duplikat_lintas_endpoint(): void
     {
         $sempro = $this->sempro();
