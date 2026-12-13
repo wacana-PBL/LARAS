@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreMahasiswaRequest;
 use App\Http\Requests\UpdateMahasiswaRequest;
 use App\Models\Jadwal;
-use App\Models\Konsultasi;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\User;
 use App\Services\PenilaianSidang;
+use App\Services\PersyaratanSkripsi;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +20,7 @@ class MahasiswaController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request, PersyaratanSkripsi $persyaratanSkripsi)
     {
         $mahasiswa = $request->user()->mahasiswa;
 
@@ -46,20 +46,10 @@ class MahasiswaController extends Controller
             $this->ringkasanPenilaian($skripsiPengajuan),
         ]));
 
-        $logbook = $mahasiswa
-            ? Konsultasi::where(function ($query) use ($mahasiswa) {
-                $query->where('id_mahasiswa', $mahasiswa->id)
-                    ->orWhereHas('pengajuan', fn ($pengajuan) => $pengajuan->where('id_mahasiswa', $mahasiswa->id));
-            })
-                ->toBase()
-                ->selectRaw("sum(case when status_logbook != 'draft' then 1 else 0 end) as total")
-                ->selectRaw("sum(case when status_approval = 'approved' then 1 else 0 end) as approved")
-                ->first()
-            : null;
-
-        $totalLogbook = (int) ($logbook->total ?? 0);
-        $logbookApproved = (int) ($logbook->approved ?? 0);
-        $logbookTarget = ($pengajuan?->jenis_pengajuan === 'sidang skripsi' || $pengajuan?->skripsi !== null) ? 10 : 3;
+        $kesiapanSkripsi = $mahasiswa ? $persyaratanSkripsi->periksa($mahasiswa, $pengajuans) : null;
+        $totalLogbook = $kesiapanSkripsi['jumlah_konsultasi'] ?? 0;
+        $logbookApproved = $totalLogbook;
+        $logbookTarget = PersyaratanSkripsi::MINIMAL_KONSULTASI;
 
         $pengajuanSidang = $pengajuans->first(
             fn (Pengajuan $item) => (bool) $item->is_active && in_array($item->jenis_pengajuan, $sidangJenis, true)
@@ -105,6 +95,8 @@ class MahasiswaController extends Controller
             'jadwalSidang',
             'pembimbing',
             'penguji',
+            'kesiapanSkripsi',
+            'pengajuanSidang',
         ));
     }
 

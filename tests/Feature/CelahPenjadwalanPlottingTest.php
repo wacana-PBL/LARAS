@@ -62,6 +62,11 @@ class CelahPenjadwalanPlottingTest extends TestCase
         $pembimbing = Dosen::factory()->create();
         $bimbingan = Pengajuan::factory()->create(['id_mahasiswa' => $mahasiswa->id, 'jenis_pengajuan' => 'pembimbing', 'status_pengajuan' => 'approved', 'id_pembimbing' => $pembimbing->id, 'status_pembimbing' => 'diterima']);
         Konsultasi::factory()->count(13)->create(['id_mahasiswa' => $mahasiswa->id, 'id_pengajuan' => $bimbingan->id, 'id_dosen' => $pembimbing->id, 'status_approval' => 'approved', 'status_logbook' => 'approved', 'status_presensi' => 'hadir']);
+        $sempro = Pengajuan::factory()->create([
+            'id_mahasiswa' => $mahasiswa->id, 'jenis_pengajuan' => 'seminar proposal',
+            'status_pengajuan' => 'approved', 'id_pembimbing' => $pembimbing->id, 'status_pembimbing' => 'diterima',
+        ]);
+        $sempro->beritaAcara()->create(['nomor' => 'BA-SCHEDULE', 'status' => 'terbit', 'keputusan' => 'lulus']);
 
         foreach (['bimbingan', 'sidang skripsi'] as $jenis) {
             $this->actingAs($mahasiswa->user)
@@ -69,7 +74,7 @@ class CelahPenjadwalanPlottingTest extends TestCase
                     'semester' => '1', 'tahun_ajaran' => '2026', 'judul_penelitian' => 'Judul', 'jenis_pengajuan' => $jenis,
                     'id_dosen' => Dosen::factory()->create()->id, 'lokasi_jadwal' => 'AULA',
                 ]))
-                ->assertRedirect(route('dashboard'))
+                ->assertRedirect(route($jenis === 'sidang skripsi' ? 'mahasiswa.pendaftaran.skripsi' : 'dashboard'))
                 ->assertSessionHasNoErrors();
 
             $this->assertSame('pending', Pengajuan::where('jenis_pengajuan', $jenis)->sole()->status_pengajuan);
