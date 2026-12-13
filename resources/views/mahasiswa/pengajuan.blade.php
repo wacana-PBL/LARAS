@@ -16,10 +16,6 @@
 
     <x-pembimbing-shell step="pembimbing" title="Pengajuan Pembimbing" subtitle="Isi topik dan usulan dosen, lalu periksa data sebelum mengirim.">
 
-        @if (session('success'))
-            <p class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-800" role="status">{{ session('success') }}</p>
-        @endif
-
         @if ($pengajuan)
             <section class="mt-4 rounded-[12px] border border-line bg-white p-5" aria-labelledby="pgj-status-title">
                 <div class="flex flex-wrap items-center justify-between gap-3">

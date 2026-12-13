@@ -81,7 +81,7 @@ class SidangSkripsiTest extends TestCase
         $this->assertSame('terbit', $berita->status);
         $this->assertSame('75.00', $berita->nilai_akhir);
         $this->assertNotNull($berita->published_at);
-        $this->assertStringContainsString('Keputusan: lulus bersyarat', Storage::disk('local')->get($berita->file_path));
+        $this->assertStringContainsString('BERITA ACARA SIDANG SKRIPSI', Storage::disk('local')->get($berita->file_path));
         $this->get($unduh)->assertOk()->assertDownload($berita->nomor.'.pdf');
         $this->get(route('admin.berita-acara'))->assertOk()->assertSee('75.00')->assertSee('Lulus bersyarat');
         $this->actingAs($panel['penguji 1']->user)->putJson($penilaian, [

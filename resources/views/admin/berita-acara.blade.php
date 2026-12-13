@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Berita Acara Sidang — LARAS')
+@section('title', 'Berita Acara — LARAS')
 
 @section('content')
     <x-admin-shell active="Berita Acara" padding-bottom="pb-[73px]">
@@ -8,10 +8,10 @@
         <section class="mt-[92px] flex min-h-[120px] flex-wrap items-center justify-between gap-4 rounded-[15px] bg-line px-7 py-6 max-[1101px]:mt-8 max-[1101px]:p-[18px_22px]">
             <div class="space-y-1">
                 <h1 class="m-0 text-[22px] font-semibold leading-[1.4] text-ink max-[761px]:text-[19px]">
-                    Berita Acara Sidang
+                    Berita Acara
                 </h1>
                 <p class="m-0 text-[15px] text-ink/75 max-[761px]:text-[13px]">
-                    Kelola draf, penerbitan, dan unduhan berkas PDF berita acara sidang skripsi mahasiswa
+                    Kelola draf, penerbitan, dan unduhan berkas PDF berita acara seminar proposal dan sidang skripsi
                 </p>
             </div>
 
@@ -20,13 +20,7 @@
             </span>
         </section>
 
-        {{-- Flash & Validation Alerts --}}
-        @if (session('success'))
-            <div role="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-800">
-                {{ session('success') }}
-            </div>
-        @endif
-
+        {{-- Validation Alerts --}}
         @error('berita_acara')
             <div role="alert" class="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3.5 text-sm font-medium text-rose-800">
                 {{ $message }}
@@ -114,6 +108,10 @@
                                     {{ ucfirst($statusRaw) }}
                                 </span>
 
+                                <span class="inline-flex items-center rounded-full bg-indigo-50 px-3 py-0.5 text-xs font-semibold text-indigo-700">
+                                    {{ $pengajuan->jenis_pengajuan === 'seminar proposal' ? 'Seminar Proposal' : 'Sidang Skripsi' }}
+                                </span>
+
                                 @if ($berita?->nomor)
                                     <span class="inline-flex items-center rounded-full bg-slate-100 px-3 py-0.5 font-mono text-xs font-medium text-slate-700">
                                         {{ $berita->nomor }}
@@ -132,7 +130,7 @@
 
                                 @if ($pengajuan->jadwal?->tanggal_jadwal)
                                     <span class="inline-flex items-center rounded-full bg-blue-50 px-3 py-0.5 text-xs font-medium text-blue-700">
-                                        Sidang: {{ $pengajuan->jadwal->tanggal_jadwal->locale('id')->translatedFormat('d M Y') }}
+                                        {{ $pengajuan->jenis_pengajuan === 'seminar proposal' ? 'Sempro' : 'Sidang' }}: {{ $pengajuan->jadwal->tanggal_jadwal->locale('id')->translatedFormat('d M Y') }}
                                     </span>
                                 @endif
                             </div>
@@ -201,17 +199,30 @@
                             @endif
 
                             @if ($berita?->file_path)
+                                <a href="{{ route('admin.berita-acara.preview', $pengajuan) }}" target="_blank" rel="noopener"
+                                   class="inline-flex w-full items-center justify-center rounded-xl border border-[#EE7816] bg-white px-4 py-2.5 text-xs font-semibold text-[#EE7816] transition hover:bg-[#FFF4EA]">
+                                    Pratinjau PDF
+                                </a>
                                 <a href="{{ route('admin.berita-acara.download', $pengajuan) }}"
                                    class="inline-flex w-full items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-semibold text-ink transition hover:border-ink">
                                     Unduh PDF
                                 </a>
+                                @if ($berita->status === 'terbit')
+                                    <form method="POST" action="{{ route('admin.berita-acara.email', $pengajuan) }}">
+                                        @csrf
+                                        <button type="submit"
+                                                class="w-full cursor-pointer rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-xs font-semibold text-ink transition hover:border-ink">
+                                            Kirim ulang email
+                                        </button>
+                                    </form>
+                                @endif
                             @endif
                         </div>
                     </div>
                 </article>
             @empty
                 <div class="rounded-2xl border border-line bg-white p-10 text-center text-sm text-ink/60">
-                    Belum ada pengajuan sidang skripsi.
+                    Belum ada pengajuan seminar proposal atau sidang skripsi.
                 </div>
             @endforelse
         </section>

@@ -1,17 +1,32 @@
 @props(['validationMessage' => null])
 
 @php
+    if (request()->attributes->get('__laras_flash_toast_rendered')) {
+        return;
+    }
+
+    $statusSession = session('status');
+    $statusMessage = match ($statusSession) {
+        'profile-updated' => 'Data profil berhasil diperbarui.',
+        'password-updated' => 'Kata sandi berhasil diperbarui.',
+        'verification-link-sent' => 'Tautan verifikasi baru telah dikirim ke alamat email Anda.',
+        default => is_string($statusSession) && trim($statusSession) !== '' ? $statusSession : null,
+    };
+
     $hasValidationErrors = $validationMessage && $errors->any();
     $messages = [
         'error' => session('error'),
         'warning' => $hasValidationErrors ? $validationMessage : session('warning'),
-        'success' => session('success'),
+        'success' => session('success') ?? $statusMessage ?? session('200'),
         'info' => session('info'),
     ];
 @endphp
 
 @foreach ($messages as $tone => $message)
     @continue(! is_string($message) || trim($message) === '')
+    @php
+        request()->attributes->set('__laras_flash_toast_rendered', true);
+    @endphp
 
     <div class="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] flex items-start gap-3 rounded-xl border border-line bg-white py-2 pr-2 pl-4 text-ink-panel shadow-lg sm:inset-x-auto sm:top-24 sm:right-6 sm:bottom-auto sm:w-96"
          data-flash-toast="{{ $tone }}">

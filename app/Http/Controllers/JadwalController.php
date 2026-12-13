@@ -59,6 +59,7 @@ class JadwalController extends Controller
             'pengajuan.penguji1',
             'pengajuan.penguji2',
             'pengajuan.penguji3',
+            'pengajuan.Detail_penilaian',
             'dosen',
             'ruangan',
         ])

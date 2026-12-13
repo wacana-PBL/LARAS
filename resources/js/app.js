@@ -1,8 +1,35 @@
+import './neon-auth';
+import './neon-realtime';
+
 document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
     const close = toast.querySelector('[data-flash-toast-close]');
+    const tone = toast.dataset.flashToast;
+    let dismissTimer;
 
-    close.hidden = false;
-    close.addEventListener('click', () => toast.remove());
+    const dismissToast = () => {
+        clearTimeout(dismissTimer);
+        toast.classList.add('opacity-0', 'translate-y-1', 'transition', 'duration-200');
+        setTimeout(() => toast.remove(), 200);
+    };
+
+    if (close) {
+        close.hidden = false;
+        close.addEventListener('click', dismissToast);
+    }
+
+    if (tone === 'success' || tone === 'info') {
+        const startTimer = () => {
+            clearTimeout(dismissTimer);
+            dismissTimer = setTimeout(dismissToast, 4500);
+        };
+        const stopTimer = () => clearTimeout(dismissTimer);
+
+        toast.addEventListener('mouseenter', stopTimer);
+        toast.addEventListener('focusin', stopTimer);
+        toast.addEventListener('mouseleave', startTimer);
+        toast.addEventListener('focusout', startTimer);
+        startTimer();
+    }
 });
 
 const semproUpload = document.querySelector('[data-sempro-upload]');

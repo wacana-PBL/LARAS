@@ -58,6 +58,9 @@ class PenilaianController extends Controller
             $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail()->load(PenilaianSidang::RELASI);
             $this->otorisasi($pengajuan, $dosenId);
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            if ($pengajuan->Detail_penilaian()->where('id_dosen', $dosenId)->exists()) {
+                return null;
+            }
 
             $rubrik = $this->penilaian->rubrik($pengajuan);
             $scores = collect($data['scores']);
@@ -97,6 +100,12 @@ class PenilaianController extends Controller
             return $this->penilaian->simpanRekap($pengajuan);
         }, 3);
 
+        if ($rekap === null) {
+            return ($request->expectsJson() || $request->wantsJson())
+                ? response()->json(['message' => 'Penilaian sudah dikirim dan tidak dapat diubah lagi.'], 409)
+                : back()->with('error', 'Penilaian sudah dikirim dan tidak dapat diubah lagi.');
+        }
+
         return $request->expectsJson() ? response()->json(['data' => $rekap])
             : back()->with('success', 'Penilaian berhasil disimpan.');
     }
@@ -118,14 +127,15 @@ class PenilaianController extends Controller
             404
         );
 
-        $pengajuan->load(['mahasiswa', 'jadwal.penilaian.details', 'penilaians.details']);
+        $pengajuan->load(['mahasiswa', 'beritaAcara', 'jadwal.penilaian.details', 'penilaians.details']);
         $rubrik = $this->penilaian->rubrik($pengajuan);
+        $sudahDinilai = $pengajuan->Detail_penilaian()->where('id_dosen', $dosenId)->exists();
 
         if ($request->wantsJson()) {
-            return response()->json(['data' => ['pengajuan' => $pengajuan, 'rubrik' => $rubrik->values()]]);
+            return response()->json(['data' => ['pengajuan' => $pengajuan, 'rubrik' => $rubrik->values(), 'sudah_dinilai' => $sudahDinilai]]);
         }
 
-        return view('dosen.detail-penilaian', compact('pengajuan', 'dosenId', 'rubrik'));
+        return view('dosen.detail-penilaian', compact('pengajuan', 'dosenId', 'rubrik', 'sudahDinilai'));
     }
 
     /**
@@ -146,7 +156,7 @@ class PenilaianController extends Controller
         $pengajuan->load(['jadwal.penilaian.details', 'penilaians.details']);
         $rubrik = $this->penilaian->rubrik($pengajuan);
 
-        [$weighted, $statusKelulusan] = DB::transaction(function () use ($pengajuan, $dosen, $validated, $rubrik) {
+        $result = DB::transaction(function () use ($pengajuan, $dosen, $validated, $rubrik) {
             $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
             abort_unless(
                 $pengajuan->jenis_pengajuan === 'seminar proposal'
@@ -154,6 +164,9 @@ class PenilaianController extends Controller
                 404
             );
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Berita acara sudah terbit.');
+            if ($pengajuan->Detail_penilaian()->where('id_dosen', $dosen->id)->exists()) {
+                return null;
+            }
 
             foreach ($validated['scores'] as $criterionId => $score) {
                 if ($rubrik->has($criterionId) && ! $pengajuan->penilaians->contains('id', (int) $criterionId)) {
@@ -178,12 +191,22 @@ class PenilaianController extends Controller
                 ]);
             }
 
+            $criteria = $pengajuan->penilaians()->get();
             $details = $pengajuan->detail_penilaian()->get();
-            $weighted = $pengajuan->penilaians()->get()->sum(function ($criterion) use ($details) {
+            $weighted = $criteria->sum(function ($criterion) use ($details) {
                 $average = $details->where('id_penilaian', $criterion->id)->avg('nilai_skor') ?? 0;
 
                 return $average * ((float) $criterion->bobot_penilaian / 100);
             });
+            $nilaiDosen = $criteria->sum(function ($criterion) use ($details, $dosen) {
+                $score = $details->where('id_penilaian', $criterion->id)
+                    ->where('id_dosen', $dosen->id)
+                    ->sortByDesc('id')
+                    ->first()?->nilai_skor ?? 0;
+
+                return $score * ((float) $criterion->bobot_penilaian / 100);
+            });
+            $jumlahPenilai = $details->pluck('id_dosen')->filter()->unique()->count();
 
             $statusKelulusan = $weighted >= 60 ? 'lulus' : 'tidak lulus';
             $pengajuan->penilaians()->update([
@@ -191,21 +214,36 @@ class PenilaianController extends Controller
                 'status_kelulusan' => $statusKelulusan,
             ]);
 
-            return [$weighted, $statusKelulusan];
+            return [$weighted, $nilaiDosen, $jumlahPenilai, $statusKelulusan];
         }, 3);
+
+        if ($result === null) {
+            return ($request->expectsJson() || $request->wantsJson())
+                ? response()->json(['message' => 'Penilaian sudah dikirim dan tidak dapat diubah lagi.'], 409)
+                : redirect()
+                    ->route('dosen.detail-penilaian.form', $pengajuan->id)
+                    ->with('error', 'Penilaian sudah dikirim dan tidak dapat diubah lagi.');
+        }
+
+        [$weighted, $nilaiDosen, $jumlahPenilai, $statusKelulusan] = $result;
 
         if ($request->wantsJson()) {
             return response()->json([
                 'data' => [
+                    'nilai_dosen' => round($nilaiDosen, 2),
                     'nilai_akhir' => round($weighted, 2),
                     'status_kelulusan' => $statusKelulusan,
                 ],
             ]);
         }
 
+        $pesan = $jumlahPenilai > 1
+            ? 'Penilaian berhasil dikirim! Nilai Anda: '.number_format($nilaiDosen, 2, ',', '.').' (rata-rata sementara '.$jumlahPenilai.' penilai: '.number_format($weighted, 2, ',', '.').')'
+            : 'Penilaian berhasil dikirim! Nilai Anda: '.number_format($nilaiDosen, 2, ',', '.');
+
         return redirect()
             ->route('dosen.detail-penilaian.form', $pengajuan->id)
-            ->with('success', 'Penilaian berhasil dikirim! Nilai akhir: '.number_format($weighted, 2, ',', '.'));
+            ->with('success', $pesan);
     }
 
     private function otorisasi(Pengajuan $pengajuan, ?int $dosenId): void

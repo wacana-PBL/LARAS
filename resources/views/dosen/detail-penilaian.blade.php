@@ -34,17 +34,13 @@
 
         $totalBobot = collect($rubrikList)->sum('bobot');
         $catatanUmum = collect($rubrikList)->pluck('catatan')->filter()->first() ?? '';
+        $isTerbit = $hasPengajuan && $pengajuan->beritaAcara?->status === 'terbit';
+        $sudahDinilai = $hasPengajuan && ($sudahDinilai ?? collect($rubrikList)->contains(fn ($r) => $r['skor'] !== null));
+        $isLocked = $isTerbit || $sudahDinilai;
         $formAction = $hasPengajuan ? route('dosen.detail-penilaian.update', $pengajuan->id) : '#';
     @endphp
 
     <div class="mt-2 space-y-6">
-
-        <!-- Flash Message -->
-        @if(session('success'))
-            <div class="bg-green-50 border border-green-200 text-green-800 text-xs font-medium px-4 py-3 rounded-xl">
-                {{ session('success') }}
-            </div>
-        @endif
 
         @if($errors->any())
             <div class="bg-red-50 border border-red-200 text-red-700 text-xs px-4 py-3 rounded-xl space-y-1">
@@ -85,10 +81,22 @@
             </div>
 
             <div>
-                <span id="status-badge"
-                    class="inline-block border border-[#EE7816] bg-[#FFF6EE] text-[#EE7816] text-xs font-medium px-4 py-1.5 rounded-full">
-                    Sedang dinilai
-                </span>
+                @if ($isTerbit)
+                    <span id="status-badge"
+                        class="inline-block border border-gray-300 bg-gray-100 text-gray-700 text-xs font-medium px-4 py-1.5 rounded-full">
+                        Terkunci &bull; Berita Acara Terbit
+                    </span>
+                @elseif ($sudahDinilai)
+                    <span id="status-badge"
+                        class="inline-block border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-medium px-4 py-1.5 rounded-full">
+                        Penilaian Terkirim &bull; Terkunci
+                    </span>
+                @else
+                    <span id="status-badge"
+                        class="inline-block border border-[#EE7816] bg-[#FFF6EE] text-[#EE7816] text-xs font-medium px-4 py-1.5 rounded-full">
+                        Sedang dinilai
+                    </span>
+                @endif
             </div>
         </div>
 
@@ -110,12 +118,16 @@
         </div>
 
         <!-- Main 2-Column Layout -->
+        @if ($isLocked)
+        <div id="form-penilaian" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        @else
         <form id="form-penilaian" action="{{ $formAction }}" method="POST"
             class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             @csrf
             @if($hasPengajuan)
                 @method('PUT')
             @endif
+        @endif
 
             <!-- LEFT COLUMN (7 Cols): Penilaian per Kriteria -->
             <div class="lg:col-span-7 bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
@@ -166,8 +178,8 @@
                                         class="skor-box flex items-center justify-between w-28 border {{ $isEmpty ? 'border-[#EE7816]' : 'border-gray-300' }} rounded-xl px-3 py-2 bg-white focus-within:border-[#EE7816] transition">
                                         <input type="number" step="0.01" min="0" max="100" name="scores[{{ $item['id'] }}]"
                                             value="{{ $nilaiAwal }}" data-weight="{{ $item['bobot'] }}" data-index="{{ $idx }}"
-                                            data-name="{{ $item['nama'] }}"
-                                            class="skor-input w-12 text-sm font-semibold text-gray-900 focus:outline-none bg-transparent"
+                                            data-name="{{ $item['nama'] }}" @disabled($isLocked)
+                                            class="skor-input w-12 text-sm font-semibold text-gray-900 focus:outline-none bg-transparent disabled:text-gray-500"
                                             placeholder="—">
                                         <span class="text-xs text-gray-400">/100</span>
                                     </div>
@@ -182,8 +194,8 @@
                                 <label class="block text-[11px] text-gray-500 mb-1.5">Umpan balik kriteria (opsional)</label>
                                 <input type="text" name="feedback[{{ $item['id'] }}]"
                                     value="{{ old("feedback.{$item['id']}", $item['catatan']) }}"
-                                    placeholder="Tambahkan catatan untuk mahasiswa..."
-                                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#EE7816] transition">
+                                    placeholder="Tambahkan catatan untuk mahasiswa..." @disabled($isLocked)
+                                    class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-xs text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#EE7816] transition disabled:bg-gray-50 disabled:text-gray-500">
                             </div>
                         </div>
                     @endforeach
@@ -213,7 +225,9 @@
                             <div id="summary-bar" class="h-full bg-[#EE7816] rounded-full transition-all duration-300"
                                 style="width: 0%"></div>
                         </div>
-                        <p id="draft-notice" class="text-[11px] text-gray-400 mt-2">Perubahan belum disimpan sebagai draf.</p>
+                        <p id="draft-notice" class="text-[11px] text-gray-400 mt-2">
+                            {{ $isLocked ? 'Penilaian telah dikirim dan dikunci.' : 'Perubahan belum disimpan sebagai draf.' }}
+                        </p>
                     </div>
 
                     <!-- Breakdown List -->
@@ -263,30 +277,43 @@
                     <h2 class="text-base font-bold text-gray-900">Catatan & Rekomendasi</h2>
                     <p class="text-xs text-gray-500 mt-0.5">Catatan keseluruhan untuk mahasiswa (opsional).</p>
 
-                    <textarea name="catatan_revisi" rows="4"
+                    <textarea name="catatan_revisi" rows="4" @disabled($isLocked)
                         placeholder="Tulis catatan keseluruhan atau rekomendasi revisi..."
-                        class="mt-3 w-full border border-gray-300 rounded-xl p-3.5 text-xs text-gray-800 leading-relaxed focus:outline-none focus:border-[#EE7816] transition">{{ old('catatan_revisi', $catatanUmum) }}</textarea>
+                        class="mt-3 w-full border border-gray-300 rounded-xl p-3.5 text-xs text-gray-800 leading-relaxed focus:outline-none focus:border-[#EE7816] transition disabled:bg-gray-50 disabled:text-gray-500">{{ old('catatan_revisi', $catatanUmum) }}</textarea>
                 </div>
 
                 <!-- Card 3: Action Buttons -->
                 <div class="bg-[#DFE2E6] rounded-2xl p-5 space-y-3">
-                    <button type="button" id="btn-draft"
-                        class="w-full bg-[#EE7816] hover:bg-[#d9690d] text-white text-xs sm:text-sm font-semibold py-3 rounded-xl transition shadow-2xs cursor-pointer">
-                        Simpan Draf
-                    </button>
+                    @if ($isLocked)
+                        <div class="w-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm font-semibold py-3 rounded-xl text-center">
+                            Penilaian Telah Dikirim
+                        </div>
+                        <p class="text-[11px] text-gray-600 leading-relaxed pt-0.5">
+                            Penilaian Anda sudah tersimpan dan tidak dapat diubah lagi.
+                        </p>
+                    @else
+                        <button type="button" id="btn-draft"
+                            class="w-full bg-[#EE7816] hover:bg-[#d9690d] text-white text-xs sm:text-sm font-semibold py-3 rounded-xl transition shadow-2xs cursor-pointer">
+                            Simpan Draf
+                        </button>
 
-                    <button type="submit" id="btn-submit" disabled
-                        class="w-full bg-[#C7C9C5] text-gray-500 text-xs sm:text-sm font-semibold py-3 rounded-xl transition cursor-not-allowed">
-                        Kirim Penilaian
-                    </button>
+                        <button type="submit" id="btn-submit" disabled
+                            class="w-full bg-[#C7C9C5] text-gray-500 text-xs sm:text-sm font-semibold py-3 rounded-xl transition cursor-not-allowed">
+                            Kirim Penilaian
+                        </button>
 
-                    <p id="action-hint" class="text-[11px] text-gray-500 leading-relaxed pt-0.5">
-                        Lengkapi semua skor untuk mengirim.
-                    </p>
+                        <p id="action-hint" class="text-[11px] text-gray-500 leading-relaxed pt-0.5">
+                            Lengkapi semua skor untuk mengirim.
+                        </p>
+                    @endif
                 </div>
 
             </div>
+        @if ($isLocked)
+        </div>
+        @else
         </form>
+        @endif
         @endif
 
     </div>
@@ -307,6 +334,7 @@
             const draftNotice = document.getElementById('draft-notice');
             const actionHint = document.getElementById('action-hint');
             const leftFooterNotice = document.getElementById('left-footer-notice');
+            const isLocked = @json($isLocked);
             const draftKey = 'laras_draft_penilaian_{{ $hasPengajuan ? $pengajuan->id : "demo" }}';
 
             function formatIndo(num) {
@@ -318,40 +346,45 @@
                 if (!toast) {
                     toast = document.createElement('div');
                     toast.id = 'draft-toast';
-                    toast.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;background:#111827;color:#fff;font-size:12px;font-weight:500;padding:12px 16px;border-radius:12px;box-shadow:0 10px 15px -3px rgba(0,0,0,0.2);transition:opacity 0.25s ease;';
+                    toast.className = 'fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] flex items-center gap-3 rounded-xl border border-line bg-white py-3 px-4 text-ink-panel shadow-lg transition duration-200 sm:inset-x-auto sm:top-24 sm:right-6 sm:bottom-auto sm:w-96';
+                    toast.innerHTML = '<span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-700 text-white" aria-hidden="true"><svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 8 2.5 2.5L12 5" /></svg></span><p class="text-sm font-semibold leading-5 m-0" data-draft-toast-msg></p>';
                     document.body.appendChild(toast);
                 }
-                toast.textContent = message;
-                toast.style.opacity = '1';
+                toast.querySelector('[data-draft-toast-msg]').textContent = message;
+                toast.classList.remove('opacity-0', 'pointer-events-none');
                 clearTimeout(toast._timer);
-                toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2500);
+                toast._timer = setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 3000);
             }
 
-            // Muat draf dari localStorage (menimpa input jika ada draf tersimpan)
-            const savedDraft = localStorage.getItem(draftKey);
-            if (savedDraft) {
-                try {
-                    const draftData = JSON.parse(savedDraft);
-                    inputs.forEach(input => {
-                        if (draftData.scores?.[input.name] !== undefined) {
-                            input.value = draftData.scores[input.name];
+            if (isLocked) {
+                localStorage.removeItem(draftKey);
+            } else {
+                // Muat draf dari localStorage (menimpa input jika ada draf tersimpan)
+                const savedDraft = localStorage.getItem(draftKey);
+                if (savedDraft) {
+                    try {
+                        const draftData = JSON.parse(savedDraft);
+                        inputs.forEach(input => {
+                            if (draftData.scores?.[input.name] !== undefined) {
+                                input.value = draftData.scores[input.name];
+                            }
+                        });
+                        document.querySelectorAll('input[name^="feedback["]').forEach(fb => {
+                            if (draftData.feedback?.[fb.name] !== undefined) {
+                                fb.value = draftData.feedback[fb.name];
+                            }
+                        });
+                        const catatanField = document.querySelector('textarea[name="catatan_revisi"]');
+                        if (catatanField && draftData.catatan !== undefined) {
+                            catatanField.value = draftData.catatan;
                         }
-                    });
-                    document.querySelectorAll('input[name^="feedback["]').forEach(fb => {
-                        if (draftData.feedback?.[fb.name] !== undefined) {
-                            fb.value = draftData.feedback[fb.name];
+                        if (draftNotice) {
+                            draftNotice.textContent = `Draf dimuat (${draftData.savedAt}).`;
+                            draftNotice.classList.remove('text-gray-400');
+                            draftNotice.classList.add('text-[#EE7816]');
                         }
-                    });
-                    const catatanField = document.querySelector('textarea[name="catatan_revisi"]');
-                    if (catatanField && draftData.catatan !== undefined) {
-                        catatanField.value = draftData.catatan;
-                    }
-                    if (draftNotice) {
-                        draftNotice.textContent = `Draf dimuat (${draftData.savedAt}).`;
-                        draftNotice.classList.remove('text-gray-400');
-                        draftNotice.classList.add('text-[#EE7816]');
-                    }
-                } catch (e) { }
+                    } catch (e) { }
+                }
             }
 
             // Simpan draf saat tombol diklik
@@ -453,10 +486,14 @@
                     finalVal.classList.add('text-[#EE7816]', 'text-base');
                     subtotalDesc.textContent = 'Semua kriteria telah diisi (100%). Penilaian siap dikirim.';
 
-                    btnSubmit.disabled = false;
-                    btnSubmit.className = 'w-full bg-[#16A34A] hover:bg-[#15803d] text-white text-xs sm:text-sm font-semibold py-3 rounded-xl transition shadow-2xs cursor-pointer';
-                    actionHint.textContent = 'Semua skor lengkap. Klik Kirim Penilaian untuk mengirimkan hasil ke admin.';
-                    leftFooterNotice.textContent = 'Semua kriteria telah dilengkapi. Silakan tinjau ringkasan di sebelah kanan.';
+                    if (!isLocked && btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.className = 'w-full bg-[#16A34A] hover:bg-[#15803d] text-white text-xs sm:text-sm font-semibold py-3 rounded-xl transition shadow-2xs cursor-pointer';
+                        actionHint.textContent = 'Semua skor lengkap. Klik Kirim Penilaian untuk mengirimkan hasil ke admin.';
+                    }
+                    leftFooterNotice.textContent = isLocked
+                        ? 'Penilaian Anda sudah terkirim dan terkunci.'
+                        : 'Semua kriteria telah dilengkapi. Silakan tinjau ringkasan di sebelah kanan.';
                 } else {
                     finalVal.textContent = '—';
                     finalVal.classList.remove('text-[#EE7816]', 'text-base');
@@ -464,9 +501,11 @@
                     subtotalDesc.textContent = `Bobot terisi ${filledWeight}% dari total {{ $totalBobot }}%. Nilai akhir akan muncul setelah semua skor diisi.`;
 
                     const remaining = inputs.length - filledCount;
-                    btnSubmit.disabled = true;
-                    btnSubmit.className = 'w-full bg-[#C7C9C5] text-gray-500 text-xs sm:text-sm font-semibold py-3 rounded-xl transition cursor-not-allowed';
-                    actionHint.textContent = `Lengkapi ${remaining} skor lagi untuk mengirim. Draf dapat disimpan dan dilanjutkan nanti; nilai belum dikirim ke admin.`;
+                    if (!isLocked && btnSubmit) {
+                        btnSubmit.disabled = true;
+                        btnSubmit.className = 'w-full bg-[#C7C9C5] text-gray-500 text-xs sm:text-sm font-semibold py-3 rounded-xl transition cursor-not-allowed';
+                        actionHint.textContent = `Lengkapi ${remaining} skor lagi untuk mengirim. Draf dapat disimpan dan dilanjutkan nanti; nilai belum dikirim ke admin.`;
+                    }
                     leftFooterNotice.textContent = `Lengkapi skor ${missingNames.join(', ')} untuk mengirim penilaian.`;
                 }
             }

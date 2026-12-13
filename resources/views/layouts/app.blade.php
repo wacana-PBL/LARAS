@@ -40,6 +40,7 @@
         @yield('content')
     @endisset
 
+    <x-flash-toast />
     @stack('scripts')
 </body>
 </html>

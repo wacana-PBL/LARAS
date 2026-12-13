@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'Role' => CheckRole::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'auth/neon/exchange',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -87,14 +87,24 @@ class DosenController extends Controller
             ])
             ->all();
 
-        $pendingGrades = Pengajuan::forExaminer($dosen->id)
-            ->where(function ($query) {
-                $query->whereHas('jadwal')
-                    ->orWhereHas('seminar_proposal')
-                    ->orWhereHas('skripsi');
+        $pendingGrades = Pengajuan::whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
+            ->where(function ($query) use ($dosen) {
+                $query->where(function ($examinerQuery) use ($dosen) {
+                    $examinerQuery->forExaminer($dosen->id)
+                        ->where(function ($scheduled) {
+                            $scheduled->whereHas('jadwal')
+                                ->orWhereHas('seminar_proposal')
+                                ->orWhereHas('skripsi');
+                        });
+                })->orWhere(function ($supervisorQuery) use ($dosen) {
+                    $supervisorQuery->whereHas('jadwal', fn ($jadwal) => $jadwal->where('pembimbing_hadir', true))
+                        ->withActivePembimbing($dosen->id);
+                });
             })
-            ->whereDoesntHave('detail_penilaian', fn ($query) => $query->where('id_dosen', $dosen->id))
+            ->whereDoesntHave('Detail_penilaian', fn ($query) => $query->where('id_dosen', $dosen->id))
+            ->whereDoesntHave('beritaAcara', fn ($query) => $query->where('status', 'terbit'))
             ->with('mahasiswa')
+            ->latest('id')
             ->get()
             ->map(function (Pengajuan $pengajuan) use ($dosen) {
                 $role = $pengajuan->roleForDosen($dosen->id) ?? 'penguji';

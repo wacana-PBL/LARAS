@@ -21,13 +21,6 @@
             </a>
         </section>
 
-        {{-- Notifikasi Sukses --}}
-        @if (session('success'))
-            <div role="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-800">
-                {{ session('success') }}
-            </div>
-        @endif
-
         {{-- Validasi Error --}}
         @if ($errors->any())
             <div role="alert" class="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800">

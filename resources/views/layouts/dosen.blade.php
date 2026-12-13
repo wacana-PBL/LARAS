@@ -42,6 +42,7 @@
         </div>
     </main>
 
+    <x-flash-toast />
     @stack('scripts')
 </body>
 </html>

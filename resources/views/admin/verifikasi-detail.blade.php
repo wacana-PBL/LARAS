@@ -75,9 +75,6 @@
                 @endif
             </p>
 
-            @if (session('success'))
-                <p role="status" class="mt-3 rounded-lg bg-[#daffe0] p-3 text-[#067400]">{{ session('success') }}</p>
-            @endif
             @if ($errors->any())
                 <div role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-red-700">{{ $errors->first() }}</div>
             @endif

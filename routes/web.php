@@ -8,6 +8,7 @@ use App\Http\Controllers\DosenController;
 use App\Http\Controllers\JadwalController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\MahasiswaController;
+use App\Http\Controllers\NeonRealtimeController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PenilaianController;
 use App\Http\Controllers\PlottingDosenPengajuanController;
@@ -33,6 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/realtime/seal', [NeonRealtimeController::class, 'seal'])->name('neon.realtime.seal');
 
     Route::middleware('Role:mahasiswa')
         ->prefix('mahasiswa')
@@ -110,6 +112,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/berita-acara', [BeritaAcaraController::class, 'index'])->name('berita-acara');
             Route::post('/berita-acara/{pengajuan}/draft', [BeritaAcaraController::class, 'draft'])->name('berita-acara.draft');
             Route::post('/berita-acara/{pengajuan}/terbit', [BeritaAcaraController::class, 'publish'])->name('berita-acara.publish');
+            Route::get('/berita-acara/{pengajuan}/pratinjau', [BeritaAcaraController::class, 'preview'])->name('berita-acara.preview');
+            Route::post('/berita-acara/{pengajuan}/email', [BeritaAcaraController::class, 'kirimEmail'])->name('berita-acara.email');
             Route::get('/berita-acara/{pengajuan}/unduh', [BeritaAcaraController::class, 'download'])->name('berita-acara.download');
             Route::get('/verifikasi/{pengajuan}', [PengajuanController::class, 'detail'])->name('verifikasi.detail');
             Route::patch('/verifikasi/{pengajuan}', [PengajuanController::class, 'decide'])->name('verifikasi.decide');

@@ -12,9 +12,6 @@
             <span class="rounded-lg bg-sand px-4 py-2 font-medium text-ink">{{ $pengajuans->total() }} Menunggu Verifikasi</span>
         </section>
 
-        @if (session('success'))
-            <p role="status" class="mt-5 rounded-lg bg-[#daffe0] p-4 text-[#067400]">{{ session('success') }}</p>
-        @endif
         @if ($errors->any())
             <div role="alert" class="mt-5 rounded-lg bg-red-50 p-4 text-red-700">{{ $errors->first() }}</div>
         @endif

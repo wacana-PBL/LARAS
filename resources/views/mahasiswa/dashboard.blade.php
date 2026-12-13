@@ -251,9 +251,6 @@
                     ])>{{ $labelKelulusan }}</span>
                 </div>
 
-                @if (session('success'))
-                    <p role="status" class="m-0 rounded-lg bg-[#daffe0] p-3 text-[#067400]">{{ session('success') }}</p>
-                @endif
                 @if ($errors->any())
                     <div role="alert" class="rounded-lg bg-red-50 p-3 text-red-700">{{ $errors->first() }}</div>
                 @endif

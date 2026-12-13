@@ -48,6 +48,7 @@
                     $ruang = $j->ruangan
                         ? $j->ruangan->kode_ruangan . ($j->ruangan->nama_gedung ? ' (' . $j->ruangan->nama_gedung . ')' : '')
                         : ($j->lokasi_jadwal ?? '-');
+                    $sudahDinilai = $dosen && $j->pengajuan?->Detail_penilaian?->where('id_dosen', $dosen->id)->isNotEmpty();
 
                     return [
                         'id_pengajuan' => $j->id_pengajuan,
@@ -60,6 +61,7 @@
                         'judul' => $j->pengajuan->judul_penelitian ?? '-',
                         'jenis' => ucwords($j->pengajuan->jenis_pengajuan ?? 'Sidang'),
                         'peran' => $peran,
+                        'sudah_dinilai' => $sudahDinilai,
                     ];
                 });
             @endphp
@@ -85,6 +87,11 @@
                                     class="{{ $jadwal['peran'] === 'Pembimbing' ? 'bg-[#FDE4CE] text-[#EE7816]' : 'bg-blue-100 text-blue-700' }} text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
                                     {{ $jadwal['peran'] }}
                                 </span>
+                                @if ($jadwal['sudah_dinilai'])
+                                    <span class="border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                                        Sudah Dinilai
+                                    </span>
+                                @endif
                             </div>
                             <h3 class="text-sm font-bold text-gray-900">{{ $jadwal['mahasiswa'] }} <span
                                     class="font-normal text-gray-500">({{ $jadwal['nim'] }})</span></h3>
@@ -95,8 +102,8 @@
 
                     <div class="flex items-center justify-end shrink-0">
                         <a href="{{ strtolower($jadwal['jenis']) === 'sidang skripsi' ? route('dosen.penilaian.show', $jadwal['id_pengajuan']) : route('dosen.detail-penilaian.form', $jadwal['id_pengajuan']) }}"
-                            class="bg-[#EE7816] hover:bg-[#d9690d] text-white text-xs font-semibold px-5 py-2.5 rounded-xl transition">
-                            Input Nilai
+                            class="{{ $jadwal['sudah_dinilai'] ? 'bg-gray-100 hover:bg-gray-200 text-gray-800 border border-gray-300' : 'bg-[#EE7816] hover:bg-[#d9690d] text-white' }} text-xs font-semibold px-5 py-2.5 rounded-xl transition">
+                            {{ $jadwal['sudah_dinilai'] ? 'Lihat Nilai' : 'Input Nilai' }}
                         </a>
                     </div>
                 </div>

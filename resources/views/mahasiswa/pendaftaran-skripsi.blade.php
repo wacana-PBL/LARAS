@@ -28,10 +28,6 @@
     @endphp
 
     <x-pembimbing-shell step="skripsi" active="Pendaftaran" title="Pendaftaran Sidang Skripsi" subtitle="Periksa persyaratan dan data pengajuan sebelum mendaftar.">
-        @if (session('success'))
-            <p class="mt-5 rounded-lg bg-green-50 p-4 text-green-800" role="status">{{ session('success') }}</p>
-        @endif
-
         @foreach ($errors->all() as $error)
             <p class="mt-2 text-sm text-red-800" role="alert">{{ $error }}</p>
         @endforeach

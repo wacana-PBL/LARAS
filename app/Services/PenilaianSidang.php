@@ -9,7 +9,7 @@ class PenilaianSidang
 {
     public const KEPUTUSAN = ['lulus', 'lulus bersyarat', 'tidak lulus'];
 
-    public const RELASI = ['mahasiswa', 'jadwal.penilaian.details', 'pembimbing', 'penguji1', 'penguji2', 'penguji3', 'penilaians.details', 'beritaAcara'];
+    public const RELASI = ['mahasiswa', 'jadwal.ruangan', 'jadwal.penilaian.details', 'pembimbing', 'penguji1', 'penguji2', 'penguji3', 'penilaians.details', 'beritaAcara'];
 
     private const RUBRIK = [
         'Kualitas Konsep & Metodologi' => 30,

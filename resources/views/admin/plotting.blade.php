@@ -81,7 +81,6 @@
             <x-pagination :paginator="$pengajuans" label="pengajuan" />
 
             <div class="mt-5 overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_#b8b8b8] max-[761px]:overflow-visible max-[761px]:shadow-none">
-                @if (session('success')) <p class="m-4 rounded bg-green-50 p-3 text-green-800" role="status">{{ session('success') }}</p> @endif
                 @if ($errors->any()) <div class="m-4 rounded bg-red-50 p-3 text-red-800" role="alert"><p class="font-semibold">Penugasan belum disimpan.</p><ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div> @endif
                 <div class="grid h-[46px] grid-cols-[minmax(180px,1.1fr)_repeat(4,minmax(0,1fr))] items-center gap-4 bg-line px-6 max-[1101px]:hidden">
                     <span class="text-sm font-semibold text-muted">MAHASISWA / PENGAJUAN</span>

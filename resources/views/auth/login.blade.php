@@ -17,8 +17,6 @@
                      aria-labelledby="laras-card-title">
                 <h2 id="laras-card-title" class="text-[20px] font-medium leading-[1.2] text-black">Masuk ke akun anda</h2>
 
-                <x-auth-session-status class="mb-4" :status="session('status')" />
-
                 <form class="mt-[61px]" method="POST" action="{{ route('login') }}">
                     @csrf
 

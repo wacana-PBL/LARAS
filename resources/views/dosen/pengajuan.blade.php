@@ -27,10 +27,6 @@
             <p class="text-xs sm:text-sm text-gray-700 mt-1">Pengajuan yang ditugaskan kepada Anda sebagai pembimbing atau penguji.</p>
         </div>
 
-        @if (session('success'))
-            <p class="rounded-xl border border-green-200 bg-green-50 px-5 py-3 text-sm text-green-800" role="status">{{ session('success') }}</p>
-        @endif
-
         @if ($errors->any())
             <div class="rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800" role="alert">
                 <ul class="list-disc pl-5">

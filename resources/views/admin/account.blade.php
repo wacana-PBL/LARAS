@@ -24,10 +24,6 @@
                href="{{ route('admin.plotting') }}">Kembali ke Manajemen Data</a>
         </section>
 
-        @if (session('success'))
-            <p class="mt-5 rounded-lg bg-line px-5 py-3 text-[14px] font-semibold leading-[1.45] text-ink" role="status">{{ session('success') }}</p>
-        @endif
-
         @if ($errors->any())
             <div class="mt-5 rounded-lg bg-red-50 p-4 text-[14px] leading-[1.45] text-red-800" role="alert">
                 <p class="m-0 font-semibold">Data akun belum tersimpan.</p>
