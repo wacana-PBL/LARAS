@@ -73,3 +73,5 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
 | --- | --- | --- |
 | 2026-12-13 | `15bffa1` | deploy awal LARAS Production |
 | 2026-12-13 | `c4ad3e2` | perbaikan 5 bug testing (PR #32), migrasi `rubrik_kriterias`, sesi/cache `file` |
+| 2026-12-13 | `a000479` | tolak dosen usulan ganda dan pengajuan pembimbing dobel (PR #34), tanpa migrasi |
+| 2026-12-13 | `bcf995e` | mahasiswa hanya bisa mengajukan atas nama sendiri dengan status `pending` (PR #35), tanpa migrasi |
