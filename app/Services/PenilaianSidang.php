@@ -9,7 +9,7 @@ class PenilaianSidang
 {
     public const KEPUTUSAN = ['lulus', 'lulus bersyarat', 'tidak lulus'];
 
-    public const RELASI = ['mahasiswa', 'jadwal.penilaian.details', 'plotting_dosen_pengajuan.dosen', 'penilaians.details', 'beritaAcara'];
+    public const RELASI = ['mahasiswa', 'jadwal.penilaian.details', 'pembimbing', 'penguji1', 'penguji2', 'penguji3', 'penilaians.details', 'beritaAcara'];
 
     private const RUBRIK = [
         'Kualitas Konsep & Metodologi' => 30,
@@ -25,10 +25,10 @@ class PenilaianSidang
             $roles[] = 'pembimbing';
         }
 
+        $assigned = $pengajuan->assignedRoles();
+
         return collect($roles)->mapWithKeys(fn ($role) => [
-            $role => $pengajuan->plotting_dosen_pengajuan->first(
-                fn ($plot) => $plot->role === $role && $plot->status_plotting !== 'ditolak'
-            ),
+            $role => $assigned->firstWhere('role', $role),
         ]);
     }
 

@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Database\Factories\PengajuanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'semester',
@@ -19,17 +21,38 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'tahun_ajaran',
     'usulan_dosen_pembimbing',
     'is_active',
+    'id_pembimbing',
+    'status_pembimbing',
+    'id_penguji_1',
+    'status_penguji_1',
+    'id_penguji_2',
+    'status_penguji_2',
+    'id_penguji_3',
+    'status_penguji_3',
 ])]
 class Pengajuan extends Model
 {
     /** @use HasFactory<PengajuanFactory> */
     use HasFactory;
 
+    public const ROLE_COLUMNS = [
+        'pembimbing' => ['id_pembimbing', 'status_pembimbing'],
+        'penguji 1' => ['id_penguji_1', 'status_penguji_1'],
+        'penguji 2' => ['id_penguji_2', 'status_penguji_2'],
+        'penguji 3' => ['id_penguji_3', 'status_penguji_3'],
+    ];
+
+    public const ROLE_RELATIONS = ['pembimbing', 'penguji1', 'penguji2', 'penguji3'];
+
     protected $fillable = [
         'semester', 'status_pengajuan', 'status_kelulusan', 'tanggal_lulus',
         'judul_penelitian', 'jenis_pengajuan',
         'id_mahasiswa', 'tahun_ajaran', 'usulan_dosen_pembimbing',
         'alasan_penolakan', 'is_active',
+        'id_pembimbing', 'status_pembimbing',
+        'id_penguji_1', 'status_penguji_1',
+        'id_penguji_2', 'status_penguji_2',
+        'id_penguji_3', 'status_penguji_3',
     ];
 
     protected function casts(): array
@@ -85,8 +108,138 @@ class Pengajuan extends Model
         return $this->hasOne(BeritaAcara::class, 'id_pengajuan');
     }
 
-    public function plotting_dosen_pengajuan(): HasMany
+    public function pembimbing(): BelongsTo
     {
-        return $this->hasMany(Plotting_Dosen_Pengajuan::class, 'id_pengajuan');
+        return $this->belongsTo(Dosen::class, 'id_pembimbing', 'id');
+    }
+
+    public function penguji1(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'id_penguji_1', 'id');
+    }
+
+    public function penguji2(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'id_penguji_2', 'id');
+    }
+
+    public function penguji3(): BelongsTo
+    {
+        return $this->belongsTo(Dosen::class, 'id_penguji_3', 'id');
+    }
+
+    public function dosenByRole(string $role): ?Dosen
+    {
+        $relation = match ($role) {
+            'pembimbing' => 'pembimbing',
+            'penguji 1' => 'penguji1',
+            'penguji 2' => 'penguji2',
+            'penguji 3' => 'penguji3',
+            default => null,
+        };
+
+        return $relation ? $this->{$relation} : null;
+    }
+
+    public function dosenIdByRole(string $role): ?int
+    {
+        if (! isset(self::ROLE_COLUMNS[$role])) {
+            return null;
+        }
+
+        [$idColumn] = self::ROLE_COLUMNS[$role];
+
+        return $this->{$idColumn} !== null ? (int) $this->{$idColumn} : null;
+    }
+
+    public function statusByRole(string $role): ?string
+    {
+        if (! isset(self::ROLE_COLUMNS[$role])) {
+            return null;
+        }
+
+        [, $statusColumn] = self::ROLE_COLUMNS[$role];
+
+        return $this->{$statusColumn};
+    }
+
+    public function roleForDosen(int $dosenId): ?string
+    {
+        foreach (self::ROLE_COLUMNS as $role => [$idColumn]) {
+            if ((int) ($this->{$idColumn} ?? 0) === $dosenId) {
+                return $role;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return Collection<int, object{role: string, id_dosen: int, status_plotting: string, dosen: ?Dosen}>
+     */
+    public function assignedRoles(bool $excludeRejected = true): Collection
+    {
+        $items = collect();
+
+        foreach (self::ROLE_COLUMNS as $role => [$idColumn, $statusColumn]) {
+            $dosenId = $this->{$idColumn};
+            if ($dosenId === null) {
+                continue;
+            }
+
+            $status = $this->{$statusColumn} ?? 'pending';
+            if ($excludeRejected && $status === 'ditolak') {
+                continue;
+            }
+
+            $items->push((object) [
+                'role' => $role,
+                'id_dosen' => (int) $dosenId,
+                'status_plotting' => $status,
+                'dosen' => $this->dosenByRole($role),
+            ]);
+        }
+
+        return $items;
+    }
+
+    public function scopeForDosen(Builder $query, int $dosenId, bool $excludeRejected = false): Builder
+    {
+        return $query->where(function (Builder $outer) use ($dosenId, $excludeRejected) {
+            foreach (self::ROLE_COLUMNS as [$idColumn, $statusColumn]) {
+                $outer->orWhere(function (Builder $q) use ($idColumn, $statusColumn, $dosenId, $excludeRejected) {
+                    $q->where($idColumn, $dosenId);
+                    if ($excludeRejected) {
+                        $q->where(fn (Builder $sq) => $sq->whereNull($statusColumn)->orWhere($statusColumn, '!=', 'ditolak'));
+                    }
+                });
+            }
+        });
+    }
+
+    public function scopeForExaminer(Builder $query, int $dosenId, bool $excludeRejected = true): Builder
+    {
+        return $query->where(function (Builder $outer) use ($dosenId, $excludeRejected) {
+            foreach (['penguji 1', 'penguji 2', 'penguji 3'] as $role) {
+                [$idColumn, $statusColumn] = self::ROLE_COLUMNS[$role];
+                $outer->orWhere(function (Builder $q) use ($idColumn, $statusColumn, $dosenId, $excludeRejected) {
+                    $q->where($idColumn, $dosenId);
+                    if ($excludeRejected) {
+                        $q->where(fn (Builder $sq) => $sq->whereNull($statusColumn)->orWhere($statusColumn, '!=', 'ditolak'));
+                    }
+                });
+            }
+        });
+    }
+
+    public function scopeWithActivePembimbing(Builder $query, ?int $dosenId = null): Builder
+    {
+        if ($dosenId !== null) {
+            $query->where('id_pembimbing', $dosenId);
+        } else {
+            $query->whereNotNull('id_pembimbing');
+        }
+
+        return $query->where(fn (Builder $q) => $q->whereNull('status_pembimbing')->orWhere('status_pembimbing', '!=', 'ditolak'));
     }
 }
