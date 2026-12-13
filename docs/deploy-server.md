@@ -116,3 +116,4 @@ Data di US berhenti pada 2026-12-13 18:23 UTC; data yang masuk ke Singapura sesu
 | 2026-12-13 | `aa8f62e` | pill profil navbar dikecilkan (PR #37), hanya view, tanpa migrasi |
 | 2026-12-13 | `26010ae` | hanya admin yang menjadwalkan, hapus plotting dosen dan route ubah pengajuan (PR #38), tanpa migrasi |
 | 2026-12-13 | `26010ae` | DB pindah ke Neon Singapura, database `laras_production` (commit sama, tanpa migrasi); query ~730 ms → ~6 ms |
+| 2026-12-13 | `e96a420` | view halaman ruangan admin yang hilang, `/admin/ruangan` tidak lagi 500 (PR #50), tanpa migrasi; pin sebelumnya `386808a` (rollback), backup `/root/backups/laras-ruangan-before-pr50-20261213T230018Z` |
