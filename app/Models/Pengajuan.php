@@ -30,7 +30,7 @@ class Pengajuan extends Model
         'semester', 'status_pengajuan', 'status_kelulusan', 'tanggal_lulus',
         'judul_penelitian', 'jenis_pengajuan',
         'id_mahasiswa', 'tahun_ajaran', 'usulan_dosen_pembimbing',
-        'alasan_penolakan', 'is_active',
+        'alasan_penolakan', 'is_active', 'id_judul_tawaran',
         'id_pembimbing', 'status_pembimbing',
         'id_penguji_1', 'status_penguji_1',
         'id_penguji_2', 'status_penguji_2',
@@ -93,6 +93,11 @@ class Pengajuan extends Model
     public function penolakanPenugasans(): HasMany
     {
         return $this->hasMany(PenolakanPenugasan::class, 'id_pengajuan');
+    }
+
+    public function judulTawaran(): BelongsTo
+    {
+        return $this->belongsTo(JudulTawaran::class, 'id_judul_tawaran', 'id');
     }
 
     public function pembimbing(): BelongsTo
