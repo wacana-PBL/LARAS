@@ -4,6 +4,7 @@ namespace App\View\Components;
 
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Component;
 
 class Navbar extends Component
@@ -15,7 +16,7 @@ class Navbar extends Component
     {
         $items = $items ?: ($variant === 'admin' ? [
             ['label' => 'Dashboard', 'href' => route('admin.dashboard')],
-            ['label' => 'Verifikasi', 'href' => \Illuminate\Support\Facades\Route::has('admin.verifikasi') ? route('admin.verifikasi') : route('admin.pengajuan.antrean')],
+            ['label' => 'Verifikasi', 'href' => Route::has('admin.verifikasi') ? route('admin.verifikasi') : route('admin.pengajuan.antrean')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
             ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
             ['label' => 'Manajemen Data', 'children' => [
@@ -37,10 +38,6 @@ class Navbar extends Component
                 ['label' => 'Pengajuan', 'href' => route('mahasiswa.pengajuan')],
                 ['label' => 'Bimbingan', 'href' => route('mahasiswa.bimbingan')],
                 ['label' => 'Jadwal', 'href' => route('mahasiswa.jadwal')],
-                ['label' => 'Pendaftaran', 'children' => [
-                    ['label' => 'Seminar Proposal', 'href' => route('mahasiswa.pendaftaran.sempro')],
-                    ['label' => 'Sidang Skripsi', 'href' => route('mahasiswa.pendaftaran.skripsi')],
-                ]],
             ],
             default => [
                 ['label' => 'Dashboard', 'href' => route('dashboard')],
@@ -48,13 +45,13 @@ class Navbar extends Component
         });
 
         $this->items = array_map(function (array $item) use ($active) {
-            $children = array_map(fn(array $child) => [
+            $children = array_map(fn (array $child) => [
                 'label' => $child['label'],
                 'href' => $child['href'],
                 'active' => rtrim(request()->url(), '/') === rtrim($child['href'], '/'),
             ], $item['children'] ?? []);
 
-            $childActive = count(array_filter($children, fn(array $child) => $child['active'])) > 0;
+            $childActive = count(array_filter($children, fn (array $child) => $child['active'])) > 0;
 
             return [
                 'label' => $item['label'],
@@ -95,7 +92,7 @@ class Navbar extends Component
                 'body' => 'Lampiran hasil pengujian belum diunggah.',
                 'time' => '6 jam lalu',
                 'unread' => false,
-                'href' => route('mahasiswa.bimbingan') . '#notif-perbaikan-skripsi',
+                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-skripsi',
             ],
             [
                 'title' => 'Judul proposal disetujui',

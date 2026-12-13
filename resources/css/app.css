@@ -197,4 +197,10 @@
         outline: 2px solid var(--color-brand);
         outline-offset: 3px;
     }
+
+    /* Edge/IE punya tombol mata bawaan; kolom password kita memakai <x-password-toggle>. */
+    input[type='password']::-ms-reveal,
+    input[type='password']::-ms-clear {
+        display: none;
+    }
 }

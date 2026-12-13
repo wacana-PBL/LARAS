@@ -45,22 +45,32 @@
                     <div class="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-[15px] max-[1101px]:grid-cols-1 max-[1101px]:gap-3.5">
                         <div class="flex min-w-0 flex-col">
                             <label class="text-base font-light leading-[30px] text-ink" for="bmb-date">Tanggal Bimbingan</label>
-                            <input class="h-[45px] rounded-[15px] border-0 bg-white px-4 text-base font-light leading-[normal] text-ink outline-offset-2 placeholder:text-[#555b65]"
+                            <input class="h-[45px] w-full min-w-0 appearance-none rounded-[15px] border-0 bg-white px-4 text-base font-light leading-[normal] text-ink outline-offset-2 placeholder:text-[#555b65]"
                                    id="bmb-date" name="tanggal_konsultasi" type="date" value="{{ old('tanggal_konsultasi') }}" required>
                         </div>
 
                         <div class="flex min-w-0 flex-col">
                             <label class="text-base font-light leading-[30px] text-ink" for="bmb-lecturer">Pengajuan &amp; Dosen Pembimbing</label>
-                            <select class="h-[45px] rounded-[15px] border-0 bg-white px-4 text-base font-light text-ink" id="bmb-lecturer" name="id_pengajuan" required>
-                                @foreach ($pengajuans as $pengajuan)
-                                    <option value="{{ $pengajuan->id }}" @selected(old('id_pengajuan') == $pengajuan->id)>{{ $pengajuan->judul_penelitian }} — {{ $pengajuan->pembimbing?->nama_dosen }}</option>
-                                @endforeach
-                            </select>
+                            <div class="relative">
+                                <select class="h-[45px] w-full min-w-0 cursor-pointer appearance-none truncate rounded-[15px] border-0 bg-white pr-11 pl-4 text-base font-light text-ink" id="bmb-lecturer" name="id_pengajuan" required>
+                                    @foreach ($pengajuans as $pengajuan)
+                                        <option value="{{ $pengajuan->id }}" @selected(old('id_pengajuan') == $pengajuan->id)>{{ $pengajuan->judul_penelitian }} — {{ $pengajuan->pembimbing?->nama_dosen }}</option>
+                                    @endforeach
+                                </select>
+                                <svg class="pointer-events-none absolute top-1/2 right-4 h-[7px] w-[14px] -translate-y-1/2 text-ink" viewBox="0 0 14 7" fill="none" aria-hidden="true">
+                                    <path d="M1 1l6 5 6-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </div>
                         </div>
 
                         <div class="flex min-w-0 flex-col">
                             <label class="text-base font-light leading-[30px] text-ink" for="bmb-method">Metode Bimbingan</label>
-                            <select class="h-[45px] rounded-[15px] border-0 bg-white px-4 text-base font-light text-ink" id="bmb-method" name="metode_konsultasi"><option value="online">Online</option><option value="offline" @selected(old('metode_konsultasi') === 'offline')>Offline</option></select>
+                            <div class="relative">
+                                <select class="h-[45px] w-full min-w-0 cursor-pointer appearance-none rounded-[15px] border-0 bg-white pr-11 pl-4 text-base font-light text-ink" id="bmb-method" name="metode_konsultasi"><option value="online">Online</option><option value="offline" @selected(old('metode_konsultasi') === 'offline')>Offline</option></select>
+                                <svg class="pointer-events-none absolute top-1/2 right-4 h-[7px] w-[14px] -translate-y-1/2 text-ink" viewBox="0 0 14 7" fill="none" aria-hidden="true">
+                                    <path d="M1 1l6 5 6-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </div>
                         </div>
                     </div>
                     <label class="mt-[15px] block text-base font-light leading-[30px] text-ink" for="bmb-topic">Topik &amp; Catatan Pembahasan Bimbingan</label>

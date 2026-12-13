@@ -100,7 +100,7 @@
                     <p class="m-0 text-[32px] font-normal leading-[1.1] tabular-nums text-black max-[901px]:mt-[14px] max-[901px]:text-[27px] max-[421px]:text-[26px]">{{ $jadwalSidang }}</p>
                 </article>
 
-                <article class="mt-5 flex min-h-[227px] flex-col rounded-[15px] bg-line p-[11px_24px_24px_14px] max-[901px]:mt-0 max-[901px]:min-h-0 max-[901px]:p-[18px_18px_22px] max-[761px]:min-h-0">
+                <article class="mt-5 flex min-h-[227px] flex-col rounded-[15px] bg-line p-[19px_24px_24px_31px] max-[901px]:mt-0 max-[901px]:min-h-0 max-[901px]:p-[18px_18px_22px] max-[761px]:min-h-0">
                     <h2 class="m-0 text-[20px] font-medium leading-none text-black max-[901px]:text-[17px] max-[421px]:text-[16px]">Dosen Pembimbing</h2>
                     <dl class="mt-9 grid gap-[35px] max-[901px]:mt-[18px] max-[901px]:gap-3">
                         @forelse ($pembimbing as $dosen)
@@ -116,12 +116,12 @@
                     </dl>
                 </article>
 
-                <article class="mt-5 flex min-h-[227px] flex-col rounded-[15px] bg-line p-[11px_24px_24px_14px] max-[901px]:mt-0 max-[901px]:min-h-0 max-[901px]:p-[18px_18px_22px] max-[761px]:min-h-0">
+                <article class="mt-5 flex min-h-[227px] flex-col rounded-[15px] bg-line p-[19px_24px_24px_31px] max-[901px]:mt-0 max-[901px]:min-h-0 max-[901px]:p-[18px_18px_22px] max-[761px]:min-h-0">
                     <h2 class="m-0 text-[20px] font-medium leading-none text-black max-[901px]:text-[17px] max-[421px]:text-[16px]">Dewan Penguji Skripsi</h2>
                     @if ($penguji->isNotEmpty())
                         <div class="mt-9 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-[22px] max-[901px]:mt-[18px] max-[901px]:grid-cols-1 max-[901px]:gap-2.5 max-[761px]:gap-2">
                             @foreach ($penguji as $plot)
-                                <div class="flex min-h-[136px] flex-col items-center rounded-[15px] bg-white p-[7px_10px_10px] text-center max-[901px]:min-h-0 max-[901px]:p-[12px_14px] max-[761px]:p-[10px_12px]">
+                                <div class="flex min-h-[136px] flex-col items-center rounded-[15px] bg-white p-[16px_12px_14px] text-center max-[901px]:min-h-0 max-[901px]:p-[12px_14px] max-[761px]:p-[10px_12px]">
                                     <span class="text-[18px] leading-[1.2] text-black max-[901px]:text-[15px]">{{ $plot['label'] }}</span>
                                     <span class="mt-[35px] text-base font-light leading-[1.3] text-black max-[901px]:mt-1.5 max-[901px]:text-[14px]">{{ $plot['nama'] }}</span>
                                 </div>

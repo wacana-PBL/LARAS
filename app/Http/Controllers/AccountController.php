@@ -7,22 +7,27 @@ use App\Models\Mahasiswa;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
 {
-    public function index(){
+    public function index()
+    {
         $user = User::with('dosen', 'mahasiswa')->get();
+
         return view('admin.account', compact('user'));
     }
-    public function store(Request $request){
+
+    public function store(Request $request)
+    {
         $validated = $request->validate([
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|string|in:admin,dosen,mahasiswa',
             'name' => 'required|string|max:255',
             'nim' => 'nullable|required_if:role,mahasiswa|string|max:20',
-            'program_studi' => 'nullable|required_if:role,mahasiswa|string|in:Teknik Informatika,Sistem Informasi,Ilmu Komputer',
-        ]);
+            'program_studi' => ['nullable', 'required_if:role,mahasiswa', 'string', Rule::in(Mahasiswa::PROGRAM_STUDI)],
+        ], $this->pesanValidasiProgramStudi());
 
         DB::transaction(function () use ($validated) {
             $user = User::create([
@@ -46,18 +51,20 @@ class AccountController extends Controller
                 ]);
             }
         });
+
         return redirect()->back()->with('success', 'Akun berhasil ditambahkan.');
     }
 
-    public function update(Request $request, User $user){
+    public function update(Request $request, User $user)
+    {
         $validated = $request->validate([
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
             'password' => 'nullable|string|min:8|confirmed',
             'role' => 'required|string|in:admin,dosen,mahasiswa',
             'name' => 'required|string|max:255',
             'nim' => 'nullable|required_if:role,mahasiswa|string|max:20',
-            'program_studi' => 'nullable|required_if:role,mahasiswa|string|in:Teknik Informatika,Sistem Informasi,Ilmu Komputer',
-        ]);
+            'program_studi' => ['nullable', 'required_if:role,mahasiswa', 'string', Rule::in(Mahasiswa::pilihanProgramStudi($user->mahasiswa?->program_studi))],
+        ], $this->pesanValidasiProgramStudi());
 
         DB::transaction(function () use ($validated, $user) {
             $user->update([
@@ -78,10 +85,15 @@ class AccountController extends Controller
                 $mahasiswa->save();
             }
         });
-        return redirect()->back()->with('success', 'Akun berhasil diperbarui.');
+        $message = isset($validated['password'])
+            ? 'Akun berhasil diperbarui dan kata sandi telah direset.'
+            : 'Akun berhasil diperbarui.';
+
+        return redirect()->back()->with('success', $message);
     }
 
-    public function destroy(Request $request, User $user){
+    public function destroy(Request $request, User $user)
+    {
         DB::transaction(function () use ($user) {
             if ($user->role === 'dosen') {
                 Dosen::where('id_pengguna', $user->id)->delete();
@@ -90,6 +102,18 @@ class AccountController extends Controller
             }
             $user->delete();
         });
+
         return redirect()->back()->with('success', 'Akun berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function pesanValidasiProgramStudi(): array
+    {
+        return [
+            'program_studi.required_if' => 'Pilih program studi untuk akun mahasiswa.',
+            'program_studi.in' => 'Program studi harus salah satu dari: '.implode(', ', Mahasiswa::PROGRAM_STUDI).'.',
+        ];
     }
 }

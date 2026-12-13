@@ -19,11 +19,11 @@
         <x-navbar :active="$active" />
 
         <div class="pr-[27px] pl-5 max-[1101px]:pr-0 max-[1101px]:pl-0">
-            <nav class="mt-[43px] flex h-12 items-end gap-[51px] border-b border-stage max-[1101px]:mt-[26px] max-[1101px]:h-11 max-[1101px]:gap-6 max-[1101px]:overflow-x-auto max-[761px]:mt-[22px] max-[761px]:gap-[18px] max-[421px]:gap-3.5"
+            <nav class="mt-[43px] flex h-12 items-end gap-[51px] border-b border-stage max-[1101px]:mt-[26px] max-[1101px]:h-11 max-[1101px]:gap-6 max-[1101px]:overflow-x-auto max-[761px]:mt-[22px] max-[761px]:gap-[18px] max-[421px]:gap-3"
                  aria-label="Tahap pembimbing">
                 @foreach ($tabs as $key => $tab)
                     <a @class([
-                        'relative pb-1.5 text-[20px] leading-6 whitespace-nowrap transition-colors max-[1101px]:text-[16px] max-[421px]:text-[14px]',
+                        'relative pb-1.5 text-[20px] leading-6 whitespace-nowrap transition-colors max-[1101px]:text-[16px] max-[421px]:text-[13px]',
                         'font-semibold text-brand after:absolute after:inset-x-0 after:-bottom-[7px] after:h-0.5 after:bg-brand' => $step === $key,
                         'text-ink hover:text-brand' => $step !== $key,
                     ])
