@@ -76,7 +76,7 @@ class PenjadwalanTest extends TestCase
         $plot = route('admin.plotting.update', $second['id_pengajuan']);
         $assignment = ['assignments' => ['penguji 2' => $first['id_dosen']]];
         $this->put($plot, $assignment)->assertSessionHasErrors('id_dosen');
-        $this->assertDatabaseCount('plotting__dosen__pengajuans', 0);
+        $this->assertNull(Pengajuan::findOrFail($second['id_pengajuan'])->id_penguji_2);
         $edit = route('admin.update.jadwal', Jadwal::where('id_pengajuan', $second['id_pengajuan'])->first());
         $second['tanggal_jadwal'] = now()->addDays(2)->toDateString();
         $this->put($edit, $second)->assertSessionHasNoErrors();
@@ -114,8 +114,10 @@ class PenjadwalanTest extends TestCase
         $second['lokasi_jadwal'] = 'B1';
         $lecturer = Dosen::factory()->create();
         foreach ([[$first, $role], [$second, 'penguji 3']] as [$slot, $assignment]) {
-            Pengajuan::findOrFail($slot['id_pengajuan'])->plotting_dosen_pengajuan()->create([
-                'role' => $assignment, 'id_dosen' => $lecturer->id,
+            [$idColumn, $statusColumn] = Pengajuan::ROLE_COLUMNS[$assignment];
+            Pengajuan::findOrFail($slot['id_pengajuan'])->update([
+                $idColumn => $lecturer->id,
+                $statusColumn => 'pending',
             ]);
         }
         $first['pembimbing_hadir'] = $role === 'pembimbing';
@@ -129,7 +131,7 @@ class PenjadwalanTest extends TestCase
         $slot['pembimbing_hadir'] = true;
         $this->post(route('admin.store.jadwal'), $slot)->assertSessionHasErrors('pembimbing_hadir');
         $pengajuan = Pengajuan::findOrFail($slot['id_pengajuan']);
-        $pengajuan->plotting_dosen_pengajuan()->create(['role' => 'pembimbing', 'id_dosen' => $slot['id_dosen']]);
+        $pengajuan->update(['id_pembimbing' => $slot['id_dosen'], 'status_pembimbing' => 'pending']);
         $this->post(route('admin.store.jadwal'), $slot)->assertSessionHasNoErrors();
         $slot['pembimbing_hadir'] = false;
         $this->put(route('admin.update.jadwal', Jadwal::first()), $slot)->assertSessionHasErrors('pembimbing_hadir');

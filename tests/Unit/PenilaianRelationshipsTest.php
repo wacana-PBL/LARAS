@@ -17,8 +17,8 @@ class PenilaianRelationshipsTest extends TestCase
     {
         $dosen = new Dosen;
 
-        $this->assertInstanceOf(HasMany::class, $dosen->plotting_dosen_pengajuan());
-        $this->assertSame('id_dosen', $dosen->plotting_dosen_pengajuan()->getForeignKeyName());
+        $this->assertInstanceOf(HasMany::class, $dosen->pengajuanPembimbing());
+        $this->assertSame('id_pembimbing', $dosen->pengajuanPembimbing()->getForeignKeyName());
 
         $this->assertInstanceOf(HasMany::class, $dosen->detailPenilaians());
         $this->assertSame('id_dosen', $dosen->detailPenilaians()->getForeignKeyName());

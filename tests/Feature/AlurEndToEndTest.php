@@ -118,9 +118,9 @@ class AlurEndToEndTest extends TestCase
             $this->assertSame('approved', $bimbingan->fresh()->status_pengajuan);
             $this->assertEquals($quota, $supervisor->fresh()->kuota_bimbingan); return 'HTTP 302; approved; kuota='.$quota;
         });
-        $this->bridges[] = 'Observasi approval: status='.$bimbingan->fresh()->status_pengajuan.'; plotting='.$bimbingan->plotting_dosen_pengajuan()->count().'; kuota '.$quota.' -> '.$supervisor->fresh()->kuota_bimbingan;
-        if (! $bimbingan->plotting_dosen_pengajuan()->exists()) {
-            $bimbingan->plotting_dosen_pengajuan()->create(['id_dosen' => $supervisor->id, 'role' => 'pembimbing', 'status_plotting' => 'pending']);
+        $this->bridges[] = 'Observasi approval: status='.$bimbingan->fresh()->status_pengajuan.'; pembimbing='.($bimbingan->fresh()->id_pembimbing ? 1 : 0).'; kuota '.$quota.' -> '.$supervisor->fresh()->kuota_bimbingan;
+        if (! $bimbingan->fresh()->id_pembimbing) {
+            $bimbingan->update(['id_pembimbing' => $supervisor->id, 'status_pembimbing' => 'pending']);
             $this->bridges[] = '1d: plotting pembimbing fixture ditambahkan supaya endpoint logbook dapat diuji.';
         }
         $this->check('3-neg', 'Kurang dari 3 konsultasi: 422 dan pesan validasi, tanpa dokumen', function () use ($student) {
@@ -217,7 +217,7 @@ class AlurEndToEndTest extends TestCase
             $this->actingAs($admin)->patch('/admin/verifikasi/'.$sidang->id, ['status_pengajuan' => 'approved'])->assertRedirect()->assertSessionHasNoErrors();
             $this->put('/admin/plotting/'.$sidang->id, ['assignments' => $assignments])->assertRedirect()->assertSessionHasNoErrors();
             $this->post('/admin/store/jadwal', $sidangSlot)->assertRedirect()->assertSessionHasNoErrors();
-            $this->assertSame(4, $sidang->plotting_dosen_pengajuan()->count()); return 'HTTP 302; approved; panel=4; jadwal tersimpan';
+            $this->assertSame(4, $sidang->fresh()->assignedRoles()->count()); return 'HTTP 302; approved; panel=4; jadwal tersimpan';
         });
         foreach (['7-room' => ['id_ruangan', $rooms[0]->id], '7-dosen' => ['id_dosen', $rooms[1]->id]] as $no => [$error, $room]) {
             $this->check($no, 'Bentrok jadwal sidang ditolak', function () use ($admin, $other, $sidangSlot, $room, $error) {

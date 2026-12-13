@@ -21,10 +21,14 @@ class SidangSkripsiTest extends TestCase
         $sidang = Pengajuan::factory()->create(['jenis_pengajuan' => 'sidang skripsi']);
         Jadwal::factory()->create(['id_pengajuan' => $sidang->id, 'pembimbing_hadir' => true]);
         $panel = [];
+        $updates = [];
         foreach (['penguji 1', 'penguji 2', 'penguji 3', 'pembimbing'] as $role) {
             $panel[$role] = Dosen::factory()->create();
-            $sidang->plotting_dosen_pengajuan()->create(['role' => $role, 'id_dosen' => $panel[$role]->id]);
+            [$idColumn, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
+            $updates[$idColumn] = $panel[$role]->id;
+            $updates[$statusColumn] = 'pending';
         }
+        $sidang->update($updates);
         $admin = User::factory()->create(['role' => 'admin']);
         $penilaian = route('dosen.penilaian.show', $sidang);
         $draft = route('admin.berita-acara.draft', $sidang);
@@ -90,13 +94,14 @@ class SidangSkripsiTest extends TestCase
         $sidang = Pengajuan::factory()->create(['jenis_pengajuan' => 'sidang skripsi']);
         Jadwal::factory()->create(['id_pengajuan' => $sidang->id, 'pembimbing_hadir' => false]);
         $pembimbing = Dosen::factory()->create();
-        $sidang->plotting_dosen_pengajuan()->create(['role' => 'pembimbing', 'id_dosen' => $pembimbing->id]);
+        $sidang->update(['id_pembimbing' => $pembimbing->id, 'status_pembimbing' => 'pending']);
         $url = route('dosen.penilaian.show', $sidang);
 
         $this->actingAs($pembimbing->user)->getJson($url)->assertNotFound();
         foreach (['penguji 1', 'penguji 2', 'penguji 3'] as $role) {
             $dosen = Dosen::factory()->create();
-            $sidang->plotting_dosen_pengajuan()->create(['role' => $role, 'id_dosen' => $dosen->id]);
+            [$idColumn, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
+            $sidang->update([$idColumn => $dosen->id, $statusColumn => 'pending']);
             $keys = array_keys($this->actingAs($dosen->user)->getJson($url)->json('data.rubrik'));
             $this->putJson($url, ['scores' => array_fill_keys($keys, 90), 'keputusan' => 'lulus'])
                 ->assertOk()->assertJsonPath('data.lengkap', $role === 'penguji 3');

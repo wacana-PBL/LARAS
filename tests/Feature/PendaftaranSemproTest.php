@@ -35,8 +35,12 @@ class PendaftaranSemproTest extends TestCase
         Storage::fake('local');
         $mahasiswa = Mahasiswa::factory()->create();
         $pembimbing = Dosen::factory()->create();
-        $bimbingan = Pengajuan::factory()->create(['id_mahasiswa' => $mahasiswa->id, 'jenis_pengajuan' => 'pembimbing']);
-        $bimbingan->plotting_dosen_pengajuan()->create(['role' => 'pembimbing', 'id_dosen' => $pembimbing->id]);
+        $bimbingan = Pengajuan::factory()->create([
+            'id_mahasiswa' => $mahasiswa->id,
+            'jenis_pengajuan' => 'pembimbing',
+            'id_pembimbing' => $pembimbing->id,
+            'status_pembimbing' => 'pending',
+        ]);
         $data = [
             'id_pengajuan' => $bimbingan->id, 'id_dosen' => $pembimbing->id,
             'status_logbook' => 'approved', 'status_approval' => 'approved', 'status_presensi' => 'hadir',
