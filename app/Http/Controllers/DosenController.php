@@ -93,7 +93,8 @@ class DosenController extends Controller
                     $examinerQuery->forExaminer($dosen->id)
                         ->whereHas('jadwal');
                 })->orWhere(function ($supervisorQuery) use ($dosen) {
-                    $supervisorQuery->whereHas('jadwal', fn ($jadwal) => $jadwal->where('pembimbing_hadir', true))
+                    $supervisorQuery->where('jenis_pengajuan', 'sidang skripsi')
+                        ->whereHas('jadwal', fn ($jadwal) => $jadwal->where('pembimbing_hadir', true))
                         ->withActivePembimbing($dosen->id);
                 });
             })

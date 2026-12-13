@@ -43,8 +43,14 @@ class JadwalController extends Controller
             ->whereHas('pengajuan', function ($query) use ($mahasiswa) {
                 $query->where('id_mahasiswa', $mahasiswa?->id);
             })
-            ->orderBy('tanggal_jadwal', 'asc')
+            ->orderBy('tanggal_jadwal')
+            ->orderBy('waktu_mulai')
             ->get();
+
+        // Sama dengan dashboard: jadwal mulai hari ini lebih dulu, yang sudah lewat tetap tampil di bawah (terbaru dulu).
+        $hariIni = Jadwal::hariIni();
+        [$mendatang, $lewat] = $jadwals->partition(fn (Jadwal $jadwal) => $jadwal->tanggal_jadwal?->toDateString() >= $hariIni);
+        $jadwals = $mendatang->concat($lewat->reverse())->values();
 
         return view('mahasiswa.jadwal', compact('jadwals'));
     }

@@ -133,7 +133,8 @@ Route::middleware('auth')->group(function () {
             // Jadwal Routes
             Route::get('/jadwal', [JadwalController::class, 'index'])->name('jadwal');
             Route::get('/jadwal/{tanggal}', [JadwalController::class, 'show'])->name('jadwal.bulan');
-            Route::get('/pengajuan/antrean', [PengajuanController::class, 'pending'])->name('pengajuan.antrean');
+            // Alamat lama, dipertahankan agar tautan lama tetap jalan.
+            Route::redirect('/pengajuan/antrean', '/admin/verifikasi')->name('pengajuan.antrean');
             Route::get('/create/jadwal/form', [JadwalController::class, 'create'])->name('create.jadwal.form');
             Route::post('/store/jadwal', [JadwalController::class, 'store'])->name('store.jadwal');
             Route::get('/edit/jadwal/{jadwal}', [JadwalController::class, 'edit'])->name('edit.jadwal');

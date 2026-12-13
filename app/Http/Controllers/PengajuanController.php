@@ -102,20 +102,6 @@ class PengajuanController extends Controller
     }
 
     /**
-     * Display a listing of the resource.
-     */
-    public function pending()
-    {
-        $pengajuan = Pengajuan::select('lokasi_ruangan', 'waktu_mulai', 'tanggal')
-            ->where('status_pengajuan', 'pending')->get();
-        if (Auth::user()->role == 'admin') {
-            return view('admin.pengajuan', compact('pengajuan'));
-        }
-
-        return redirect()->route('mahasiswa.pengajuan');
-    }
-
-    /**
      * Daftar pengajuan yang ditugaskan kepada dosen yang sedang masuk.
      */
     public function dosenIndex(Request $request)

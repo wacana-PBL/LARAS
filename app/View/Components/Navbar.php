@@ -15,7 +15,7 @@ class Navbar extends Component
     {
         $items = $items ?: ($variant === 'admin' ? [
             ['label' => 'Dashboard', 'href' => route('admin.dashboard')],
-            ['label' => 'Verifikasi', 'href' => \Illuminate\Support\Facades\Route::has('admin.verifikasi') ? route('admin.verifikasi') : route('admin.pengajuan.antrean')],
+            ['label' => 'Verifikasi', 'href' => route('admin.verifikasi')],
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
             ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
             ['label' => 'Manajemen Data', 'children' => [

@@ -9,6 +9,7 @@ use App\Models\Konsultasi;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\User;
+use App\Services\PenilaianSidang;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +132,8 @@ class MahasiswaController extends Controller
             return null;
         }
 
-        $nilai = $kriteria->sum(fn ($item) => ($item->details->avg('nilai_skor') ?? 0) * ((float) $item->bobot_penilaian / 100));
+        $panelIds = app(PenilaianSidang::class)->panel($sempro)->filter()->pluck('id_dosen');
+        $nilai = $kriteria->sum(fn ($item) => ($item->details->whereIn('id_dosen', $panelIds)->avg('nilai_skor') ?? 0) * ((float) $item->bobot_penilaian / 100));
 
         return round($nilai, 2);
     }
@@ -150,36 +152,12 @@ class MahasiswaController extends Controller
             return null;
         }
 
-        $panelRoles = [
-            'penguji 1' => 'Penguji 1',
-            'penguji 2' => 'Penguji 2',
-            'penguji 3' => 'Penguji 3',
-        ];
-        if ($pengajuan->jadwal?->pembimbing_hadir) {
-            $panelRoles['pembimbing'] = 'Pembimbing';
-        }
-
-        $assigned = $pengajuan->assignedRoles()->keyBy('role');
-        $perDosen = [];
-
-        foreach ($panelRoles as $role => $roleLabel) {
-            $plot = $assigned->get($role);
-            if ($plot && $plot->id_dosen) {
-                $perDosen[$plot->id_dosen] = [
-                    'nama' => $plot->dosen?->nama_dosen ?? 'Dosen',
-                    'peran' => $roleLabel,
-                ];
-            }
-        }
-
-        foreach ($kriteria->flatMap->details as $detail) {
-            if ($detail->id_dosen && ! isset($perDosen[$detail->id_dosen])) {
-                $perDosen[$detail->id_dosen] = [
-                    'nama' => $detail->dosen?->nama_dosen ?? 'Dosen Penilai',
-                    'peran' => 'Penilai',
-                ];
-            }
-        }
+        // Dewan penilai sama dengan syarat berita acara; peran yang belum terisi dihitung belum menilai.
+        $perDosen = app(PenilaianSidang::class)->panel($pengajuan)
+            ->mapWithKeys(fn ($plot, $role) => [($plot?->id_dosen ?? $role) => [
+                'nama' => $plot?->dosen?->nama_dosen ?? 'Belum ditetapkan',
+                'peran' => ucwords($role),
+            ]]);
 
         $perDosenList = collect($perDosen)->map(function ($info, $dosenId) use ($kriteria) {
             $scoredByLecturer = $kriteria->mapWithKeys(function ($item) use ($dosenId) {
@@ -232,9 +210,9 @@ class MahasiswaController extends Controller
             'penilai_masuk' => $penilaiMasuk,
             'total_penilai' => $totalPenilai,
             'lengkap' => $lengkap,
-            'kriteria' => $kriteria->map(function ($item) {
-                $hasScores = $item->details->isNotEmpty();
-                $avg = $hasScores ? (float) $item->details->avg('nilai_skor') : null;
+            'kriteria' => $kriteria->map(function ($item) use ($perDosen) {
+                $details = $item->details->whereIn('id_dosen', $perDosen->keys());
+                $avg = $details->isNotEmpty() ? (float) $details->avg('nilai_skor') : null;
 
                 return [
                     'nama' => $item->kriteria_penilaian ?? 'Kriteria Penilaian',

@@ -21,7 +21,8 @@ class PenilaianController extends Controller
         $pengajuans = Pengajuan::whereIn('jenis_pengajuan', ['seminar proposal', 'sidang skripsi'])
             ->where(function ($query) use ($dosenId) {
                 $query->forExaminer($dosenId)
-                    ->orWhere(fn ($query) => $query->whereHas('jadwal', fn ($jadwal) => $jadwal->where('pembimbing_hadir', true))
+                    ->orWhere(fn ($query) => $query->where('jenis_pengajuan', 'sidang skripsi')
+                        ->whereHas('jadwal', fn ($jadwal) => $jadwal->where('pembimbing_hadir', true))
                         ->withActivePembimbing($dosenId));
             })
             ->with(['mahasiswa', 'beritaAcara', 'penilaians.details'])->latest('id')->paginate(20);
@@ -187,7 +188,9 @@ class PenilaianController extends Controller
             }
 
             $criteria = $pengajuan->penilaians()->get();
-            $details = $pengajuan->detail_penilaian()->get();
+            // Nilai lama dari dosen di luar panel (mis. pembimbing sempro) tetap tersimpan, tetapi tidak dihitung.
+            $panelIds = $this->penilaian->panel($pengajuan)->filter()->pluck('id_dosen');
+            $details = $pengajuan->detail_penilaian()->whereIn('id_dosen', $panelIds)->get();
             $weighted = $criteria->sum(function ($criterion) use ($details) {
                 $average = $details->where('id_penilaian', $criterion->id)->avg('nilai_skor') ?? 0;
 

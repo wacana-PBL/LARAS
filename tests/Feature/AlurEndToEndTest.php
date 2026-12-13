@@ -160,7 +160,7 @@ class AlurEndToEndTest extends TestCase
                 $this->assertSame($before, DB::table('jadwals')->count()); return 'HTTP 302; errors.'.$error.'; jadwals tetap '.$before;
             });
         }
-        $this->check('5', 'Nilai akhir sempro berbobot tampil benar di dashboard', function () use ($sempro, $supervisor, $student) {
+        $this->check('5', 'Nilai akhir sempro berbobot tampil benar di dashboard; pembimbing tidak menilai sempro', function () use ($sempro, $supervisor, $panel, $student) {
             // No sempro rubric creation endpoint: establish four weighted criteria as test precondition.
             $scores = [];
             foreach ([30, 25, 20, 25] as $i => $weight) {
@@ -168,20 +168,22 @@ class AlurEndToEndTest extends TestCase
                 $scores[$criterion->id] = [100, 80, 70, 60][$i];
             }
             $this->actingAs($supervisor->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus'])
+                ->assertNotFound();
+            $this->actingAs($panel[1]->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus'])
                 ->assertOk()->assertJsonPath('data.nilai_akhir', 79);
             $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk()->assertViewHas('nilaiSempro', fn ($value) => (float) $value === 79.0);
-            return 'HTTP 200; nilai akhir=79; dashboard=79';
+            return 'HTTP 404 pembimbing; HTTP 200 penguji 1; nilai akhir=79; dashboard=79';
         });
         $this->check('5b', 'Sempro dengan catatan valid menghasilkan 79 dan dashboard juga 79; dosen tidak bisa input ulang', function () use ($sempro, $supervisor, $panel, $student) {
             $scores = array_combine($sempro->penilaians()->orderBy('id')->pluck('id')->all(), [100, 80, 70, 60]);
-            $this->actingAs($supervisor->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Ubah paksa'])
+            $this->actingAs($panel[1]->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Ubah paksa'])
                 ->assertConflict();
-            $this->actingAs($panel[1]->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Tidak ada revisi'])
+            $this->actingAs($panel[2]->user)->postJson('/dosen/detail-penilaian/'.$sempro->id, ['scores' => $scores, 'keputusan' => 'lulus', 'catatan_revisi' => 'Tidak ada revisi'])
                 ->assertOk()->assertJsonPath('data.nilai_akhir', 79);
             $dashboard = $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk();
             $actual = $dashboard->viewData('nilaiSempro');
             $this->assertEquals(79, $actual, 'Nilai DB berbobot=79 tetapi dashboard='.var_export($actual, true));
-            return 'HTTP 409 resubmit; HTTP 200 penguji 1; DB dan dashboard=79';
+            return 'HTTP 409 resubmit penguji 1; HTTP 200 penguji 2; DB dan dashboard=79';
         });
         $this->check('2-after-sempro', 'Dashboard mempertahankan 3 logbook setelah membuat pengajuan sempro', function () use ($student) {
             $r = $this->actingAs($student->user)->get('/mahasiswa/dashboard')->assertOk();
