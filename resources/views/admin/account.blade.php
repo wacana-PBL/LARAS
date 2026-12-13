@@ -162,14 +162,22 @@
                                         <input class="{{ $field }}" id="edit-nim-{{ $akun->id }}" name="nim" type="text" value="{{ $akun->mahasiswa?->nim }}">
                                     </div>
 
+                                    @php
+                                        $prodiTersimpan = $akun->mahasiswa?->program_studi;
+                                        $prodiLama = \App\Models\Mahasiswa::programStudiLama($prodiTersimpan);
+                                    @endphp
                                     <div>
                                         <label class="{{ $label }}" for="edit-prodi-{{ $akun->id }}">Program studi (untuk mahasiswa)</label>
-                                        <select class="{{ $field }}" id="edit-prodi-{{ $akun->id }}" name="program_studi">
+                                        <select class="{{ $field }}" id="edit-prodi-{{ $akun->id }}" name="program_studi"
+                                                @if ($prodiLama) aria-describedby="edit-prodi-lama-{{ $akun->id }}" @endif>
                                             <option value="">—</option>
-                                            @foreach ($prodi as $text)
-                                                <option value="{{ $text }}" @selected($akun->mahasiswa?->program_studi === $text)>{{ $text }}</option>
+                                            @foreach (\App\Models\Mahasiswa::pilihanProgramStudi($prodiTersimpan) as $text)
+                                                <option value="{{ $text }}" @selected($prodiTersimpan === $text)>{{ $text }}{{ $prodiLama && $text === $prodiTersimpan ? ' (prodi lama)' : '' }}</option>
                                             @endforeach
                                         </select>
+                                        @if ($prodiLama)
+                                            <p class="mt-1 text-[12px] leading-[1.4] text-muted" id="edit-prodi-lama-{{ $akun->id }}">Prodi lama tidak ada di daftar baru. Boleh dibiarkan, atau pilih prodi baru.</p>
+                                        @endif
                                     </div>
 
                                     <div>

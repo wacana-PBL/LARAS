@@ -27,7 +27,7 @@ class AccountController extends Controller
             'name' => 'required|string|max:255',
             'nim' => 'nullable|required_if:role,mahasiswa|string|max:20',
             'program_studi' => ['nullable', 'required_if:role,mahasiswa', 'string', Rule::in(Mahasiswa::PROGRAM_STUDI)],
-        ]);
+        ], $this->pesanValidasiProgramStudi());
 
         DB::transaction(function () use ($validated) {
             $user = User::create([
@@ -63,8 +63,8 @@ class AccountController extends Controller
             'role' => 'required|string|in:admin,dosen,mahasiswa',
             'name' => 'required|string|max:255',
             'nim' => 'nullable|required_if:role,mahasiswa|string|max:20',
-            'program_studi' => ['nullable', 'required_if:role,mahasiswa', 'string', Rule::in(Mahasiswa::PROGRAM_STUDI)],
-        ]);
+            'program_studi' => ['nullable', 'required_if:role,mahasiswa', 'string', Rule::in(Mahasiswa::pilihanProgramStudi($user->mahasiswa?->program_studi))],
+        ], $this->pesanValidasiProgramStudi());
 
         DB::transaction(function () use ($validated, $user) {
             $user->update([
@@ -104,5 +104,16 @@ class AccountController extends Controller
         });
 
         return redirect()->back()->with('success', 'Akun berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function pesanValidasiProgramStudi(): array
+    {
+        return [
+            'program_studi.required_if' => 'Pilih program studi untuk akun mahasiswa.',
+            'program_studi.in' => 'Program studi harus salah satu dari: '.implode(', ', Mahasiswa::PROGRAM_STUDI).'.',
+        ];
     }
 }

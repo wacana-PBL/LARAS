@@ -21,7 +21,38 @@ class Mahasiswa extends Model
      *
      * @var list<string>
      */
-    public const PROGRAM_STUDI = ['Teknik Informatika', 'Sistem Informasi', 'Ilmu Komputer'];
+    public const PROGRAM_STUDI = [
+        'Teknik Informatika',
+        'Teknik Multimedia dan Digital',
+        'Teknik Multimedia dan Jaringan',
+    ];
+
+    /**
+     * Pilihan program studi untuk form: daftar resmi, ditambah nilai yang sedang tersimpan
+     * bila nilai itu dari daftar lama, supaya data lama tetap tampil dan boleh disimpan apa adanya.
+     *
+     * @return list<string>
+     */
+    public static function pilihanProgramStudi(?string $programStudiSaatIni = null): array
+    {
+        $pilihan = self::PROGRAM_STUDI;
+
+        if (self::programStudiLama($programStudiSaatIni)) {
+            $pilihan[] = $programStudiSaatIni;
+        }
+
+        return $pilihan;
+    }
+
+    /**
+     * Apakah nilai program studi tersimpan berasal dari daftar lama (tidak ada di daftar resmi).
+     */
+    public static function programStudiLama(?string $programStudi): bool
+    {
+        return $programStudi !== null
+            && trim($programStudi) !== ''
+            && ! in_array($programStudi, self::PROGRAM_STUDI, true);
+    }
 
     public function pengajuan(): HasMany
     {

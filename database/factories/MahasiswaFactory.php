@@ -21,8 +21,8 @@ class MahasiswaFactory extends Factory
         return [
             'nama_mahasiswa' => fake()->name(),
             'id_pengguna' => User::factory(['role' => 'mahasiswa']),
-            'nim'=> fake()->unique()->numerify('#####'),
-            'program_studi' => fake()->word(),
+            'nim' => fake()->unique()->numerify('#####'),
+            'program_studi' => fake()->randomElement(Mahasiswa::PROGRAM_STUDI),
         ];
     }
 }
