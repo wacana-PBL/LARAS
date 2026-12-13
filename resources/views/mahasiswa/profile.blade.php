@@ -72,8 +72,22 @@
 
                         <div class="flex min-h-[96px] flex-col rounded-[15px] bg-white p-[15px_19px] max-[761px]:min-h-0 max-[421px]:p-[14px_16px]">
                             <label class="text-base font-normal leading-none text-[#555b65] max-[901px]:text-[14px]" for="program_studi">Program studi / Jurusan</label>
-                            <input class="mt-[13px] w-full border-0 bg-transparent p-0 text-[20px] font-normal leading-none text-black focus:ring-0 max-[901px]:text-[17px] max-[421px]:text-[16px]"
-                                   id="program_studi" name="program_studi" type="text" value="{{ old('program_studi', $mahasiswa->program_studi) }}" required>
+                            @php
+                                $prodiDipilih = old('program_studi', $mahasiswa->program_studi);
+                                $prodiLama = \App\Models\Mahasiswa::programStudiLama($mahasiswa->program_studi);
+                            @endphp
+                            <div class="relative mt-[13px]">
+                                <select class="w-full cursor-pointer appearance-none border-0 bg-transparent py-0 pr-8 pl-0 text-[20px] font-normal leading-none text-black focus:ring-0 max-[901px]:text-[17px] max-[421px]:text-[16px]"
+                                        id="program_studi" name="program_studi" required>
+                                    <option value="" disabled @selected(blank($prodiDipilih))>Pilih program studi</option>
+                                    @foreach (\App\Models\Mahasiswa::pilihanProgramStudi($mahasiswa->program_studi) as $text)
+                                        <option value="{{ $text }}" @selected($prodiDipilih === $text)>{{ $text }}{{ $prodiLama && $text === $mahasiswa->program_studi ? ' (prodi lama)' : '' }}</option>
+                                    @endforeach
+                                </select>
+                                <svg class="pointer-events-none absolute top-1/2 right-1 h-[7px] w-[14px] -translate-y-1/2 text-ink" viewBox="0 0 14 7" fill="none" aria-hidden="true">
+                                    <path d="M1 1l6 5 6-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </div>
                             @error('program_studi')
                                 <span class="mt-2 text-[13px] text-red-600">{{ $message }}</span>
                             @enderror
