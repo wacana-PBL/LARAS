@@ -68,6 +68,46 @@ class ReviewFixesTest extends TestCase
         ])->assertConflict();
     }
 
+    public function test_penilaian_sempro_tanpa_keputusan_mengikuti_nilai_akhir(): void
+    {
+        $pembimbing = Dosen::factory()->create();
+        $sempro = Pengajuan::factory()->create([
+            'jenis_pengajuan' => 'seminar proposal',
+            'status_pengajuan' => 'approved',
+            'is_active' => true,
+            'id_pembimbing' => $pembimbing->id,
+            'status_pembimbing' => 'diterima',
+        ]);
+        $jadwal = Jadwal::factory()->create([
+            'id_pengajuan' => $sempro->id,
+            'id_dosen' => $pembimbing->id,
+            'pembimbing_hadir' => true,
+        ]);
+        $kriteria = $sempro->penilaians()->create([
+            'kriteria_penilaian' => 'Metodologi',
+            'bobot_penilaian' => 100,
+            'id_jadwal' => $jadwal->id,
+        ]);
+
+        $this->actingAs($pembimbing->user)
+            ->put(route('dosen.detail-penilaian.update', $sempro), [
+                'scores' => [$kriteria->id => 50],
+                'catatan_revisi' => 'Perbaiki metodologi.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('detail__penilaians', [
+            'id_pengajuan' => $sempro->id,
+            'id_dosen' => $pembimbing->id,
+            'status_kelulusan' => 'tidak lulus',
+        ]);
+        $this->assertDatabaseHas('penilaians', [
+            'id' => $kriteria->id,
+            'status_kelulusan' => 'tidak lulus',
+        ]);
+    }
+
     public function test_plotting_update_mempertahankan_status_dosen_yang_tidak_berubah(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

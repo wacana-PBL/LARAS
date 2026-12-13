@@ -208,11 +208,14 @@ class PenilaianController extends Controller
             });
             $jumlahPenilai = $details->pluck('id_dosen')->filter()->unique()->count();
 
-            $statusKelulusan = $weighted >= 60 ? 'lulus' : 'tidak lulus';
+            $statusKelulusan = $validated['keputusan'] ?? ($weighted >= 60 ? 'lulus' : 'tidak lulus');
             $pengajuan->penilaians()->update([
                 'nilai_akhir' => $weighted,
                 'status_kelulusan' => $statusKelulusan,
             ]);
+            $pengajuan->Detail_penilaian()
+                ->where('id_dosen', $dosen->id)
+                ->update(['status_kelulusan' => $statusKelulusan]);
 
             return [$weighted, $nilaiDosen, $jumlahPenilai, $statusKelulusan];
         }, 3);
