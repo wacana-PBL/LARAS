@@ -24,8 +24,8 @@ class StoreRuanganRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'kode_ruangan' => ['required', 'string', 'max:255', Rule::unique('ruangans', 'kode_ruangan')],
-            'nama_gedung' => ['required', 'string', 'max:255'],
+            'kode_ruangan' => ['bail', 'required', 'string', 'max:255', Rule::unique('ruangans', 'kode_ruangan')],
+            'nama_gedung' => ['bail', 'required', 'string', 'max:255'],
         ];
     }
 }

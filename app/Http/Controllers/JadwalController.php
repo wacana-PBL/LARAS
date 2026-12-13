@@ -11,9 +11,10 @@ use App\Models\Jadwal;
 use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Models\Ruangan;
-use App\Models\User;
 use App\Services\PenilaianSidang;
 use App\Services\Penjadwalan;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -110,42 +111,29 @@ class JadwalController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(User $user, string $tanggal)
+    public function show(Request $request, string $tanggal)
     {
-        [$year, $month] = explode('-', $tanggal);
-        if ($user->role === 'admin') {
-            $jadwals = Jadwal::with(['pengajuan', 'dosen'])
-                ->whereYear('tanggal_jadwal', $year)
-                ->whereMonth('tanggal_jadwal', $month)
-                ->orderBy('tanggal_jadwal', 'asc')
-                ->get();
-        } elseif ($user->role === 'dosen') {
-            $dosen = Dosen::where('id_pengguna', $user->id)->first();
-            $jadwals = Jadwal::with(['pengajuan', 'dosen'])
-                ->where('id_dosen', $dosen->id)
-                ->whereYear('tanggal_jadwal', $year)
-                ->whereMonth('tanggal_jadwal', $month)
-                ->orderBy('tanggal_jadwal', 'asc')
-                ->get();
-        } elseif ($user->role === 'mahasiswa') {
-            $mahasiswa = Mahasiswa::where('id_pengguna', $user->id)->first();
-            $jadwals = Jadwal::with(['pengajuan', 'mahasiswa'])
-                ->whereHas('pengajuan', function ($query) use ($mahasiswa) {
-                    $query->where('id_mahasiswa', $mahasiswa?->id);
-                })
-                ->whereYear('tanggal_jadwal', $year)
-                ->whereMonth('tanggal_jadwal', $month)
-                ->orderBy('tanggal_jadwal', 'asc')
-                ->get();
-        }
+        abort_unless(preg_match('/^\d{4}-(0[1-9]|1[0-2])\z/', $tanggal) === 1, 404);
+        abort_unless($request->user()?->role === 'admin', 403);
 
-        $route = match (Auth::user()->role) {
-            'admin' => 'admin.jadwal',
-            'mahasiswa' => 'mahasiswa.jadwal',
-            'dosen' => 'dosen.jadwal',
-        };
+        $bulan = Carbon::createFromFormat('!Y-m', $tanggal);
+        $awalBulan = $bulan->copy()->startOfMonth()->toDateString();
+        $akhirBulan = $bulan->copy()->endOfMonth()->toDateString();
 
-        return redirect()->route($route, compact('jadwals'))->with('success', 'Jadwal berhasil ditampilkan.');
+        $jadwals = Jadwal::with(['pengajuan.mahasiswa', 'dosen', 'ruangan'])
+            ->whereDate('tanggal_jadwal', '>=', $awalBulan)
+            ->whereDate('tanggal_jadwal', '<=', $akhirBulan)
+            ->orderBy('tanggal_jadwal', 'asc')
+            ->orderBy('waktu_mulai', 'asc')
+            ->get();
+
+        $siapDijadwalkan = Pengajuan::siapDijadwalkan()
+            ->with(['mahasiswa'])
+            ->latest('id')
+            ->get();
+        Pengajuan::muatDosenPeran([...$jadwals->pluck('pengajuan'), ...$siapDijadwalkan]);
+
+        return view('admin.jadwal', compact('jadwals', 'siapDijadwalkan', 'tanggal'));
     }
 
     /**

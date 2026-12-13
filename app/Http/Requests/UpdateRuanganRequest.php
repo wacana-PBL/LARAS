@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRuanganRequest extends FormRequest
 {
@@ -23,8 +24,8 @@ class UpdateRuanganRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nama_gedung' => 'required|string|max:255',
-            'kode_ruangan' => 'required|string|max:255|unique:ruangans,kode_ruangan,' . $this->route('ruangan')->id,
+            'nama_gedung' => ['bail', 'required', 'string', 'max:255'],
+            'kode_ruangan' => ['bail', 'required', 'string', 'max:255', Rule::unique('ruangans', 'kode_ruangan')->ignore($this->route('ruangan'))],
         ];
     }
 }

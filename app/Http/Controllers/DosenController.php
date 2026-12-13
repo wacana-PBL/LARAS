@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreDosenRequest;
+use App\Http\Requests\UpdateDosenRequest;
 use App\Models\Dosen;
 use App\Models\Konsultasi;
 use App\Models\Pengajuan;
-use App\Http\Requests\StoreDosenRequest;
-use App\Http\Requests\UpdateDosenRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -158,17 +158,14 @@ class DosenController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Dosen $dosen, $id)
-    {
-
-    }
+    public function show(Dosen $dosen, $id) {}
 
     /**
      * Show the form for editing the specified resource.
      */
     public function edit(Dosen $dosen)
     {
-       $dosen = Dosen::with('user')->findOrFail($dosen->id);
+        $dosen->loadMissing('user');
 
         return view('dosen.show', compact('dosen'));
     }
@@ -178,25 +175,26 @@ class DosenController extends Controller
      */
     public function update(UpdateDosenRequest $request, Dosen $dosen)
     {
-        $validated = $request->validate([
-            'nama_dosen' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $dosen->user->id,
-            'password' => 'required|string|min:8',
-        ]);
-        $dosen = Dosen::with('user')->findOrFail($dosen->id);
+        $validated = $request->validated();
+        $dosen->loadMissing('user');
 
         DB::transaction(function () use ($validated, $dosen) {
-            $dosen->user->update([
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-            ]);
+            if ($dosen->user) {
+                $userData = ['email' => $validated['email']];
+
+                if (filled($validated['password'] ?? null)) {
+                    $userData['password'] = Hash::make($validated['password']);
+                }
+
+                $dosen->user->update($userData);
+            }
 
             $dosen->update([
                 'nama_dosen' => $validated['nama_dosen'],
             ]);
         });
-        return redirect()->route('dosen.show', $dosen->id)->with('success', 'Dosen berhasil diperbarui.');
 
+        return redirect()->route('admin.edit.dosen', $dosen)->with('success', 'Dosen berhasil diperbarui.');
     }
 
     /**
@@ -204,19 +202,20 @@ class DosenController extends Controller
      */
     public function destroy(Dosen $dosen)
     {
-        if($dosen->id) {
+        if ($dosen->id) {
             $dosen = Dosen::with('user')->findOrFail($dosen->id);
             DB::transaction(function () use ($dosen) {
                 $dosen->user->delete();
                 $dosen->delete();
             });
-        }elseif(!$dosen->id) {
-        DB::transaction(function () {
-            $userIDs = Dosen::pluck('id_pengguna')->filter();
-            Dosen::query()->delete();
-            User::whereIn('id', $userIDs)->delete();
-        });
+        } elseif (! $dosen->id) {
+            DB::transaction(function () {
+                $userIDs = Dosen::pluck('id_pengguna')->filter();
+                Dosen::query()->delete();
+                User::whereIn('id', $userIDs)->delete();
+            });
         }
+
         return redirect()->route('admin.dashboard')->with('success', 'Dosen berhasil dihapus.');
 
     }
