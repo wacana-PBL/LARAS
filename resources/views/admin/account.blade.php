@@ -7,8 +7,11 @@
         $field = 'mt-1 block w-full rounded-lg border border-[#b8b8b8] bg-white px-3 py-2 text-[14px] text-ink';
         $label = 'block text-[12px] leading-[1.4] text-ink';
         $roles = ['admin' => 'Admin', 'dosen' => 'Dosen', 'mahasiswa' => 'Mahasiswa'];
-        $prodi = ['Teknik Informatika', 'Sistem Informasi', 'Ilmu Komputer'];
+        $passwordField = 'block w-full rounded-lg border border-[#b8b8b8] bg-white py-2 pr-11 pl-3 text-[14px] text-ink';
+        $prodi = \App\Models\Mahasiswa::PROGRAM_STUDI;
     @endphp
+
+    <x-flash-toast validation-message="Data akun belum tersimpan." />
 
     <x-admin-shell active="Manajemen Data" padding-bottom="pb-[73px]">
         <section class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[15px] bg-line px-[29px] py-5 max-[761px]:p-[16px_18px]"
@@ -78,12 +81,18 @@
 
                 <div>
                     <label class="{{ $label }}" for="akun-sandi">Kata sandi</label>
-                    <input class="{{ $field }}" id="akun-sandi" name="password" type="password" required autocomplete="new-password">
+                    <div class="relative mt-1">
+                        <input class="{{ $passwordField }}" id="akun-sandi" name="password" type="password" required autocomplete="new-password">
+                        <x-password-toggle for="akun-sandi" />
+                    </div>
                 </div>
 
                 <div>
                     <label class="{{ $label }}" for="akun-sandi-ulang">Ulangi kata sandi</label>
-                    <input class="{{ $field }}" id="akun-sandi-ulang" name="password_confirmation" type="password" required autocomplete="new-password">
+                    <div class="relative mt-1">
+                        <input class="{{ $passwordField }}" id="akun-sandi-ulang" name="password_confirmation" type="password" required autocomplete="new-password">
+                        <x-password-toggle for="akun-sandi-ulang" />
+                    </div>
                 </div>
 
                 <div class="flex items-end justify-end">
@@ -165,12 +174,18 @@
 
                                     <div>
                                         <label class="{{ $label }}" for="edit-sandi-{{ $akun->id }}">Kata sandi baru (kosongkan bila tetap)</label>
-                                        <input class="{{ $field }}" id="edit-sandi-{{ $akun->id }}" name="password" type="password" autocomplete="new-password">
+                                        <div class="relative mt-1">
+                                            <input class="{{ $passwordField }}" id="edit-sandi-{{ $akun->id }}" name="password" type="password" autocomplete="new-password">
+                                            <x-password-toggle for="edit-sandi-{{ $akun->id }}" />
+                                        </div>
                                     </div>
 
                                     <div class="md:col-span-2">
                                         <label class="{{ $label }}" for="edit-sandi-ulang-{{ $akun->id }}">Ulangi kata sandi baru</label>
-                                        <input class="{{ $field }}" id="edit-sandi-ulang-{{ $akun->id }}" name="password_confirmation" type="password" autocomplete="new-password">
+                                        <div class="relative mt-1">
+                                            <input class="{{ $passwordField }}" id="edit-sandi-ulang-{{ $akun->id }}" name="password_confirmation" type="password" autocomplete="new-password">
+                                            <x-password-toggle for="edit-sandi-ulang-{{ $akun->id }}" />
+                                        </div>
                                     </div>
 
                                     <div class="flex justify-end md:col-span-2">
