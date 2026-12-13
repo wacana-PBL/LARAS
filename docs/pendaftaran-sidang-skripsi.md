@@ -49,7 +49,7 @@ $env:LARAS_CONCURRENCY_TEST='1'
 php artisan test --compact tests/Feature/PendaftaranSkripsiConcurrencyTest.php
 ```
 
-Rollback aplikasi: revert commit perbaikan; tidak ada migration untuk rollback. Akun dan data produksi tidak diubah, tidak ada bimbingan sintetis ditambahkan ke produksi, dan branch ini tidak dimerge/deploy sebagai bagian pekerjaan ini.
+Rollback aplikasi: revert commit perbaikan atau pin ulang commit produksi sebelumnya; tidak ada migration untuk rollback. Akun dan data produksi tidak diubah dan tidak ada bimbingan sintetis ditambahkan ke produksi.
 
 ### Hasil verifikasi 14 Desember 2026
 
@@ -57,7 +57,10 @@ Rollback aplikasi: revert commit perbaikan; tidak ada migration untuk rollback. 
 - Matriks fitur skripsi pada PostgreSQL lokal: 30/30 lulus, 178 assertion.
 - Concurrency dua proses PostgreSQL lokal: 1/1 lulus, 9 assertion, termasuk bukti proses kedua menunggu row lock dan tepat satu sidang aktif.
 - Tes fitur setelah penguatan assertion tombol disabled: 30/30 lulus, 178 assertion.
+- Dialog konfirmasi menampilkan nama dan NIM dari profil login; payload `id_mahasiswa`/`nim` tidak mengubahnya (tes baru, kedua endpoint).
+- Setelah rebase ke main `e96a420` (PR #50): 156 tes, 155 lulus, 1 concurrency skipped, 1.519 assertion.
+- QA browser terpisah (Edge headless, 1440 dan 360 px) atas alur daftar sidang sampai berita acara dan status selesai: lulus.
 - Pint dirty dan `git diff --check` bersih; route:list menampilkan GET/HEAD dan POST skripsi khusus.
 - Tes regresi query halaman tetap memenuhi batas yang sudah ada; tidak menaikkan batas tes agar perubahan lulus.
 
-Batas verifikasi: belum menjalankan uji klik melalui browser atau deploy. Perlindungan concurrency diverifikasi pada PostgreSQL dengan isolation default READ COMMITTED, bukan semua driver/isolation database. Tidak menambahkan unique index baru atau mengubah data existing; semua penulisan melalui dua endpoint aplikasi harus tetap memakai service ini. Fixture schema nullable hanya ada dalam satu tes legacy dan tidak masuk migration aplikasi. Penyesuaian format pada tes end-to-end berasal dari Pint yang diwajibkan aturan proyek.
+Batas verifikasi: Perlindungan concurrency diverifikasi pada PostgreSQL dengan isolation default READ COMMITTED, bukan semua driver/isolation database. Tidak menambahkan unique index baru atau mengubah data existing; semua penulisan melalui dua endpoint aplikasi harus tetap memakai service ini. Fixture schema nullable hanya ada dalam satu tes legacy dan tidak masuk migration aplikasi. Penyesuaian format pada tes end-to-end berasal dari Pint yang diwajibkan aturan proyek.
