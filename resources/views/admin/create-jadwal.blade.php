@@ -21,6 +21,13 @@
             </a>
         </section>
 
+        {{-- Notifikasi Sukses --}}
+        @if (session('success'))
+            <div role="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
         {{-- Validasi Error --}}
         @if ($errors->any())
             <div role="alert" class="mt-6 rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800">
@@ -48,12 +55,18 @@
                         <option value="">-- Pilih Mahasiswa &amp; Judul Penelitian --</option>
                         @foreach ($pengajuans as $pengajuan)
                             @php
-                                $plottingInfo = $pengajuan->plotting_dosen_pengajuan
-                                    ->where('status_plotting', '!=', 'ditolak')
+                                $plottingInfo = $pengajuan->assignedRoles()
                                     ->map(fn ($p) => ucwords($p->role) . ': ' . ($p->dosen->nama_dosen ?? '-'))
                                     ->implode(', ');
+                                $plottedExaminer = $pengajuan->penguji1 ?? $pengajuan->penguji2 ?? $pengajuan->penguji3;
+                                $plottedRole = $pengajuan->penguji1 ? 'Penguji 1' : ($pengajuan->penguji2 ? 'Penguji 2' : ($pengajuan->penguji3 ? 'Penguji 3' : ''));
                             @endphp
-                            <option value="{{ $pengajuan->id }}" @selected(old('id_pengajuan') == $pengajuan->id)>
+                            <option
+                                value="{{ $pengajuan->id }}"
+                                data-plotted-examiner-id="{{ $plottedExaminer?->id ?? '' }}"
+                                data-plotted-examiner-name="{{ $plottedExaminer ? $plottedExaminer->nama_dosen . ($plottedExaminer->nip ? ' (' . $plottedExaminer->nip . ')' : '') : '' }}"
+                                data-plotted-role="{{ $plottedRole }}"
+                                @selected(old('id_pengajuan', request()->query('pengajuan')) == $pengajuan->id)>
                                 [{{ ucwords($pengajuan->jenis_pengajuan) }}] {{ $pengajuan->mahasiswa->nama_mahasiswa ?? 'Mahasiswa' }} ({{ $pengajuan->mahasiswa->nim ?? '-' }}) — {{ \Illuminate\Support\Str::limit($pengajuan->judul_penelitian, 60) }} {{ $plottingInfo ? '[' . $plottingInfo . ']' : '' }}
                             </option>
                         @endforeach
@@ -118,15 +131,26 @@
                         <label for="id_dosen" class="block text-sm font-semibold text-ink">
                             Dosen Penguji Utama <span class="text-rose-600">*</span>
                         </label>
-                        <select id="id_dosen" name="id_dosen" required
-                                class="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-ink focus:border-[#EE7816] focus:outline-none">
-                            <option value="">-- Pilih Dosen Penguji Utama --</option>
-                            @foreach ($dosens as $dosen)
-                                <option value="{{ $dosen->id }}" @selected(old('id_dosen') == $dosen->id)>
-                                    {{ $dosen->nama_dosen }} ({{ $dosen->nip ?? '-' }})
-                                </option>
-                            @endforeach
-                        </select>
+                        <input type="hidden" id="plotted_id_dosen" name="id_dosen" value="" disabled>
+                        <div id="plotted-examiner-box" class="mt-2 hidden rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2.5 text-sm text-ink">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span id="plotted-examiner-name" class="font-semibold"></span>
+                                <span id="plotted-examiner-role" class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"></span>
+                            </div>
+                            <p class="mt-0.5 text-xs text-ink/70">Otomatis mengikuti hasil plotting dosen.</p>
+                        </div>
+                        <div id="manual-examiner-wrap">
+                            <select id="id_dosen" name="id_dosen" required
+                                    class="mt-2 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-ink focus:border-[#EE7816] focus:outline-none">
+                                <option value="">-- Pilih Dosen Penguji Utama --</option>
+                                @foreach ($dosens as $dosen)
+                                    <option value="{{ $dosen->id }}" @selected(old('id_dosen') == $dosen->id)>
+                                        {{ $dosen->nama_dosen }} ({{ $dosen->nip ?? '-' }})
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="mt-1 text-xs text-ink/60">Belum ada penguji yang di-plotting — pilih penguji utama atau atur di Plotting Dosen.</p>
+                        </div>
                     </div>
                 </div>
 
@@ -160,4 +184,46 @@
             </form>
         </section>
     </x-admin-shell>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const pengajuanSelect = document.getElementById('id_pengajuan');
+            const plottedInput = document.getElementById('plotted_id_dosen');
+            const plottedBox = document.getElementById('plotted-examiner-box');
+            const plottedName = document.getElementById('plotted-examiner-name');
+            const plottedRole = document.getElementById('plotted-examiner-role');
+            const manualWrap = document.getElementById('manual-examiner-wrap');
+            const manualSelect = document.getElementById('id_dosen');
+
+            const syncExaminer = () => {
+                const option = pengajuanSelect?.selectedOptions?.[0];
+                const examinerId = option?.dataset?.plottedExaminerId || '';
+                const examinerName = option?.dataset?.plottedExaminerName || '';
+                const examinerRole = option?.dataset?.plottedRole || '';
+
+                if (examinerId) {
+                    plottedInput.value = examinerId;
+                    plottedInput.disabled = false;
+                    plottedName.textContent = examinerName;
+                    plottedRole.textContent = examinerRole || 'Penguji Plotting';
+                    plottedBox.classList.remove('hidden');
+
+                    manualWrap.classList.add('hidden');
+                    manualSelect.disabled = true;
+                    manualSelect.required = false;
+                } else {
+                    plottedInput.value = '';
+                    plottedInput.disabled = true;
+                    plottedBox.classList.add('hidden');
+
+                    manualWrap.classList.remove('hidden');
+                    manualSelect.disabled = false;
+                    manualSelect.required = true;
+                }
+            };
+
+            pengajuanSelect?.addEventListener('change', syncExaminer);
+            syncExaminer();
+        });
+    </script>
 @endsection

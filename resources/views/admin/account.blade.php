@@ -100,13 +100,16 @@
             <h2 class="m-0 text-[20px] font-medium leading-[1.5] text-ink" id="akun-daftar">Daftar Akun ({{ $user->count() }})</h2>
             <p class="mt-1 text-[14px] leading-[1.45] text-muted">Buka "Edit" untuk mengubah data, atau "Hapus" untuk menghapus akun.</p>
 
-            <div class="mt-5 space-y-4">
+            <nav id="account-pagination" hidden class="mt-4 flex-col items-center justify-between gap-4 rounded-lg border border-line bg-white px-5 py-4 sm:flex-row" aria-label="Navigasi halaman"></nav>
+
+            <div class="scroll-fade mt-4 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain [contain:paint] px-1 pt-1 pb-1 sm:pb-12 sm:max-h-[calc(100vh_-_320px)]"
+                 data-client-paginate data-per-page="5" data-label="akun" data-paginate-nav="#account-pagination">
                 @forelse ($user as $akun)
                     @php
                         $nama = $akun->dosen?->nama_dosen ?? $akun->mahasiswa?->nama_mahasiswa ?? ucfirst($akun->role);
                     @endphp
 
-                    <article class="rounded-lg bg-white p-5 shadow-[inset_0_0_0_1px_#b8b8b8]">
+                    <article class="rounded-lg bg-white p-5 shadow-[inset_0_0_0_1px_#b8b8b8]" data-paginate-item>
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div class="min-w-0">
                                 <p class="m-0 text-[16px] font-medium leading-[1.5] text-ink break-words">{{ $nama }}</p>

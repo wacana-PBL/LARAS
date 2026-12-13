@@ -15,9 +15,9 @@
                 </p>
             </div>
 
-            <div class="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-medium text-ink/70">
-                Halaman {{ $pengajuans->currentPage() }} dari {{ $pengajuans->lastPage() }} ({{ $pengajuans->total() }} pengajuan)
-            </div>
+            <span class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-sand px-4 text-[15px] font-medium leading-[1.5] whitespace-nowrap text-ink max-[1101px]:h-[38px] max-[1101px]:text-[14px]">
+                {{ $pengajuans->total() }} Pengajuan
+            </span>
         </section>
 
         {{-- Flash & Validation Alerts --}}
@@ -77,8 +77,19 @@
             </button>
         </div>
 
+        @if ($pengajuans->hasPages())
+            <x-pagination :paginator="$pengajuans" label="pengajuan" />
+        @else
+            <nav id="berita-acara-pagination" hidden class="mt-4 flex-col items-center justify-between gap-4 rounded-lg border border-line bg-white px-5 py-4 sm:flex-row" aria-label="Navigasi halaman"></nav>
+        @endif
+
         {{-- Daftar Antrean Berita Acara --}}
-        <section class="mt-4 space-y-4">
+        <section id="berita-acara-list"
+                 class="scroll-fade mt-4 flex min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain [contain:paint] px-1 pt-1 pb-1 sm:pb-12 sm:max-h-[calc(100vh_-_360px)]"
+                 tabindex="0" role="region" aria-label="Daftar berita acara"
+                 @if (! $pengajuans->hasPages())
+                     data-client-paginate data-per-page="5" data-label="pengajuan" data-paginate-nav="#berita-acara-pagination"
+                 @endif>
             @forelse ($pengajuans as $pengajuan)
                 @php
                     $hasil = $rekap[$pengajuan->id];
@@ -92,7 +103,8 @@
                 @endphp
 
                 <article class="ba-card rounded-2xl border border-line bg-white p-5 sm:p-6 transition hover:border-gray-300"
-                         data-status="{{ $statusRaw }}">
+                         data-status="{{ $statusRaw }}"
+                         data-paginate-item>
                     <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                         {{-- Kolom Kiri: Identitas Mahasiswa, Judul & Preview Nilai --}}
                         <div class="min-w-0 flex-1 space-y-3">
@@ -203,17 +215,13 @@
                 </div>
             @endforelse
         </section>
-
-        {{-- Pagination --}}
-        <div class="mt-6">
-            {{ $pengajuans->links() }}
-        </div>
     </x-admin-shell>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const buttons = document.querySelectorAll('.ba-filter');
             const cards = document.querySelectorAll('.ba-card');
+            const list = document.getElementById('berita-acara-list');
 
             buttons.forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -224,8 +232,17 @@
                     btn.className = 'ba-filter cursor-pointer rounded-lg bg-[#EE7816] px-4 py-1.5 text-xs font-semibold text-white transition';
 
                     cards.forEach(card => {
-                        card.classList.toggle('hidden', status !== 'all' && card.dataset.status !== status);
+                        const hidden = status !== 'all' && card.dataset.status !== status;
+                        card.dataset.filterHidden = hidden ? 'true' : 'false';
+
+                        if (!list?.hasAttribute('data-client-paginate')) {
+                            card.classList.toggle('hidden', hidden);
+                        }
                     });
+
+                    if (list?.hasAttribute('data-client-paginate')) {
+                        list.dispatchEvent(new CustomEvent('paginate:refresh'));
+                    }
                 });
             });
         });

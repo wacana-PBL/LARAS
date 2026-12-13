@@ -22,7 +22,7 @@
             </dl>
 
             <h2 class="mt-8 text-lg font-semibold text-ink">Dosen dan konsultasi</h2>
-            @forelse ($pengajuan->plotting_dosen_pengajuan as $plotting)
+            @forelse ($pengajuan->assignedRoles(false) as $plotting)
                 <p class="mt-2 text-ink">{{ $plotting->dosen?->nama_dosen ?? 'Dosen' }} · {{ $plotting->role }} · {{ $plotting->status_plotting }}</p>
             @empty
                 <p class="mt-2 text-slate">Belum ada dosen yang ditugaskan.</p>
@@ -54,11 +54,15 @@
                         <textarea id="alasan-penolakan" name="alasan_penolakan" required maxlength="2000" rows="2" placeholder="Tulis alasan reject / revisi" class="min-w-[280px] rounded-lg border border-line px-3 py-2"></textarea>
                         <button class="rounded-lg border border-red-600 px-5 py-2 text-red-600" type="submit">Tolak / Revisi</button>
                     </form>
-                    <form method="POST" action="{{ route('admin.verifikasi.decide', $pengajuan) }}">
+                    <form id="form-approve-pengajuan-{{ $pengajuan->id }}" method="POST" action="{{ route('admin.verifikasi.decide', $pengajuan) }}">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="status_pengajuan" value="approved">
-                        <button class="rounded-lg bg-brand px-5 py-2 font-semibold text-white" type="submit">Setujui</button>
+                        <button class="cursor-pointer rounded-lg bg-brand px-5 py-2 font-semibold text-white"
+                                type="button"
+                                data-notif-open="notif-konfirmasi-setujui"
+                                data-notif-target="#form-approve-pengajuan-{{ $pengajuan->id }}"
+                                data-notif-subject="{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }} — {{ $pengajuan->judul_penelitian }}">Setujui</button>
                     </form>
                 </div>
             @endif
@@ -119,11 +123,15 @@
                             <input name="catatan_verifikasi" required maxlength="2000" placeholder="Alasan tolak / revisi" class="min-w-[240px] rounded-lg border border-line px-3 py-2">
                             <button class="rounded-lg border border-red-600 px-4 py-2 text-red-600" type="submit">Tolak</button>
                         </form>
-                        <form method="POST" action="{{ route('admin.dokumen.verifikasi', $dokumen) }}" class="mt-2">
+                        <form id="form-terima-dokumen-{{ $dokumen->id }}" method="POST" action="{{ route('admin.dokumen.verifikasi', $dokumen) }}" class="mt-2">
                             @csrf
                             @method('PATCH')
                             <input type="hidden" name="status_verifikasi" value="diterima">
-                            <button class="rounded-lg bg-brand px-4 py-2 font-semibold text-white" type="submit">Terima</button>
+                            <button class="cursor-pointer rounded-lg bg-brand px-4 py-2 font-semibold text-white"
+                                    type="button"
+                                    data-notif-open="notif-konfirmasi-terima-dokumen"
+                                    data-notif-target="#form-terima-dokumen-{{ $dokumen->id }}"
+                                    data-notif-subject="{{ $dokumen->nama_file }}">Terima</button>
                         </form>
                     @endif
                 </div>
@@ -132,4 +140,20 @@
             @endforelse
         </section>
     </x-admin-shell>
+
+    <x-notif-dialog id="notif-konfirmasi-setujui" title="Setujui pengajuan ini?" :actions="[
+        ['label' => 'Batal', 'variant' => 'secondary'],
+        ['label' => 'Ya, setujui', 'act' => 'submit:dynamic'],
+    ]">
+        <p class="m-0">Pengajuan dari <strong data-notif-subject-target></strong> akan disetujui.</p>
+        <p class="m-0">Pastikan data mahasiswa dan usulan dosen sudah sesuai sebelum melanjutkan.</p>
+    </x-notif-dialog>
+
+    <x-notif-dialog id="notif-konfirmasi-terima-dokumen" title="Terima dokumen skripsi final?" :actions="[
+        ['label' => 'Batal', 'variant' => 'secondary'],
+        ['label' => 'Ya, terima dokumen', 'act' => 'submit:dynamic'],
+    ]">
+        <p class="m-0">Dokumen <strong data-notif-subject-target></strong> akan ditandai diterima.</p>
+        <p class="m-0">Pastikan berkas yang diunggah mahasiswa sudah sesuai.</p>
+    </x-notif-dialog>
 @endsection

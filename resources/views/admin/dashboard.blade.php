@@ -66,10 +66,13 @@
                     @endforeach
                 </dl>
 
-                <ul class="mt-4 flex list-none flex-col gap-2 p-0">
+                <nav id="dashboard-kelulusan-pagination" hidden class="mt-4 flex-col items-center justify-between gap-4 rounded-lg border border-line bg-white px-5 py-3 sm:flex-row" aria-label="Navigasi halaman"></nav>
+
+                <ul class="mt-3 flex list-none flex-col gap-2 p-0"
+                    data-client-paginate data-per-page="5" data-label="mahasiswa" data-paginate-nav="#dashboard-kelulusan-pagination">
                     @forelse ($kelulusanDashboard['mahasiswa'] ?? [] as $mahasiswa)
                         @php([$label, $badge] = $statusAkhir[$mahasiswa['status_kelulusan'] ?? ''] ?? ['Status belum tersedia', 'bg-line text-ink'])
-                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
+                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white px-3 py-2" data-paginate-item>
                             <span class="min-w-0 wrap-anywhere">{{ $mahasiswa['nama_mahasiswa'] }}</span>
                             <span class="rounded-lg px-2 py-1 text-sm font-semibold {{ $badge }}">{{ $label }}</span>
                         </li>
