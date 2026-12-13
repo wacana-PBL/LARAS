@@ -31,6 +31,7 @@ class PengajuanController extends Controller
                     ->orWhereNull('id_pembimbing')
                     ->orWhere('status_pembimbing', 'diterima');
             })
+            ->tidakDitolakSemuaDosen()
             ->latest()
             ->paginate(5);
 
@@ -268,7 +269,10 @@ class PengajuanController extends Controller
                     $updates['id_pembimbing'] = $nextDosen->id;
                     $updates['status_pembimbing'] = 'pending';
                 } else {
+                    // Semua dosen usulan (termasuk dosen judul tawaran) menolak: pengajuan selesai sebagai ditolak.
                     $updates['status_pembimbing'] = 'ditolak';
+                    $updates['status_pengajuan'] = 'rejected';
+                    $updates['alasan_penolakan'] = Pengajuan::ALASAN_DITOLAK_SEMUA_DOSEN;
                 }
 
                 $pengajuan->update($updates);
