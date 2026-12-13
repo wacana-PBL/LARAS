@@ -29,13 +29,16 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         $routeName = match ($request->user()->role) {
-            'admin'     => 'admin.dashboard',
+            'admin' => 'admin.dashboard',
             'mahasiswa' => 'mahasiswa.dashboard',
-            'dosen'     => 'dosen.dashboard',
-            default     => 'dashboard',
-};
+            'dosen' => 'dosen.dashboard',
+            default => 'dashboard',
+        };
 
-return redirect()->intended(route($routeName, absolute: false));
+        // A stale tab can set an intended URL for the previous account's role.
+        $request->session()->forget('url.intended');
+
+        return redirect()->route($routeName);
     }
 
     /**
