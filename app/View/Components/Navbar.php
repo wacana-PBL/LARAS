@@ -61,41 +61,7 @@ class Navbar extends Component
             ];
         }, $items);
 
-        $isAdmin = $variant === 'admin' || auth()->user()?->role === 'admin';
-
-        $this->notifications = $isAdmin ? [] : [
-            [
-                'title' => 'Pendaftaran sidang perlu diperbaiki',
-                'body' => 'Lampiran hasil pengujian belum diunggah.',
-                'time' => '6 jam lalu',
-                'unread' => false,
-                'href' => route('mahasiswa.bimbingan').'#notif-perbaikan-skripsi',
-            ],
-            [
-                'title' => 'Judul proposal disetujui',
-                'body' => 'Pengajuan judul kamu sudah diverifikasi Koordinator Program Studi.',
-                'time' => '2 jam lalu',
-                'unread' => true,
-            ],
-            [
-                'title' => 'Jadwal sempro ditetapkan',
-                'body' => 'Seminar proposal: 24 November 2026, 09.00 WIB, Ruang 3.2.',
-                'time' => '5 jam lalu',
-                'unread' => true,
-            ],
-            [
-                'title' => 'Catatan bimbingan baru',
-                'body' => 'Bambang Warsuta meminta revisi Bab 2 sebelum bimbingan berikutnya.',
-                'time' => '1 hari lalu',
-                'unread' => false,
-            ],
-            [
-                'title' => 'Berkas terverifikasi',
-                'body' => 'KRS dan transkrip nilai semester 5 sudah diterima bagian akademik.',
-                'time' => '3 hari lalu',
-                'unread' => false,
-            ],
-        ];
+        $this->notifications = [];
     }
 
     /** @var array<int, array{label: string, href: string, active: bool, children: array<int, array{label: string, href: string, active: bool}>}> */
