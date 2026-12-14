@@ -13,7 +13,7 @@ class AccountController extends Controller
 {
     public function index()
     {
-        $user = User::with('dosen', 'mahasiswa')->get();
+        $user = User::with('dosen', 'mahasiswa')->orderBy('created_at', 'desc')->get();
 
         return view('admin.account', compact('user'));
     }

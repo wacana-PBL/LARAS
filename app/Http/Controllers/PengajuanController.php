@@ -24,11 +24,9 @@ class PengajuanController extends Controller
     public function queue()
     {
         $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS, 'konsultasi'])
-            ->where('is_active', true)
             ->where('status_pengajuan', 'pending')
             ->where(function ($query) {
-                $query->where('jenis_pengajuan', '!=', 'seminar proposal')
-                    ->orWhereNull('id_pembimbing')
+                $query->WhereNull('id_pembimbing')
                     ->orWhere('status_pembimbing', 'diterima');
             })
             ->tidakDitolakSemuaDosen()

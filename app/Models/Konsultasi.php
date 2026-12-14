@@ -13,7 +13,7 @@ class Konsultasi extends Model
 {
     /** @use HasFactory<KonsultasiFactory> */
     use HasFactory;
-
+ 
     protected function casts(): array
     {
         return ['tanggal_konsultasi' => 'date'];
