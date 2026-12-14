@@ -134,8 +134,14 @@ class Pengajuan extends Model
         $pengajuans = collect($pengajuans)->filter();
         $kolom = array_column(self::ROLE_COLUMNS, 0);
         if ($dosens === null) {
-            $ids = $pengajuans->flatMap(fn (Pengajuan $pengajuan) => array_map(fn ($column) => $pengajuan->{$column}, $kolom))
-                ->filter()->unique()->values();
+            $ids = $pengajuans->flatMap(function (Pengajuan $pengajuan) use ($kolom) {
+                $roleIds = array_map(fn ($column) => $pengajuan->{$column}, $kolom);
+                if ($pengajuan->relationLoaded('jadwal') && $pengajuan->jadwal?->id_dosen) {
+                    $roleIds[] = $pengajuan->jadwal->id_dosen;
+                }
+
+                return $roleIds;
+            })->filter()->unique()->values();
             $dosens = $ids->isEmpty() ? new EloquentCollection : Dosen::whereKey($ids->all())->get();
         }
         $dosens = $dosens->keyBy('id');
@@ -143,6 +149,10 @@ class Pengajuan extends Model
         foreach ($pengajuans as $pengajuan) {
             foreach (self::ROLE_RELATIONS as $index => $relation) {
                 $pengajuan->setRelation($relation, $dosens->get($pengajuan->{$kolom[$index]}));
+            }
+
+            if ($pengajuan->relationLoaded('jadwal') && $pengajuan->jadwal && ! $pengajuan->jadwal->relationLoaded('dosen')) {
+                $pengajuan->jadwal->setRelation('dosen', $dosens->get($pengajuan->jadwal->id_dosen));
             }
         }
     }
@@ -223,6 +233,37 @@ class Pengajuan extends Model
     }
 
     /**
+     * Penguji utama dari jadwal lama yang belum tersinkron ke kolom id_penguji_1.
+     * Tidak dipakai jika Penguji 1 sudah terisi aktif atau dosen tersebut sudah memegang peran lain.
+     *
+     * @return ?object{role: string, id_dosen: int, status_plotting: string, dosen: ?Dosen}
+     */
+    public function pengujiUtamaFallback(): ?object
+    {
+        $penguji1Aktif = $this->id_penguji_1 !== null && ($this->status_penguji_1 ?? 'pending') !== 'ditolak';
+        if ($penguji1Aktif) {
+            return null;
+        }
+
+        $jadwal = $this->jadwal;
+        if (! $jadwal || ! $jadwal->id_dosen) {
+            return null;
+        }
+
+        $dosenId = (int) $jadwal->id_dosen;
+        if ($this->roleForDosen($dosenId) !== null) {
+            return null;
+        }
+
+        return (object) [
+            'role' => 'penguji 1',
+            'id_dosen' => $dosenId,
+            'status_plotting' => 'pending',
+            'dosen' => $jadwal->dosen,
+        ];
+    }
+
+    /**
      * Ringkasan status kelulusan skripsi untuk kartu "Status Akhir Skripsi" di dashboard admin dan dosen.
      *
      * @param  EloquentCollection<int, Pengajuan>|null  $pengajuans  data yang sudah dimuat, agar tidak menambah query
@@ -233,18 +274,22 @@ class Pengajuan extends Model
         $rows = $pengajuans ?? static::with('mahasiswa')
             ->where('jenis_pengajuan', 'sidang skripsi')
             ->where('is_active', true)
+            ->where('status_pengajuan', '!=', 'rejected')
             ->when($idPembimbing, fn (Builder $query) => $query->where('id_pembimbing', $idPembimbing))
             ->latest('id')
             ->get();
+
+        $rows = $rows
+            ->filter(fn (Pengajuan $row) => $row->jenis_pengajuan === 'sidang skripsi'
+                && (bool) $row->is_active
+                && $row->status_pengajuan !== 'rejected')
+            ->unique('id_mahasiswa')
+            ->values();
 
         $jumlah = ['belum lulus' => 0, 'lulus' => 0, 'selesai' => 0];
         $mahasiswa = [];
 
         foreach ($rows as $row) {
-            if ($row->jenis_pengajuan !== 'sidang skripsi') {
-                continue;
-            }
-
             $status = $row->status_kelulusan ?: 'belum lulus';
             $jumlah[$status] = ($jumlah[$status] ?? 0) + 1;
             $mahasiswa[] = [
@@ -299,6 +344,15 @@ class Pengajuan extends Model
                     }
                 });
             }
+
+            $outer->orWhere(function (Builder $fallback) use ($dosenId) {
+                $fallback->where(fn (Builder $empty) => $empty->whereNull('id_penguji_1')->orWhere('status_penguji_1', 'ditolak'))
+                    ->where(fn (Builder $q) => $q->whereNull('id_penguji_1')->orWhere('id_penguji_1', '!=', $dosenId))
+                    ->where(fn (Builder $q) => $q->whereNull('id_pembimbing')->orWhere('id_pembimbing', '!=', $dosenId))
+                    ->where(fn (Builder $q) => $q->whereNull('id_penguji_2')->orWhere('id_penguji_2', '!=', $dosenId))
+                    ->where(fn (Builder $q) => $q->whereNull('id_penguji_3')->orWhere('id_penguji_3', '!=', $dosenId))
+                    ->whereHas('jadwal', fn (Builder $jadwal) => $jadwal->where('id_dosen', $dosenId));
+            });
         });
     }
 

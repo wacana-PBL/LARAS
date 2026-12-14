@@ -58,9 +58,11 @@ class PenilaianSidang
         }
 
         $assigned = $pengajuan->assignedRoles();
+        $fallbackPenguji1 = $pengajuan->pengujiUtamaFallback();
 
         return collect($roles)->mapWithKeys(fn ($role) => [
-            $role => $assigned->firstWhere('role', $role),
+            $role => $assigned->firstWhere('role', $role)
+                ?? ($role === 'penguji 1' ? $fallbackPenguji1 : null),
         ]);
     }
 
@@ -173,7 +175,7 @@ class PenilaianSidang
 
     public function simpanRekap(Pengajuan $pengajuan): array
     {
-        $rekap = $this->rekap($pengajuan->load(self::RELASI));
+        $rekap = $this->rekap($pengajuan->load(['jadwal.dosen', ...self::RELASI]));
         $pengajuan->penilaians()->update([
             'nilai_akhir' => $rekap['nilai_akhir'],
             'status_kelulusan' => $rekap['keputusan'],

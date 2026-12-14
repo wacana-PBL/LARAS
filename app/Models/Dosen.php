@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Database\Factories\DosenFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['kuota_bimbingan', 'nama_dosen', 'id_pengguna', 'role_1', 'role_2', 'nidn', 'no_hp', 'alamat', 'keahlian'])]
 class Dosen extends Model
@@ -39,8 +41,32 @@ class Dosen extends Model
     public function pengajuanPembimbingAktif(): HasMany
     {
         return $this->pengajuanPembimbing()
-            ->where('is_active', true)
-            ->where(fn ($query) => $query->whereNull('status_pembimbing')->orWhere('status_pembimbing', '!=', 'ditolak'));
+            ->where('pengajuans.is_active', true)
+            ->where(fn (Builder $query) => $query->whereNull('pengajuans.status_pengajuan')->orWhere('pengajuans.status_pengajuan', '!=', 'rejected'))
+            ->where(fn (Builder $query) => $query->whereNull('pengajuans.status_pembimbing')->orWhere('pengajuans.status_pembimbing', '!=', 'ditolak'))
+            ->where(fn (Builder $query) => $query->whereNull('pengajuans.status_kelulusan')->orWhere('pengajuans.status_kelulusan', '!=', 'selesai'))
+            ->whereNotExists(function ($sub) {
+                $sub->selectRaw('1')
+                    ->from('pengajuans as pengajuan_selesai')
+                    ->whereColumn('pengajuan_selesai.id_mahasiswa', 'pengajuans.id_mahasiswa')
+                    ->whereColumn('pengajuan_selesai.id_pembimbing', 'pengajuans.id_pembimbing')
+                    ->where('pengajuan_selesai.status_kelulusan', 'selesai');
+            });
+    }
+
+    public function scopeWithKuotaTerpakai(Builder $query): Builder
+    {
+        return $query->withCount([
+            'pengajuanPembimbingAktif as pengajuan_pembimbing_aktif_count' => fn (Builder $q) => $q->select(DB::raw('count(distinct pengajuans.id_mahasiswa)')),
+        ]);
+    }
+
+    public function hitungKuotaTerpakai(?int $kecualiMahasiswaId = null): int
+    {
+        return (int) $this->pengajuanPembimbingAktif()
+            ->when($kecualiMahasiswaId !== null, fn (Builder $query) => $query->where('pengajuans.id_mahasiswa', '!=', $kecualiMahasiswaId))
+            ->distinct()
+            ->count('pengajuans.id_mahasiswa');
     }
 
     public function pengajuanPenguji1(): HasMany

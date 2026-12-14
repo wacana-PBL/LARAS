@@ -92,7 +92,7 @@ class Penjadwalan
      */
     private function sinkronkanPengujiUtama(Pengajuan $pengajuan, int $dosenId): void
     {
-        if ($pengajuan->jenis_pengajuan !== 'sidang skripsi') {
+        if (! in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true)) {
             return;
         }
 
@@ -104,7 +104,7 @@ class Penjadwalan
         foreach (['penguji 1', 'penguji 2', 'penguji 3'] as $role) {
             [$idColumn, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
 
-            if ($pengajuan->{$idColumn} === null) {
+            if ($pengajuan->{$idColumn} === null || $pengajuan->{$statusColumn} === 'ditolak') {
                 $pengajuan->update([$idColumn => $dosenId, $statusColumn => 'pending']);
 
                 return;

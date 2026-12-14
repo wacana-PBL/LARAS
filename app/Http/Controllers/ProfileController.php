@@ -76,8 +76,9 @@ class ProfileController extends Controller
         if ($user->role === 'dosen' && $user->dosen) {
             $dosen = $user->dosen;
             $bimbinganAktif = $dosen->pengajuanPembimbingAktif()
-                ->where('status_pembimbing', 'diterima')
-                ->count();
+                ->where('pengajuans.status_pembimbing', 'diterima')
+                ->distinct()
+                ->count('pengajuans.id_mahasiswa');
 
             return view('dosen.profil', compact('user', 'dosen', 'bimbinganAktif'));
         }

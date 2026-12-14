@@ -32,6 +32,7 @@ class JadwalController extends Controller
             ->with(['mahasiswa'])
             ->latest('id')
             ->get();
+        $jadwals->each(fn (Jadwal $jadwal) => $jadwal->pengajuan?->setRelation('jadwal', $jadwal));
         Pengajuan::muatDosenPeran([...$jadwals->pluck('pengajuan'), ...$siapDijadwalkan]);
 
         return view('admin.jadwal', compact('jadwals', 'siapDijadwalkan'));
@@ -68,8 +69,8 @@ class JadwalController extends Controller
             })
             ->orderBy('tanggal_jadwal', 'asc')
             ->get();
-        Pengajuan::muatDosenPeran($jadwals->pluck('pengajuan'));
         $jadwals->each(fn (Jadwal $jadwal) => $jadwal->pengajuan?->setRelation('jadwal', $jadwal));
+        Pengajuan::muatDosenPeran($jadwals->pluck('pengajuan'));
 
         $penilaian = app(PenilaianSidang::class);
         $urlPenilaian = $jadwals->mapWithKeys(fn (Jadwal $jadwal) => [
@@ -131,6 +132,7 @@ class JadwalController extends Controller
             ->with(['mahasiswa'])
             ->latest('id')
             ->get();
+        $jadwals->each(fn (Jadwal $jadwal) => $jadwal->pengajuan?->setRelation('jadwal', $jadwal));
         Pengajuan::muatDosenPeran([...$jadwals->pluck('pengajuan'), ...$siapDijadwalkan]);
 
         return view('admin.jadwal', compact('jadwals', 'siapDijadwalkan', 'tanggal'));

@@ -10,6 +10,7 @@ use App\Models\Pengajuan;
 use App\Models\User;
 use App\Services\PersyaratanSkripsi;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -33,6 +34,7 @@ class DosenController extends Controller
             ],
             'activities' => [],
             'pendingGrades' => [],
+            'kelulusanDashboard' => Pengajuan::ringkasKelulusan(null, new EloquentCollection),
         ]);
     }
 
@@ -53,6 +55,7 @@ class DosenController extends Controller
                 ],
                 'activities' => [],
                 'pendingGrades' => [],
+                'kelulusanDashboard' => Pengajuan::ringkasKelulusan(null, new EloquentCollection),
             ]);
         }
 
@@ -106,12 +109,13 @@ class DosenController extends Controller
             ->latest('id')
             ->get()
             ->map(function (Pengajuan $pengajuan) use ($dosen) {
-                $role = $pengajuan->roleForDosen($dosen->id) ?? 'penguji';
+                $role = $pengajuan->roleForDosen($dosen->id) ?? 'penguji 1';
 
                 return [
                     'id' => $pengajuan->id,
                     'name' => $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
                     'exam' => Str::headline($pengajuan->jenis_pengajuan ?? 'Sidang').' ('.Str::headline($role).')',
+                    'status_kelulusan' => $pengajuan->status_kelulusan,
                     'url' => $pengajuan->jenis_pengajuan === 'sidang skripsi'
                         ? route('dosen.penilaian.show', $pengajuan)
                         : route('dosen.detail-penilaian.form', $pengajuan),

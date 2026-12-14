@@ -15,7 +15,7 @@ class Jadwal extends Model
     /** @use HasFactory<JadwalFactory> */
     use HasFactory;
 
-    /** Jadwal diisi dalam WIB, sedangkan aplikasi berjalan di UTC. */
+    /** Zona waktu operasional aplikasi (WIB). */
     public const ZONA_WAKTU = 'Asia/Jakarta';
 
     public static function hariIni(): string
