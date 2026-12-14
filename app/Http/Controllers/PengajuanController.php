@@ -26,11 +26,11 @@ class PengajuanController extends Controller
         $pengajuans = Pengajuan::with(['mahasiswa', 'konsultasi'])
             ->where('status_pengajuan', 'pending')
             ->where(function ($query) {
-                $query->WhereNull('id_pembimbing')
+                $query->whereNull('id_pembimbing')
                     ->orWhere('status_pembimbing', 'diterima');
             })
             ->tidakDitolakSemuaDosen()
-            ->latest()
+            ->orderByDesc('id')
             ->paginate(5);
 
         return view('admin.verifikasi', compact('pengajuans'));
