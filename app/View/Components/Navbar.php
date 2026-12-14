@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Models\Notifikasi;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -63,7 +64,7 @@ class Navbar extends Component
             ];
         }, $items);
 
-        $this->notifications = [];
+        $this->notifications = $this->notifikasiPengguna();
     }
 
     /** @var array<int, array{label: string, href: string, active: bool, children: array<int, array{label: string, href: string, active: bool}>}> */
@@ -71,6 +72,34 @@ class Navbar extends Component
 
     /** @var array<int, array{title: string, body: string, time: string, unread: bool, href?: string}> */
     public array $notifications;
+
+    /**
+     * Sepuluh notifikasi terbaru milik pengguna yang login, untuk lonceng navbar.
+     *
+     * @return array<int, array{title: string, body: string, time: string, unread: bool, href: string}>
+     */
+    private function notifikasiPengguna(): array
+    {
+        $user = auth()->user();
+
+        if ($user === null) {
+            return [];
+        }
+
+        return $user->notifikasis()
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (Notifikasi $notifikasi) => [
+                'title' => $notifikasi->judul,
+                'body' => $notifikasi->isi,
+                'time' => $notifikasi->created_at?->locale('id')->diffForHumans() ?? '',
+                'unread' => $notifikasi->dibaca_pada === null,
+                'href' => route('notifikasi.buka', $notifikasi),
+            ])
+            ->all();
+    }
 
     public function render(): View|Closure|string
     {

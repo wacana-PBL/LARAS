@@ -26,16 +26,16 @@ class JumlahQueryHalamanTest extends TestCase
      * plotting 15, berita acara 11 + 1 per pengajuan, jadwal admin 9, jadwal dosen 10, dashboard mahasiswa 19.
      */
     private const BATAS_QUERY = [
-        'admin.dashboard' => 10, // +2: ringkasan status kelulusan skripsi.
-        'admin.plotting' => 5,
+        'admin.dashboard' => 11, // +2: ringkasan status kelulusan skripsi; +1: notifikasi lonceng navbar.
+        'admin.plotting' => 6, // +1: notifikasi lonceng navbar.
         'admin.berita-acara' => 10,
-        'admin.jadwal' => 7,
-        'dosen.dashboard' => 9,
+        'admin.jadwal' => 8, // +1: notifikasi lonceng navbar.
+        'dosen.dashboard' => 10, // +1: notifikasi lonceng navbar.
         'dosen.pantauan-mahasiswa' => 9,
-        'dosen.pengajuan' => 5,
-        'dosen.jadwal' => 7,
-        'dosen.detail-penilaian' => 5,
-        'mahasiswa.dashboard' => 10, // +1: eager load beritaAcara untuk nilai BA terbit.
+        'dosen.pengajuan' => 6, // +1: notifikasi lonceng navbar.
+        'dosen.jadwal' => 8, // +1: notifikasi lonceng navbar.
+        'dosen.detail-penilaian' => 6, // +1: notifikasi lonceng navbar.
+        'mahasiswa.dashboard' => 11, // +1: eager load beritaAcara untuk nilai BA terbit; +1: notifikasi lonceng navbar.
     ];
 
     private User $admin;

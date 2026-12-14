@@ -270,8 +270,20 @@ document.querySelectorAll('[data-notif]').forEach((menu) => {
     });
 
     menu.querySelector('[data-notif-read-all]')?.addEventListener('click', (event) => {
+        const readAllUrl = event.currentTarget.dataset.notifReadAll;
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+        if (readAllUrl && csrfToken) {
+            fetch(readAllUrl, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrfToken, Accept: 'application/json' },
+                credentials: 'same-origin',
+            }).catch(() => {});
+        }
+
         menu.querySelectorAll('[data-notif-item]').forEach((item) => {
             item.setAttribute('data-read', 'true');
+            item.querySelector('[data-notif-dot]')?.classList.replace('bg-brand', 'bg-transparent');
         });
         menu.querySelector('[data-notif-badge]')?.remove();
         event.currentTarget.remove();

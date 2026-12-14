@@ -29,7 +29,7 @@
             <p class="m-0 text-[15px] font-semibold leading-none text-ink-panel">Notifikasi</p>
             @if ($unread > 0)
                 <button class="text-[12px] font-semibold text-brand transition-colors hover:text-brand-dark"
-                        type="button" data-notif-read-all>Tandai semua dibaca</button>
+                        type="button" data-notif-read-all="{{ route('notifikasi.baca-semua') }}">Tandai semua dibaca</button>
             @endif
         </div>
 

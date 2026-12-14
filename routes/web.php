@@ -11,6 +11,7 @@ use App\Http\Controllers\KelulusanController;
 use App\Http\Controllers\KonsultasiController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\NeonRealtimeController;
+use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PendaftaranSkripsiController;
 use App\Http\Controllers\PengajuanController;
 use App\Http\Controllers\PenilaianController;
@@ -49,6 +50,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/realtime/seal', [NeonRealtimeController::class, 'seal'])->name('neon.realtime.seal');
+
+    Route::get('/notifikasi/{notifikasi}', [NotifikasiController::class, 'buka'])->name('notifikasi.buka');
+    Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
 
     Route::middleware('Role:mahasiswa')
         ->prefix('mahasiswa')
