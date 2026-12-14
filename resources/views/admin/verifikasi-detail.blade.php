@@ -27,8 +27,11 @@
             @empty
                 <p class="mt-2 text-slate">Belum ada dosen yang ditugaskan.</p>
             @endforelse
-            @forelse ($pengajuan->konsultasi as $konsultasi)
-                <p class="mt-2 text-ink">Konsultasi {{ $konsultasi->tanggal_konsultasi }} · {{ $konsultasi->metode_konsultasi }} · {{ $konsultasi->status_approval }}: {{ $konsultasi->catatan_progress }}</p>
+            @if ($pengajuan->jenis_pengajuan === 'sidang skripsi')
+                <p class="mt-2 font-medium text-ink">{{ $konsultasiValid }} bimbingan valid dari {{ $konsultasi->count() }} catatan konsultasi.</p>
+            @endif
+            @forelse ($konsultasi as $catatan)
+                <p class="mt-2 text-ink">Konsultasi {{ $catatan->tanggal_konsultasi?->format('d M Y') ?? '—' }} · {{ $catatan->metode_konsultasi }} · {{ $catatan->status_approval }}: {{ $catatan->catatan_progress }}</p>
             @empty
                 <p class="mt-2 text-slate">Belum ada catatan konsultasi.</p>
             @endforelse
@@ -79,14 +82,27 @@
                 <div role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-red-700">{{ $errors->first() }}</div>
             @endif
 
-            @if ($pengajuan->status_pengajuan === 'approved')
+            @php
+                $beritaSidang = $pengajuan->beritaAcara;
+                $bolehTetapkanLulus = $pengajuan->jenis_pengajuan !== 'sidang skripsi'
+                    || ($beritaSidang?->status === 'terbit' && in_array($beritaSidang?->keputusan, ['lulus', 'lulus bersyarat'], true));
+                $alurSelesai = $pengajuan->status_kelulusan === 'selesai';
+            @endphp
+
+            @if ($pengajuan->status_pengajuan === 'approved' && ! $alurSelesai)
                 <div class="mt-4 flex flex-wrap gap-3">
-                    <form method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
-                        @csrf
-                        @method('PATCH')
-                        <input type="hidden" name="status_kelulusan" value="lulus">
-                        <button class="rounded-lg bg-brand px-5 py-2 font-semibold text-white" type="submit">Tetapkan Lulus</button>
-                    </form>
+                    @if ($bolehTetapkanLulus)
+                        <form id="form-tetapkan-lulus-{{ $pengajuan->id }}" method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status_kelulusan" value="lulus">
+                            <button class="cursor-pointer rounded-lg bg-brand px-5 py-2 font-semibold text-white"
+                                    type="button"
+                                    data-notif-open="notif-konfirmasi-tetapkan-lulus"
+                                    data-notif-target="#form-tetapkan-lulus-{{ $pengajuan->id }}"
+                                    data-notif-subject="{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }}">Tetapkan Lulus</button>
+                        </form>
+                    @endif
                     <form method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
                         @csrf
                         @method('PATCH')
@@ -94,6 +110,11 @@
                         <button class="rounded-lg border border-line px-5 py-2 text-ink" type="submit">Batalkan Lulus</button>
                     </form>
                 </div>
+                @unless ($bolehTetapkanLulus)
+                    <p class="mt-2 text-slate">Status lulus bisa ditetapkan setelah berita acara sidang terbit dan menyatakan lulus.</p>
+                @endunless
+            @elseif ($alurSelesai)
+                <p class="mt-2 text-slate">Alur skripsi sudah selesai. Status kelulusan tidak bisa diubah lagi.</p>
             @else
                 <p class="mt-2 text-slate">Status lulus hanya bisa ditetapkan setelah pengajuan disetujui.</p>
             @endif
@@ -152,5 +173,13 @@
     ]">
         <p class="m-0">Dokumen <strong data-notif-subject-target></strong> akan ditandai diterima.</p>
         <p class="m-0">Pastikan berkas yang diunggah mahasiswa sudah sesuai.</p>
+    </x-notif-dialog>
+
+    <x-notif-dialog id="notif-konfirmasi-tetapkan-lulus" title="Tetapkan status lulus?" :actions="[
+        ['label' => 'Batal', 'variant' => 'secondary'],
+        ['label' => 'Ya, tetapkan lulus', 'act' => 'submit:dynamic'],
+    ]">
+        <p class="m-0">Mahasiswa <strong data-notif-subject-target></strong> akan ditandai lulus.</p>
+        <p class="m-0">Pastikan berita acara sidang sudah terbit sesuai keputusan dewan penguji.</p>
     </x-notif-dialog>
 @endsection

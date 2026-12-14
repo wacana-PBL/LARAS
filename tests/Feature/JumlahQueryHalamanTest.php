@@ -26,7 +26,7 @@ class JumlahQueryHalamanTest extends TestCase
      * plotting 15, berita acara 11 + 1 per pengajuan, jadwal admin 9, jadwal dosen 10, dashboard mahasiswa 19.
      */
     private const BATAS_QUERY = [
-        'admin.dashboard' => 8,
+        'admin.dashboard' => 10, // +2: ringkasan status kelulusan skripsi.
         'admin.plotting' => 5,
         'admin.berita-acara' => 10,
         'admin.jadwal' => 7,

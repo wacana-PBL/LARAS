@@ -8,7 +8,7 @@
 
                 @if ($anggota['lengkap'])
                     <span class="font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        {{ number_format($anggota['nilai'], 2) }} &middot; {{ ucfirst($anggota['keputusan']) }}
+                        {{ number_format($anggota['nilai'], 2, ',', '.') }} &middot; {{ ucfirst($anggota['keputusan']) }}
                     </span>
                 @else
                     <span class="font-medium text-gray-500 bg-white border border-gray-200 px-2.5 py-0.5 rounded-full">

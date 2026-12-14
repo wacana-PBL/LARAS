@@ -223,6 +223,40 @@ class Pengajuan extends Model
     }
 
     /**
+     * Ringkasan status kelulusan skripsi untuk kartu "Status Akhir Skripsi" di dashboard admin dan dosen.
+     *
+     * @param  EloquentCollection<int, Pengajuan>|null  $pengajuans  data yang sudah dimuat, agar tidak menambah query
+     * @return array{jumlah: array<string, int>, mahasiswa: array<int, array{nama_mahasiswa: string, status_kelulusan: string}>}
+     */
+    public static function ringkasKelulusan(?int $idPembimbing = null, ?EloquentCollection $pengajuans = null): array
+    {
+        $rows = $pengajuans ?? static::with('mahasiswa')
+            ->where('jenis_pengajuan', 'sidang skripsi')
+            ->where('is_active', true)
+            ->when($idPembimbing, fn (Builder $query) => $query->where('id_pembimbing', $idPembimbing))
+            ->latest('id')
+            ->get();
+
+        $jumlah = ['belum lulus' => 0, 'lulus' => 0, 'selesai' => 0];
+        $mahasiswa = [];
+
+        foreach ($rows as $row) {
+            if ($row->jenis_pengajuan !== 'sidang skripsi') {
+                continue;
+            }
+
+            $status = $row->status_kelulusan ?: 'belum lulus';
+            $jumlah[$status] = ($jumlah[$status] ?? 0) + 1;
+            $mahasiswa[] = [
+                'nama_mahasiswa' => $row->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa',
+                'status_kelulusan' => $status,
+            ];
+        }
+
+        return ['jumlah' => $jumlah, 'mahasiswa' => $mahasiswa];
+    }
+
+    /**
      * Buang pengajuan pembimbing yang sudah ditolak semua dosen usulan. Data lama bisa masih
      * berstatus pending karena dulu penolakan terakhir tidak mengubah status pengajuan.
      */

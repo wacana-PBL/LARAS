@@ -119,7 +119,9 @@ class DosenController extends Controller
             })
             ->all();
 
-        return view('dosen.dashboard', compact('dosen', 'metrics', 'activities', 'pendingGrades'));
+        $kelulusanDashboard = Pengajuan::ringkasKelulusan(null, $pembimbing);
+
+        return view('dosen.dashboard', compact('dosen', 'metrics', 'activities', 'pendingGrades', 'kelulusanDashboard'));
     }
 
     /**

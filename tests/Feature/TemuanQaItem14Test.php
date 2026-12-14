@@ -54,8 +54,8 @@ class TemuanQaItem14Test extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->get(route('admin.berita-acara'))
             ->assertOk()
-            ->assertSee('Lengkap · 75.15 · Lulus bersyarat')
-            ->assertDontSee('Lengkap · 75.00');
+            ->assertSee('Lengkap · 75,15 · Lulus bersyarat')
+            ->assertDontSee('Lengkap · 75,00');
 
         $this->actingAs($sempro->mahasiswa->user)
             ->get(route('mahasiswa.dashboard'))

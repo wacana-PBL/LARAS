@@ -85,7 +85,19 @@ class KelulusanController extends Controller
             ]);
         }
 
+        if ($pengajuan->status_kelulusan === 'selesai') {
+            return back()->withErrors([
+                'status_kelulusan' => 'Alur skripsi sudah selesai. Status kelulusan tidak bisa diubah lagi.',
+            ]);
+        }
+
         $lulus = $validated['status_kelulusan'] === 'lulus';
+
+        if ($lulus && ! $this->beritaAcaraMengizinkanLulus($pengajuan)) {
+            return back()->withErrors([
+                'status_kelulusan' => 'Status lulus hanya bisa ditetapkan setelah berita acara sidang terbit dengan keputusan lulus atau lulus bersyarat.',
+            ]);
+        }
 
         $pengajuan->update([
             'status_kelulusan' => $validated['status_kelulusan'],
@@ -95,6 +107,21 @@ class KelulusanController extends Controller
         return back()->with('success', $lulus
             ? 'Status lulus ditetapkan. Mahasiswa sekarang bisa mengunggah skripsi final.'
             : 'Status kelulusan dikembalikan ke belum lulus.');
+    }
+
+    /**
+     * Sidang skripsi hanya boleh ditutup setelah berita acara resmi terbit dan menyatakan lulus.
+     */
+    private function beritaAcaraMengizinkanLulus(Pengajuan $pengajuan): bool
+    {
+        if ($pengajuan->jenis_pengajuan !== 'sidang skripsi') {
+            return true;
+        }
+
+        $berita = $pengajuan->beritaAcara;
+
+        return $berita?->status === 'terbit'
+            && in_array($berita->keputusan, ['lulus', 'lulus bersyarat'], true);
     }
 
     /**

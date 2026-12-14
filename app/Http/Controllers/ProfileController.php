@@ -44,8 +44,9 @@ class ProfileController extends Controller
             ->all();
 
         $agenda = $this->upcomingAgenda();
+        $kelulusanDashboard = Pengajuan::ringkasKelulusan();
 
-        return view('admin.dashboard', compact('counts', 'activities', 'agenda'));
+        return view('admin.dashboard', compact('counts', 'activities', 'agenda', 'kelulusanDashboard'));
     }
 
     /**

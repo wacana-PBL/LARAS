@@ -122,8 +122,8 @@ class PerbaikanBugBackendTest extends TestCase
 
     public function test_dashboard_admin_dan_mahasiswa_memakai_data_jadwal_yang_sama_dengan_halaman_jadwal(): void
     {
-        // 23.30 UTC sudah tanggal 16 di WIB.
-        Carbon::setTestNow('2026-12-15 23:30:00');
+        // Aplikasi memakai zona waktu Asia/Jakarta, jadi tengah malam WIB sudah tanggal 16.
+        Carbon::setTestNow('2026-12-16 00:30:00');
         $admin = User::factory()->create(['role' => 'admin']);
         $mahasiswa = Mahasiswa::factory()->create(['nama_mahasiswa' => 'Mahasiswa Terjadwal']);
         $sempro = Pengajuan::factory()->create([

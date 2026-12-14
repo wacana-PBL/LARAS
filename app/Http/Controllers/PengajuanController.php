@@ -8,6 +8,7 @@ use App\Http\Requests\StoreSkripsiRequest;
 use App\Models\Dosen;
 use App\Models\Jadwal;
 use App\Models\JudulTawaran;
+use App\Models\Konsultasi;
 use App\Models\Pengajuan;
 use App\Models\PenolakanPenugasan;
 use App\Services\PersyaratanSempro;
@@ -39,9 +40,24 @@ class PengajuanController extends Controller
 
     public function detail(Pengajuan $pengajuan)
     {
-        $pengajuan->load(['mahasiswa', ...Pengajuan::ROLE_RELATIONS, 'konsultasi', 'dokumen']);
+        $pengajuan->load(['mahasiswa', ...Pengajuan::ROLE_RELATIONS, 'konsultasi', 'dokumen', 'beritaAcara']);
 
-        return view('admin.verifikasi-detail', compact('pengajuan'));
+        // Logbook bimbingan disimpan pada pengajuan pembimbing/sempro, bukan pada pengajuan sidang.
+        $konsultasi = $pengajuan->jenis_pengajuan === 'sidang skripsi'
+            ? Konsultasi::where('id_mahasiswa', $pengajuan->id_mahasiswa)
+                ->with('dosen')
+                ->orderBy('tanggal_konsultasi')
+                ->orderBy('id')
+                ->get()
+            : $pengajuan->konsultasi;
+
+        $konsultasiValid = $konsultasi
+            ->filter(fn (Konsultasi $catatan) => $catatan->status_approval === 'approved'
+                && $catatan->status_logbook === 'approved'
+                && $catatan->status_presensi !== 'tidak_hadir')
+            ->count();
+
+        return view('admin.verifikasi-detail', compact('pengajuan', 'konsultasi', 'konsultasiValid'));
     }
 
     public function decide(Request $request, Pengajuan $pengajuan)

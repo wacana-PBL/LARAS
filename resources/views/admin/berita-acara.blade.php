@@ -120,7 +120,7 @@
 
                                 @if ($hasil['lengkap'])
                                     <span class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-0.5 text-xs font-semibold text-emerald-700">
-                                        Lengkap · {{ number_format($hasil['nilai_akhir'], 2) }} · {{ ucfirst($hasil['keputusan']) }}
+                                        Lengkap · {{ number_format($hasil['nilai_akhir'], 2, ',', '.') }} · {{ ucfirst($hasil['keputusan']) }}
                                     </span>
                                 @else
                                     <span class="inline-flex items-center rounded-full bg-rose-50 px-3 py-0.5 text-xs font-semibold text-rose-700">

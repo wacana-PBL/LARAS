@@ -5,7 +5,7 @@
 @php
         $nilai = is_null($nilaiSempro)
             ? '—'
-            : rtrim(rtrim(number_format((float) $nilaiSempro, 1, '.', ''), '0'), '.');
+            : number_format((float) $nilaiSempro, 2, ',', '.');
         $accPenuh = $statusAcc === 'ACC FULL';
         $statusKelulusan = $pengajuan?->status_kelulusan ?? 'belum lulus';
         $labelKelulusan = match ($statusKelulusan) {

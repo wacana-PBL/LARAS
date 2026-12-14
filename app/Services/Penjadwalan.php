@@ -28,6 +28,7 @@ class Penjadwalan
                     'id_dosen' => 'Dosen penguji utama belum ditetapkan. Silakan plotting penguji terlebih dahulu atau pilih penguji utama.',
                 ]);
             }
+            $this->sinkronkanPengujiUtama($pengajuan, (int) $data['id_dosen']);
             $jadwal = $existing ? Jadwal::whereKey($existing->id)->lockForUpdate()->firstOrFail() : new Jadwal;
             if ($jadwal->exists && (int) $jadwal->id_pengajuan !== (int) $pengajuan->id) {
                 $pengajuanLama = $jadwal->pengajuan()->lockForUpdate()->first();
@@ -83,6 +84,36 @@ class Penjadwalan
 
             return $jadwal;
         }, 3);
+    }
+
+    /**
+     * Penguji utama pada jadwal harus juga tercatat sebagai penguji di plotting. Tanpa ini penguji utama hanya
+     * terlihat di jadwal, tetapi tidak bisa mengisi nilai karena otorisasi penilaian membaca panel plotting.
+     */
+    private function sinkronkanPengujiUtama(Pengajuan $pengajuan, int $dosenId): void
+    {
+        if ($pengajuan->jenis_pengajuan !== 'sidang skripsi') {
+            return;
+        }
+
+        $sudahDiplot = $pengajuan->assignedRoles()->contains(fn ($plot) => (int) $plot->id_dosen === $dosenId);
+        if ($sudahDiplot || (int) ($pengajuan->id_pembimbing ?? 0) === $dosenId) {
+            return;
+        }
+
+        foreach (['penguji 1', 'penguji 2', 'penguji 3'] as $role) {
+            [$idColumn, $statusColumn] = Pengajuan::ROLE_COLUMNS[$role];
+
+            if ($pengajuan->{$idColumn} === null) {
+                $pengajuan->update([$idColumn => $dosenId, $statusColumn => 'pending']);
+
+                return;
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'id_dosen' => 'Penguji utama harus salah satu dosen yang sudah di-plotting. Plotting dosen ini dulu, lalu buat jadwal.',
+        ]);
     }
 
     public function periksa(Jadwal $jadwal, Pengajuan $pengajuan, Collection $roles): void

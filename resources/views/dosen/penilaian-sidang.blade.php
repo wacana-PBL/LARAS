@@ -397,7 +397,7 @@
 
                 @if ($rekap['lengkap'])
                     <span class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-bold bg-[#DFE2E6] text-gray-900">
-                        Nilai akhir {{ number_format($rekap['nilai_akhir'], 2) }} &bull; {{ ucfirst($rekap['keputusan']) }}
+                        Nilai akhir {{ number_format($rekap['nilai_akhir'], 2, ',', '.') }} &bull; {{ ucfirst($rekap['keputusan']) }}
                     </span>
                 @endif
             </div>

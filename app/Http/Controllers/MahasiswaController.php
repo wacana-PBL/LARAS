@@ -107,7 +107,18 @@ class MahasiswaController extends Controller
      */
     private function jadwalTerdekat(EloquentCollection $pengajuans): ?Jadwal
     {
-        $jadwals = $pengajuans->pluck('jadwal')->filter()->sortBy(fn (Jadwal $jadwal) => $jadwal->tanggal_jadwal?->toDateString().' '.$jadwal->waktu_mulai);
+        $pasangan = $pengajuans
+            ->filter(fn (Pengajuan $pengajuan) => $pengajuan->jadwal !== null)
+            ->map(fn (Pengajuan $pengajuan) => [
+                'jadwal' => $pengajuan->jadwal,
+                'sidang' => $pengajuan->jenis_pengajuan === 'sidang skripsi',
+            ]);
+
+        $sidang = $pasangan->where('sidang', true);
+        $jadwals = ($sidang->isNotEmpty() ? $sidang : $pasangan)
+            ->pluck('jadwal')
+            ->sortBy(fn (Jadwal $jadwal) => $jadwal->tanggal_jadwal?->toDateString().' '.$jadwal->waktu_mulai);
+
         $hariIni = Jadwal::hariIni();
 
         return $jadwals->first(fn (Jadwal $jadwal) => $jadwal->tanggal_jadwal?->toDateString() >= $hariIni) ?? $jadwals->last();

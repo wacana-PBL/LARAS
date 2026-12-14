@@ -44,7 +44,7 @@
                                 @if ($nilai !== null)
                                     <tr>
                                         <td style="padding:0 16px 14px;color:#6b7280;">Nilai akhir</td>
-                                        <td style="padding:0 16px 14px;">{{ number_format((float) $nilai, 2) }}</td>
+                                        <td style="padding:0 16px 14px;">{{ number_format((float) $nilai, 2, ',', '.') }}</td>
                                     </tr>
                                 @endif
                                 @if ($keputusan)
