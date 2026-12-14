@@ -255,17 +255,17 @@ class MahasiswaController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'role' => 'mahasiswa',
-                'nim' => $validated['nim'],
-                'program_studi' => $validated['program_studi'],
             ]);
 
             Mahasiswa::create([
                 'nama_mahasiswa' => $validated['nama_mahasiswa'],
                 'id_pengguna' => $user->id,
+                'nim' => $validated['nim'],
+                'program_studi' => $validated['program_studi'],
             ]);
         });
 
-        return redirect()->route('mahasiswa.index')->with('success', 'Mahasiswa berhasil ditambahkan.');
+        return redirect()->route('admin.account')->with('success', 'Mahasiswa berhasil ditambahkan.');
     }
 
     /**

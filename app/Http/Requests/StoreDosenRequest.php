@@ -12,7 +12,7 @@ class StoreDosenRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user()?->role === 'admin';
     }
 
     /**
@@ -23,7 +23,9 @@ class StoreDosenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'nama_dosen' => ['required', 'string', 'max:255', 'unique:dosens,nama_dosen'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
         ];
     }
 }
