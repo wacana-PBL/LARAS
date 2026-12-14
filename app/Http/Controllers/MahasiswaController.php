@@ -58,7 +58,9 @@ class MahasiswaController extends Controller
         $statusAcc = match ($pengajuanSidang?->status_pengajuan) {
             'approved' => 'ACC FULL',
             'rejected' => 'DITOLAK',
-            'pending' => 'MENUNGGU VERIFIKASI',
+            'pending' => ($pengajuanSidang->id_pembimbing && $pengajuanSidang->status_pembimbing === 'pending')
+                ? 'MENUNGGU ACC PEMBIMBING'
+                : 'MENUNGGU VERIFIKASI',
             default => 'BELUM MENDAFTAR',
         };
 

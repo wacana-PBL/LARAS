@@ -14,6 +14,36 @@
             <span class="inline-flex h-11 w-auto shrink-0 items-center justify-center rounded-lg bg-sand px-3 text-[16px] font-medium leading-[1.5] whitespace-nowrap text-ink max-[1101px]:h-[38px] max-[1101px]:px-3.5 max-[1101px]:text-[14px]">{{ $pengajuans->total() }} Pengajuan</span>
         </section>
 
+        @php
+            $filters = $filters ?? [
+                'q' => is_string(request('q')) ? trim(request('q')) : '',
+                'jenis' => is_string(request('jenis')) ? request('jenis') : 'all',
+                'status' => is_string(request('status')) ? request('status') : 'all',
+                'sort' => is_string(request('sort')) ? request('sort') : 'default',
+            ];
+            $hasActiveFilters = $filters['q'] !== ''
+                || $filters['jenis'] !== 'all'
+                || $filters['status'] !== 'all'
+                || $filters['sort'] !== 'default';
+            $plottingUrl = function (array $overrides = []) use ($filters) {
+                $merged = array_merge($filters, $overrides);
+                $params = array_filter([
+                    'q' => $merged['q'] !== '' ? $merged['q'] : null,
+                    'jenis' => $merged['jenis'] !== 'all' ? $merged['jenis'] : null,
+                    'status' => $merged['status'] !== 'all' ? $merged['status'] : null,
+                    'sort' => $merged['sort'] !== 'default' ? $merged['sort'] : null,
+                ], fn ($value) => $value !== null);
+
+                return route('admin.plotting', $params);
+            };
+            $jenisTabs = [
+                'all' => 'Semua',
+                'bimbingan' => 'Pembimbing / Bimbingan',
+                'seminar proposal' => 'Seminar Proposal',
+                'sidang skripsi' => 'Sidang Skripsi',
+            ];
+        @endphp
+
         <section class="mt-8 max-[1101px]:mt-6" aria-labelledby="admp-list-title">
             <div class="flex h-[55px] items-start justify-between gap-6 max-[1101px]:h-auto max-[1101px]:flex-col max-[1101px]:gap-4">
                 <div class="min-w-0">
@@ -23,59 +53,78 @@
 
                 <div class="flex shrink-0 gap-4 max-[1101px]:w-full max-[1101px]:gap-3 max-[761px]:flex-wrap">
                     <form id="plotting-search" method="GET" action="{{ route('admin.plotting') }}" class="flex h-11 w-[320px] items-center gap-2.5 rounded-lg border border-[#b8b8b8] px-3.5 max-[1101px]:w-auto max-[1101px]:flex-1">
+                        @if ($filters['jenis'] !== 'all')
+                            <input type="hidden" name="jenis" value="{{ $filters['jenis'] }}">
+                        @endif
+                        @if ($filters['status'] !== 'all')
+                            <input type="hidden" name="status" value="{{ $filters['status'] }}">
+                        @endif
+                        @if ($filters['sort'] !== 'default')
+                            <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
+                        @endif
                         <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <circle cx="11" cy="11" r="6.4" stroke="#747373" stroke-width="2" />
                             <path d="m16 16 4 4" stroke="#747373" stroke-width="2" stroke-linecap="round" />
                         </svg>
                         <input class="w-full border-none bg-transparent p-0 text-[14px] text-ink outline-none placeholder:text-muted max-[421px]:text-[13px]"
-                               type="search" name="q" value="{{ request('q') }}" placeholder="Cari mahasiswa atau judul" aria-label="Cari mahasiswa atau judul">
-                        <button class="shrink-0 text-sm font-medium" type="submit">Cari</button>
+                               type="search" name="q" value="{{ $filters['q'] }}" placeholder="Cari mahasiswa atau judul" aria-label="Cari mahasiswa atau judul">
+                        <button class="shrink-0 cursor-pointer text-sm font-medium" type="submit">Cari</button>
                     </form>
                 </div>
             </div>
 
             <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jenis pengajuan">
-                    <button type="button" data-plotting-jenis="all"
-                            class="cursor-pointer rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-white transition">
-                        Semua
-                    </button>
-                    <button type="button" data-plotting-jenis="bimbingan"
-                            class="cursor-pointer rounded-lg border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-brand">
-                        Pembimbing / Bimbingan
-                    </button>
-                    <button type="button" data-plotting-jenis="seminar proposal"
-                            class="cursor-pointer rounded-lg border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-brand">
-                        Seminar Proposal
-                    </button>
-                    <button type="button" data-plotting-jenis="sidang skripsi"
-                            class="cursor-pointer rounded-lg border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-brand">
-                        Sidang Skripsi
-                    </button>
-                </div>
+                <nav class="flex flex-wrap items-center gap-2" aria-label="Filter jenis pengajuan">
+                    @foreach ($jenisTabs as $jenisKey => $jenisLabel)
+                        @php $isJenisActive = $filters['jenis'] === $jenisKey; @endphp
+                        <a href="{{ $plottingUrl(['jenis' => $jenisKey]) }}"
+                           data-plotting-jenis="{{ $jenisKey }}"
+                           @if ($isJenisActive) aria-current="page" @endif
+                           class="{{ $isJenisActive
+                               ? 'rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-white transition'
+                               : 'rounded-lg border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-brand' }}">
+                            {{ $jenisLabel }}
+                        </a>
+                    @endforeach
+                </nav>
 
-                <div class="flex flex-wrap items-center gap-3">
+                <form id="plotting-filters" method="GET" action="{{ route('admin.plotting') }}" class="flex flex-wrap items-center gap-3">
+                    @if ($filters['q'] !== '')
+                        <input type="hidden" name="q" value="{{ $filters['q'] }}">
+                    @endif
+                    @if ($filters['jenis'] !== 'all')
+                        <input type="hidden" name="jenis" value="{{ $filters['jenis'] }}">
+                    @endif
+
                     <label class="flex items-center gap-2 text-xs font-medium text-ink">
                         <span>Status:</span>
-                        <select id="plotting-status" class="rounded-lg border border-[#b8b8b8] bg-white px-3 py-1.5 text-xs font-medium text-ink">
-                            <option value="all">Semua Status</option>
-                            <option value="unassigned">Belum di-plotting</option>
-                            <option value="approved">Disetujui</option>
-                            <option value="pending">Pending</option>
-                            <option value="rejected">Ditolak</option>
+                        <select id="plotting-status" name="status" class="rounded-lg border border-[#b8b8b8] bg-white px-3 py-1.5 text-xs font-medium text-ink">
+                            <option value="all" @selected($filters['status'] === 'all')>Semua Status</option>
+                            <option value="unassigned" @selected($filters['status'] === 'unassigned')>Belum di-plotting</option>
+                            <option value="approved" @selected($filters['status'] === 'approved')>Disetujui</option>
+                            <option value="pending" @selected($filters['status'] === 'pending')>Pending</option>
+                            <option value="rejected" @selected($filters['status'] === 'rejected')>Ditolak</option>
                         </select>
                     </label>
 
                     <label class="flex items-center gap-2 text-xs font-medium text-ink">
                         <span>Urutkan:</span>
-                        <select id="plotting-sort" class="rounded-lg border border-[#b8b8b8] bg-white px-3 py-1.5 text-xs font-medium text-ink">
-                            <option value="default">Terbaru (Default)</option>
-                            <option value="unassigned-first">Belum di-plotting Dulu</option>
-                            <option value="approved-first">Disetujui Dulu</option>
-                            <option value="nama-asc">Nama Mahasiswa A–Z</option>
+                        <select id="plotting-sort" name="sort" class="rounded-lg border border-[#b8b8b8] bg-white px-3 py-1.5 text-xs font-medium text-ink">
+                            <option value="default" @selected($filters['sort'] === 'default')>Terbaru (Default)</option>
+                            <option value="unassigned-first" @selected($filters['sort'] === 'unassigned-first')>Belum di-plotting Dulu</option>
+                            <option value="approved-first" @selected($filters['sort'] === 'approved-first')>Disetujui Dulu</option>
+                            <option value="nama-asc" @selected($filters['sort'] === 'nama-asc')>Nama Mahasiswa A–Z</option>
                         </select>
                     </label>
-                </div>
+
+                    <noscript>
+                        <button type="submit" class="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink">Terapkan</button>
+                    </noscript>
+
+                    @if ($hasActiveFilters)
+                        <a href="{{ route('admin.plotting') }}" class="text-xs font-medium text-brand hover:underline">Reset filter</a>
+                    @endif
+                </form>
             </div>
 
             <x-pagination :paginator="$pengajuans" label="pengajuan" />
@@ -167,9 +216,12 @@
                         </div>
                     </form>
                 @empty
-                    <p class="p-8 text-center text-muted">Belum ada pengajuan aktif untuk ditugaskan.</p>
+                    <p class="p-8 text-center text-muted">
+                        {{ $hasActiveFilters
+                            ? 'Tidak ada pengajuan yang cocok dengan filter atau pencarian saat ini.'
+                            : 'Belum ada pengajuan aktif untuk ditugaskan.' }}
+                    </p>
                 @endforelse
-                <p id="plotting-filter-empty" hidden class="p-8 text-center text-sm text-muted">Tidak ada pengajuan yang cocok dengan filter pada halaman ini.</p>
                 </div>
             </div>
 
@@ -185,88 +237,16 @@
         <script>
             document.addEventListener('DOMContentLoaded', () => {
                 const list = document.getElementById('plotting-list');
+                const filterForm = document.getElementById('plotting-filters');
                 const statusSelect = document.getElementById('plotting-status');
                 const sortSelect = document.getElementById('plotting-sort');
-                const jenisButtons = document.querySelectorAll('[data-plotting-jenis]');
-                const emptyNotice = document.getElementById('plotting-filter-empty');
 
                 if (!list) {
                     return;
                 }
 
-                let activeJenis = 'all';
-
-                const matchesJenis = (rowJenis, selectedJenis) => {
-                    if (selectedJenis === 'all') {
-                        return true;
-                    }
-                    if (selectedJenis === 'bimbingan') {
-                        return rowJenis === 'pembimbing' || rowJenis === 'bimbingan';
-                    }
-                    if (selectedJenis === 'sidang skripsi') {
-                        return rowJenis === 'sidang skripsi' || rowJenis === 'skripsi';
-                    }
-                    return rowJenis === selectedJenis;
-                };
-
-                const applyFilterAndSort = () => {
-                    const rows = [...list.querySelectorAll('[data-plotting-row]')];
-                    const mode = sortSelect?.value || 'default';
-                    const selectedStatus = statusSelect?.value || 'all';
-
-                    rows.sort((a, b) => {
-                        if (mode === 'unassigned-first') {
-                            const aZero = Number(a.dataset.assigned) === 0 ? 0 : 1;
-                            const bZero = Number(b.dataset.assigned) === 0 ? 0 : 1;
-                            if (aZero !== bZero) {
-                                return aZero - bZero;
-                            }
-                        } else if (mode === 'approved-first') {
-                            const rank = (status) => (status === 'approved' ? 0 : (status === 'pending' ? 1 : 2));
-                            const diff = rank(a.dataset.status) - rank(b.dataset.status);
-                            if (diff !== 0) {
-                                return diff;
-                            }
-                        } else if (mode === 'nama-asc') {
-                            return (a.dataset.name || '').localeCompare(b.dataset.name || '');
-                        }
-                        return Number(a.dataset.order) - Number(b.dataset.order);
-                    });
-
-                    let visibleCount = 0;
-                    rows.forEach((row) => {
-                        const statusMatches = selectedStatus === 'all'
-                            || (selectedStatus === 'unassigned' && Number(row.dataset.assigned) === 0)
-                            || row.dataset.status === selectedStatus;
-                        const jenisMatches = matchesJenis(row.dataset.jenis || '', activeJenis);
-                        const matches = statusMatches && jenisMatches;
-                        row.classList.toggle('hidden', !matches);
-                        if (matches) {
-                            visibleCount += 1;
-                        }
-                        list.insertBefore(row, emptyNotice);
-                    });
-
-                    if (emptyNotice) {
-                        emptyNotice.hidden = rows.length === 0 || visibleCount > 0;
-                    }
-                };
-
-                jenisButtons.forEach((button) => {
-                    button.addEventListener('click', () => {
-                        activeJenis = button.dataset.plottingJenis || 'all';
-                        jenisButtons.forEach((btn) => {
-                            const isActive = btn === button;
-                            btn.className = isActive
-                                ? 'cursor-pointer rounded-lg bg-brand px-3.5 py-1.5 text-xs font-semibold text-white transition'
-                                : 'cursor-pointer rounded-lg border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink transition hover:border-brand';
-                        });
-                        applyFilterAndSort();
-                    });
-                });
-
-                statusSelect?.addEventListener('change', applyFilterAndSort);
-                sortSelect?.addEventListener('change', applyFilterAndSort);
+                statusSelect?.addEventListener('change', () => filterForm?.submit());
+                sortSelect?.addEventListener('change', () => filterForm?.submit());
 
                 const validatePlottingRow = (row, requireAny = false) => {
                     if (row.dataset.locked === 'true') {

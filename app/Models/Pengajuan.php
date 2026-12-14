@@ -266,6 +266,22 @@ class Pengajuan extends Model
     }
 
     /**
+     * Pengajuan aktif berstatus pending yang siap diverifikasi admin:
+     * tanpa pembimbing atau sudah disetujui pembimbing, dan tidak ditolak semua dosen.
+     */
+    public function scopeMenungguVerifikasiAdmin(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->where('status_pengajuan', 'pending')
+            ->where(function (Builder $q) {
+                $q->whereNull('id_pembimbing')
+                    ->orWhere('status_pembimbing', 'diterima');
+            })
+            ->tidakDitolakSemuaDosen();
+    }
+
+    /**
      * Semua dosen usulan menolak (status pengajuan bisa masih pending pada data lama).
      */
     public function ditolakSemuaDosen(): bool
