@@ -24,8 +24,8 @@ class AccountController extends Controller
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|string|in:admin,dosen,mahasiswa',
-            'name' => 'required|string|max:255',
-            'nim' => 'nullable|required_if:role,mahasiswa|string|max:20',
+            'name' => ['required', 'string', 'max:255', Rule::when($request->input('role') === 'dosen', ['unique:dosens,nama_dosen'])],
+            'nim' => ['nullable', 'required_if:role,mahasiswa', 'string', 'max:20', Rule::when($request->input('role') === 'mahasiswa', ['unique:mahasiswas,nim'])],
             'program_studi' => ['nullable', 'required_if:role,mahasiswa', 'string', Rule::in(Mahasiswa::PROGRAM_STUDI)],
         ], $this->pesanValidasiProgramStudi());
 

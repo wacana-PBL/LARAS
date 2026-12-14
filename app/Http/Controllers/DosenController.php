@@ -187,22 +187,19 @@ class DosenController extends Controller
      */
     public function store(StoreDosenRequest $request)
     {
-        $validated = $request->validate([
-            'nama_dosen' => 'required|string|max:255',
-            'id_pengguna' => 'required|exists:users,id',
-            'email' => 'required|email|unique:dosens,email',
-            'password' => 'required|string|min:8',
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($validated) {
             $user = User::create([
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
+                'role' => 'dosen',
             ]);
 
             Dosen::create([
                 'nama_dosen' => $validated['nama_dosen'],
                 'id_pengguna' => $user->id,
+                'kuota_bimbingan' => 0,
             ]);
         });
 
