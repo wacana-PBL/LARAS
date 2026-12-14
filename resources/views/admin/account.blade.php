@@ -22,9 +22,6 @@
             </div>
 
             <span class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-sand px-3 text-[16px] font-medium leading-[1.5] whitespace-nowrap text-ink max-[1101px]:h-[38px] max-[1101px]:text-[14px]">{{ $user->count() }} Akun</span>
-
-            <a class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-[#b8b8b8] bg-white px-5 text-[15px] font-medium leading-[1.5] whitespace-nowrap text-ink max-[1101px]:h-[38px] max-[1101px]:text-[14px]"
-               href="{{ route('admin.plotting') }}">Kembali ke Manajemen Data</a>
         </section>
 
         @if ($errors->any())

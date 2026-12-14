@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Jadwal;
 use App\Models\Mahasiswa;
+use App\Models\Ruangan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -154,5 +156,105 @@ class ManajemenAkunDanNavbarTest extends TestCase
             ->patch('/profile', $payload + ['program_studi' => 'Teknik Multimedia dan Digital'])
             ->assertSessionHasNoErrors();
         $this->assertSame('Teknik Multimedia dan Digital', $mahasiswa->fresh()->program_studi);
+    }
+
+    public function test_navbar_admin_menampilkan_ruangan_dan_menyorot_menu_aktif_termasuk_subhalaman(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $ruangan = Ruangan::factory()->create(['kode_ruangan' => 'R-401']);
+
+        $dashboardHtml = $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('href="'.route('admin.ruangan').'"', false)
+            ->assertSee('>Ruangan</a>', false)
+            ->getContent();
+
+        $this->assertDoesNotMatchRegularExpression(
+            '#<a[^>]+href="'.preg_quote(route('admin.ruangan'), '#').'"[^>]*aria-current="page"#s',
+            $dashboardHtml,
+        );
+
+        foreach ([
+            route('admin.ruangan'),
+            route('admin.create.ruangan.form'),
+            route('admin.edit.ruangan', $ruangan),
+        ] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+
+            $this->assertMatchesRegularExpression(
+                '#<a[^>]+bg-brand-soft font-semibold text-brand[^>]+href="'.preg_quote(route('admin.ruangan'), '#').'"[^>]+aria-current="page"[^>]*>\s*Ruangan\s*</a>#s',
+                $html,
+            );
+        }
+    }
+
+    public function test_halaman_manajemen_akun_tidak_menampilkan_tombol_kembali_ke_manajemen_data(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $html = $this->actingAs($admin)
+            ->get(route('admin.account'))
+            ->assertOk()
+            ->assertDontSee('Kembali ke Manajemen Data')
+            ->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '#<a[^>]+href="'.preg_quote(route('admin.account'), '#').'"[^>]+aria-current="page"[^>]*>\s*Manajemen Akun\s*</a>#s',
+            $html,
+        );
+    }
+
+    public function test_form_tambah_dosen_memakai_layout_admin_dan_tautan_batal_ke_daftar_dosen(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)
+            ->from(route('admin.create.ruangan.form'))
+            ->get(route('admin.create.dosen.form'))
+            ->assertOk()
+            ->assertSee('<title>Tambah Dosen — LARAS</title>', false)
+            ->assertSee('action="'.route('admin.store.dosen').'"', false)
+            ->assertSee('Manajemen Data')
+            ->assertDontSee(route('admin.create.ruangan.form'));
+
+        $html = $response->getContent();
+
+        $this->assertMatchesRegularExpression(
+            '#<a[^>]+href="'.preg_quote(route('admin.daftar-dosen'), '#').'"[^>]*>\s*Batal\s*</a>#s',
+            $html,
+        );
+
+        $this->assertMatchesRegularExpression(
+            '#<a[^>]+href="'.preg_quote(route('admin.daftar-dosen'), '#').'"[^>]+aria-current="page"[^>]*>\s*Daftar Dosen\s*</a>#s',
+            $html,
+        );
+    }
+
+    public function test_tautan_kembali_dan_batal_form_admin_lainnya_mengarah_ke_daftar_yang_tepat(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $ruangan = Ruangan::factory()->create();
+        $jadwal = Jadwal::factory()->create();
+
+        foreach ([route('admin.create.ruangan.form'), route('admin.edit.ruangan', $ruangan)] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression(
+                '#<a[^>]+href="'.preg_quote(route('admin.ruangan'), '#').'"[^>]*>\s*Kembali ke Daftar Ruangan\s*</a>#s',
+                $html,
+            );
+        }
+
+        foreach ([route('admin.create.jadwal.form'), route('admin.edit.jadwal', $jadwal)] as $url) {
+            $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression(
+                '#<a[^>]+href="'.preg_quote(route('admin.jadwal'), '#').'"[^>]*>\s*&larr;\s*Kembali ke Daftar Jadwal\s*</a>#s',
+                $html,
+            );
+            $this->assertMatchesRegularExpression(
+                '#<a[^>]+href="'.preg_quote(route('admin.jadwal'), '#').'"[^>]*>\s*Batal\s*</a>#s',
+                $html,
+            );
+        }
     }
 }

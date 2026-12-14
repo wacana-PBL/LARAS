@@ -9,7 +9,7 @@ use Illuminate\View\Component;
 class Navbar extends Component
 {
     /**
-     * @param  array<int, array{label: string, href?: string, children?: array<int, array{label: string, href: string}>}>  $items
+     * @param  array<int, array{label: string, href?: string, children?: array<int, array{label: string, href: string, routes?: array<int, string>}>}>  $items
      */
     public function __construct(public ?string $active = null, public string $variant = 'default', array $items = [])
     {
@@ -19,9 +19,10 @@ class Navbar extends Component
             ['label' => 'Jadwal', 'href' => route('admin.jadwal')],
             ['label' => 'Berita Acara', 'href' => route('admin.berita-acara')],
             ['label' => 'Manajemen Data', 'children' => [
-                ['label' => 'Daftar Dosen', 'href' => route('admin.daftar-dosen')],
+                ['label' => 'Daftar Dosen', 'href' => route('admin.daftar-dosen'), 'routes' => ['admin.daftar-dosen', 'admin.create.dosen.form', 'admin.edit.dosen']],
                 ['label' => 'Plotting Pengajuan', 'href' => route('admin.plotting')],
                 ['label' => 'Rubrik Penilaian', 'href' => route('admin.rubrik')],
+                ['label' => 'Ruangan', 'href' => route('admin.ruangan'), 'routes' => ['admin.ruangan', 'admin.create.ruangan.form', 'admin.edit.ruangan']],
                 ['label' => 'Manajemen Akun', 'href' => route('admin.account')],
             ]],
         ] : match (auth()->user()?->role) {
@@ -48,7 +49,8 @@ class Navbar extends Component
             $children = array_map(fn (array $child) => [
                 'label' => $child['label'],
                 'href' => $child['href'],
-                'active' => rtrim(request()->url(), '/') === rtrim($child['href'], '/'),
+                'active' => rtrim(request()->url(), '/') === rtrim($child['href'], '/')
+                    || (isset($child['routes']) && request()->routeIs(...$child['routes'])),
             ], $item['children'] ?? []);
 
             $childActive = count(array_filter($children, fn (array $child) => $child['active'])) > 0;

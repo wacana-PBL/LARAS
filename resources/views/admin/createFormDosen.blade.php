@@ -1,51 +1,67 @@
-@extends('layouts.dosen')
+@extends('layouts.app')
+
+@section('title', 'Tambah Dosen — LARAS')
 
 @section('content')
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <!-- Banner Header -->
-    <div class="bg-[#DFE2E6] rounded-2xl p-6 shadow-sm">
-        <h1 class="text-xl font-bold text-gray-900">Tambah Data Dosen</h1>
-        <p class="text-sm text-gray-600 mt-1">Tambahkan akun dosen pembimbing atau penguji baru ke sistem LARAS.</p>
-    </div>
+    @php
+        $field = 'mt-1 block w-full rounded-lg border border-[#b8b8b8] bg-white px-3 py-2 text-[14px] text-ink';
+        $label = 'block text-[12px] leading-[1.4] text-ink';
+        $passwordField = 'block w-full rounded-lg border border-[#b8b8b8] bg-white py-2 pr-11 pl-3 text-[14px] text-ink';
+    @endphp
 
-    <!-- Alert Error Validasi -->
-    @if ($errors->any())
-        <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs space-y-1">
-            @foreach ($errors->all() as $error)
-                <p>&bull; {{ $error }}</p>
-            @endforeach
-        </div>
-    @endif
+    <x-flash-toast validation-message="Data dosen belum tersimpan." />
 
-    <!-- Form Tambah Dosen -->
-    <form method="POST" action="{{ Route::has('store.dosen') ? route('store.dosen') : '#' }}" class="bg-[#DFE2E6] rounded-2xl p-8 shadow-sm space-y-5">
-        @csrf
-        <div>
-            <label class="block text-xs font-semibold text-gray-800 mb-1.5">Nama Lengkap &amp; Gelar Dosen</label>
-            <input type="text" name="nama_dosen" value="{{ old('nama_dosen') }}" required placeholder="Contoh: Dr. Ahmad Fauzi, M.Kom."
-                class="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-[#EE7816]">
-        </div>
+    <x-admin-shell active="Manajemen Data" padding-bottom="pb-[73px]">
+        <section class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[15px] bg-line px-[29px] py-5 max-[761px]:p-[16px_18px]"
+                 aria-label="Tambah data dosen">
+            <div class="min-w-0 flex-1">
+                <h1 class="m-0 text-[24px] font-medium leading-[1.5] text-ink max-[1101px]:text-[21px] max-[761px]:text-[19px]">Tambah Data Dosen</h1>
+                <p class="mt-2 text-[16px] leading-[1.5] text-ink max-[1101px]:text-[15px] max-[761px]:text-[14px]">Tambahkan akun dosen pembimbing atau penguji baru ke sistem LARAS.</p>
+            </div>
+        </section>
 
-        <div>
-            <label class="block text-xs font-semibold text-gray-800 mb-1.5">Email Akun Dosen</label>
-            <input type="email" name="email" value="{{ old('email') }}" required placeholder="dosen@laras.ac.id"
-                class="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-[#EE7816]">
-        </div>
+        @if ($errors->any())
+            <div class="mt-5 rounded-lg bg-red-50 p-4 text-[14px] leading-[1.45] text-red-800" role="alert">
+                <p class="m-0 font-semibold">Data dosen belum tersimpan.</p>
+                <ul class="mt-1 mb-0 list-disc pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-        <div>
-            <label class="block text-xs font-semibold text-gray-800 mb-1.5">Password Awal</label>
-            <input type="password" name="password" required placeholder="Minimal 8 karakter"
-                class="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-800 focus:outline-none focus:border-[#EE7816]">
-        </div>
+        <section class="mt-6 rounded-[15px] bg-line p-6 max-[761px]:p-[20px_18px]" aria-labelledby="dosen-baru">
+            <h2 class="sr-only" id="dosen-baru">Form tambah data dosen</h2>
 
-        <div class="flex items-center justify-end gap-3 pt-2">
-            <a href="{{ url()->previous() }}" class="bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs px-5 py-2.5 rounded-xl border border-gray-200 transition">
-                Batal
-            </a>
-            <button type="submit" class="bg-[#EE7816] hover:bg-[#d96a0e] text-white font-semibold text-xs px-6 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
-                Simpan Dosen
-            </button>
-        </div>
-    </form>
-</div>
+            <form class="grid gap-4" method="POST" action="{{ route('admin.store.dosen') }}">
+                @csrf
+
+                <div>
+                    <label class="{{ $label }}" for="dosen-nama">Nama Lengkap &amp; Gelar Dosen</label>
+                    <input class="{{ $field }}" id="dosen-nama" name="nama_dosen" type="text" value="{{ old('nama_dosen') }}" required placeholder="Contoh: Dr. Ahmad Fauzi, M.Kom.">
+                </div>
+
+                <div>
+                    <label class="{{ $label }}" for="dosen-email">Email Akun Dosen</label>
+                    <input class="{{ $field }}" id="dosen-email" name="email" type="email" value="{{ old('email') }}" required autocomplete="off" placeholder="dosen@laras.ac.id">
+                </div>
+
+                <div>
+                    <label class="{{ $label }}" for="dosen-password">Password Awal</label>
+                    <div class="relative mt-1">
+                        <input class="{{ $passwordField }}" id="dosen-password" name="password" type="password" required autocomplete="new-password" placeholder="Minimal 8 karakter">
+                        <x-password-toggle for="dosen-password" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                    <a class="inline-flex h-[44px] items-center justify-center rounded-lg border border-[#b8b8b8] bg-white px-5 text-[14px] font-medium text-ink transition hover:bg-surface"
+                       href="{{ route('admin.daftar-dosen') }}">Batal</a>
+                    <button class="h-[44px] cursor-pointer rounded-lg border-0 btn-primary bg-brand px-6 text-[14px] font-semibold text-ink"
+                            type="submit">Simpan Dosen</button>
+                </div>
+            </form>
+        </section>
+    </x-admin-shell>
 @endsection
