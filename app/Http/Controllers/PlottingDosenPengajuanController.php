@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dosen;
+use App\Models\Mahasiswa;
 use App\Models\Pengajuan;
 use App\Services\PenilaianSidang;
 use App\Services\Penjadwalan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -16,22 +18,78 @@ class PlottingDosenPengajuanController extends Controller
     public function index(Request $request)
     {
         $roles = ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'];
-        $pengajuans = Pengajuan::with(['mahasiswa', 'beritaAcara'])
+        $rawSearch = $request->query('q');
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $rawJenis = $request->query('jenis');
+        $jenis = is_string($rawJenis) && in_array($rawJenis, ['all', 'bimbingan', 'seminar proposal', 'sidang skripsi'], true) ? $rawJenis : 'all';
+        $rawStatus = $request->query('status');
+        $status = is_string($rawStatus) && in_array($rawStatus, ['all', 'unassigned', 'approved', 'pending', 'rejected'], true) ? $rawStatus : 'all';
+        $rawSort = $request->query('sort');
+        $sort = is_string($rawSort) && in_array($rawSort, ['default', 'unassigned-first', 'approved-first', 'nama-asc'], true) ? $rawSort : 'default';
+
+        $filters = [
+            'q' => $search,
+            'jenis' => $jenis,
+            'status' => $status,
+            'sort' => $sort,
+        ];
+
+        $unassignedCondition = collect(Pengajuan::ROLE_COLUMNS)
+            ->map(fn (array $columns) => "({$columns[0]} IS NULL OR {$columns[1]} = 'ditolak')")
+            ->implode(' AND ');
+
+        $query = Pengajuan::with(['mahasiswa', 'beritaAcara'])
             ->where('is_active', true)
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $term = $request->string('q')->toString();
-                $query->where(function ($query) use ($term) {
-                    $query->where('judul_penelitian', 'like', "%{$term}%")
-                        ->orWhereHas('mahasiswa', fn ($student) => $student->where('nama_mahasiswa', 'like', "%{$term}%")
-                            ->orWhere('nim', 'like', "%{$term}%"));
+            ->when($search !== '', function (Builder $query) use ($search) {
+                $like = '%'.mb_strtolower($search).'%';
+                $query->where(function (Builder $query) use ($like) {
+                    $query->whereRaw('LOWER(judul_penelitian) LIKE ?', [$like])
+                        ->orWhereHas('mahasiswa', fn (Builder $student) => $student
+                            ->whereRaw('LOWER(nama_mahasiswa) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(nim) LIKE ?', [$like]));
                 });
             })
-            ->latest()
-            ->paginate(10);
+            ->when($jenis !== 'all', function (Builder $query) use ($jenis) {
+                match ($jenis) {
+                    'bimbingan' => $query->whereIn('jenis_pengajuan', ['pembimbing', 'bimbingan']),
+                    'seminar proposal' => $query->where('jenis_pengajuan', 'seminar proposal'),
+                    'sidang skripsi' => $query->whereIn('jenis_pengajuan', ['sidang skripsi', 'skripsi']),
+                };
+            })
+            ->when($status !== 'all', function (Builder $query) use ($status) {
+                if ($status === 'unassigned') {
+                    foreach (Pengajuan::ROLE_COLUMNS as [$idColumn, $statusColumn]) {
+                        $query->where(fn (Builder $roleQuery) => $roleQuery
+                            ->whereNull($idColumn)
+                            ->orWhere($statusColumn, 'ditolak'));
+                    }
+
+                    return;
+                }
+
+                $query->where('status_pengajuan', $status);
+            });
+
+        match ($sort) {
+            'unassigned-first' => $query->orderByRaw("CASE WHEN {$unassignedCondition} THEN 0 ELSE 1 END")
+                ->latest('created_at')
+                ->orderByDesc('id'),
+            'approved-first' => $query->orderByRaw("CASE status_pengajuan WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END")
+                ->latest('created_at')
+                ->orderByDesc('id'),
+            'nama-asc' => $query->orderBy(
+                Mahasiswa::selectRaw('LOWER(nama_mahasiswa)')
+                    ->whereColumn('mahasiswas.id', 'pengajuans.id_mahasiswa')
+                    ->limit(1)
+            )->orderByDesc('id'),
+            default => $query->latest('created_at')->orderByDesc('id'),
+        };
+
+        $pengajuans = $query->paginate(10)->withQueryString();
         $dosens = Dosen::withCount('pengajuanPembimbingAktif')->orderBy('nama_dosen')->get();
         Pengajuan::muatDosenPeran($pengajuans->getCollection(), $dosens);
 
-        return view('admin.plotting', compact('pengajuans', 'dosens', 'roles'));
+        return view('admin.plotting', compact('pengajuans', 'dosens', 'roles', 'filters'));
     }
 
     public function dosens()

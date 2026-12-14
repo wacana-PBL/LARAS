@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreDokumenRequest;
 use App\Http\Requests\UpdateDokumenRequest;
 use App\Models\Dokumen;
-use App\Models\Pengajuan;
 use App\Services\PersyaratanSempro;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +36,7 @@ class DokumenController extends Controller
     {
         $mahasiswa = $request->user()->mahasiswa;
         abort_unless($mahasiswa, 403);
-        $bimbingan = $this->persyaratan->pastikanBolehDaftar($mahasiswa);
+        $this->persyaratan->pastikanBolehDaftar($mahasiswa);
 
         $file = $request->file('file');
         $path = $file ? $file->store('dokumen/sempro', 'local') : null;
@@ -46,19 +45,11 @@ class DokumenController extends Controller
         }
 
         try {
-            $result = DB::transaction(function () use ($mahasiswa, $bimbingan, $request, $file, $path) {
-                $mahasiswa->newQuery()->whereKey($mahasiswa->id)->lockForUpdate()->firstOrFail();
-                $pengajuan = Pengajuan::firstOrCreate(
-                    ['id_mahasiswa' => $mahasiswa->id, 'jenis_pengajuan' => 'seminar proposal', 'is_active' => true],
-                    [
-                        'judul_penelitian' => $request->validated('judul_penelitian'),
-                        'semester' => $bimbingan->semester,
-                        'tahun_ajaran' => $bimbingan->tahun_ajaran,
-                        'status_pengajuan' => 'pending',
-                        'usulan_dosen_pembimbing' => $bimbingan->usulan_dosen_pembimbing,
-                        'id_pembimbing' => $bimbingan->id_pembimbing,
-                        'status_pembimbing' => $bimbingan->id_pembimbing ? 'pending' : null,
-                    ],
+            $result = DB::transaction(function () use ($mahasiswa, $request, $file, $path) {
+                $pengajuan = $this->persyaratan->siapkanPengajuan(
+                    $mahasiswa,
+                    (string) $request->validated('judul_penelitian'),
+                    izinkanAktif: $file !== null,
                 );
 
                 if (! $file) {

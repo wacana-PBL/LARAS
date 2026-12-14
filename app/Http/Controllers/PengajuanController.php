@@ -24,14 +24,10 @@ class PengajuanController extends Controller
     public function queue()
     {
         $pengajuans = Pengajuan::with(['mahasiswa', 'konsultasi'])
-            ->where('status_pengajuan', 'pending')
-            ->where(function ($query) {
-                $query->whereNull('id_pembimbing')
-                    ->orWhere('status_pembimbing', 'diterima');
-            })
-            ->tidakDitolakSemuaDosen()
+            ->menungguVerifikasiAdmin()
             ->orderByDesc('id')
-            ->paginate(5);
+            ->paginate(5)
+            ->withQueryString();
 
         return view('admin.verifikasi', compact('pengajuans'));
     }
@@ -420,15 +416,19 @@ class PengajuanController extends Controller
 
                 return app($controllerClass)->store($subRequest);
             });
-        } elseif ($validated['jenis_pengajuan'] == 'bimbingan' ||
-        $validated['jenis_pengajuan'] == 'seminar proposal') {
+        } elseif ($validated['jenis_pengajuan'] == 'seminar proposal') {
+            $mahasiswa = $request->user()->mahasiswa;
+            abort_unless($mahasiswa && $mahasiswa->id === (int) $validated['id_mahasiswa'], 403);
+            $persyaratanSempro = app(PersyaratanSempro::class);
 
-            if ($validated['jenis_pengajuan'] == 'seminar proposal') {
-                $mahasiswa = $request->user()->mahasiswa;
-                abort_unless($mahasiswa && $mahasiswa->id === (int) $validated['id_mahasiswa'], 403);
-                app(PersyaratanSempro::class)->pastikanBolehDaftar($mahasiswa);
-            }
+            DB::transaction(fn () => $persyaratanSempro->siapkanPengajuan(
+                $mahasiswa,
+                (string) $validated['judul_penelitian'],
+                izinkanAktif: false,
+            ));
 
+            return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
+        } elseif ($validated['jenis_pengajuan'] == 'bimbingan') {
             Pengajuan::create($validated);
 
             return redirect()->route('dashboard')->with('success', 'Pengajuan berhasil dikirim.');
