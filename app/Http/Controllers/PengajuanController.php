@@ -23,7 +23,7 @@ class PengajuanController extends Controller
 {
     public function queue()
     {
-        $pengajuans = Pengajuan::with(['mahasiswa', ...Pengajuan::ROLE_RELATIONS, 'konsultasi'])
+        $pengajuans = Pengajuan::with(['mahasiswa', 'konsultasi'])
             ->where('status_pengajuan', 'pending')
             ->where(function ($query) {
                 $query->WhereNull('id_pembimbing')
