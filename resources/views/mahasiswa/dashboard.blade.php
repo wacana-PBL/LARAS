@@ -7,13 +7,14 @@
             ? '—'
             : number_format((float) $nilaiSempro, 2, ',', '.');
         $accPenuh = $statusAcc === 'ACC FULL';
-        $statusKelulusan = $pengajuan?->status_kelulusan ?? 'belum lulus';
+        $kelulusanTarget = $pengajuanKelulusan ?? $pengajuan;
+        $statusKelulusan = $kelulusanTarget?->status_kelulusan ?? 'belum lulus';
         $labelKelulusan = match ($statusKelulusan) {
             'selesai' => 'SELESAI',
             'lulus' => 'LULUS',
             default => 'BELUM LULUS',
         };
-        $dokumenSkripsi = ($pengajuan?->dokumen ?? collect())
+        $dokumenSkripsi = ($kelulusanTarget?->dokumen ?? collect())
             ->where('kategori_dokumen', 'skripsi')
             ->sortByDesc('id')
             ->values();
@@ -131,7 +132,7 @@
                 </article>
 
                 <article class="mt-5 flex min-h-[227px] flex-col rounded-[15px] bg-line p-[19px_24px_24px_31px] max-[901px]:mt-0 max-[901px]:min-h-0 max-[901px]:p-[18px_18px_22px] max-[761px]:min-h-0">
-                    <h2 class="m-0 text-[20px] font-medium leading-none text-black max-[901px]:text-[17px] max-[421px]:text-[16px]">Dewan Penguji Skripsi</h2>
+                    <h2 class="m-0 text-[20px] font-medium leading-none text-black max-[901px]:text-[17px] max-[421px]:text-[16px]">Dewan Penguji {{ $pengajuanSidang?->jenis_pengajuan === 'sidang skripsi' ? 'Skripsi' : 'Sempro' }}</h2>
                     @if ($penguji->isNotEmpty())
                         <div class="mt-9 grid grid-cols-[repeat(3,minmax(0,1fr))] gap-[22px] max-[901px]:mt-[18px] max-[901px]:grid-cols-1 max-[901px]:gap-2.5 max-[761px]:gap-2">
                             @foreach ($penguji as $plot)
@@ -272,8 +273,8 @@
                 <p class="m-0 text-base font-light leading-[1.4] text-black">
                     @if ($statusKelulusan === 'selesai')
                         Studi kamu sudah selesai. Skripsi final sudah diterima admin.
-                        @if ($pengajuan?->tanggal_lulus)
-                            Tanggal lulus {{ $pengajuan->tanggal_lulus->locale('id')->translatedFormat('d M Y') }}.
+                        @if ($kelulusanTarget?->tanggal_lulus)
+                            Tanggal lulus {{ $kelulusanTarget->tanggal_lulus->locale('id')->translatedFormat('d M Y') }}.
                         @endif
                     @elseif ($statusKelulusan === 'lulus')
                         Kamu sudah dinyatakan lulus. Unggah skripsi final untuk diverifikasi admin. Bukti revisi bisa dilampirkan jika ada.

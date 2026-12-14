@@ -84,39 +84,51 @@
 
             @php
                 $beritaSidang = $pengajuan->beritaAcara;
-                $bolehTetapkanLulus = $pengajuan->jenis_pengajuan !== 'sidang skripsi'
-                    || ($beritaSidang?->status === 'terbit' && in_array($beritaSidang?->keputusan, ['lulus', 'lulus bersyarat'], true));
+                $isSidangSkripsi = $pengajuan->jenis_pengajuan === 'sidang skripsi';
+                $bolehTetapkanLulus = $isSidangSkripsi
+                    && $beritaSidang?->status === 'terbit'
+                    && in_array($beritaSidang?->keputusan, ['lulus', 'lulus bersyarat'], true);
                 $alurSelesai = $pengajuan->status_kelulusan === 'selesai';
+                $sudahLulus = $pengajuan->status_kelulusan === 'lulus';
             @endphp
 
-            @if ($pengajuan->status_pengajuan === 'approved' && ! $alurSelesai)
+            @if (! $isSidangSkripsi)
+                <p class="mt-2 text-slate">Penutupan alur kelulusan hanya berlaku untuk pengajuan sidang skripsi.</p>
+            @elseif ($alurSelesai)
+                <p class="mt-2 text-slate">Alur skripsi sudah selesai. Status kelulusan tidak bisa diubah lagi.</p>
+            @elseif ($pengajuan->status_pengajuan !== 'approved')
+                <p class="mt-2 text-slate">Status lulus hanya bisa ditetapkan setelah pengajuan disetujui.</p>
+            @elseif ($sudahLulus)
                 <div class="mt-4 flex flex-wrap gap-3">
-                    @if ($bolehTetapkanLulus)
-                        <form id="form-tetapkan-lulus-{{ $pengajuan->id }}" method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
-                            @csrf
-                            @method('PATCH')
-                            <input type="hidden" name="status_kelulusan" value="lulus">
-                            <button class="cursor-pointer rounded-lg bg-brand px-5 py-2 font-semibold text-white"
-                                    type="button"
-                                    data-notif-open="notif-konfirmasi-tetapkan-lulus"
-                                    data-notif-target="#form-tetapkan-lulus-{{ $pengajuan->id }}"
-                                    data-notif-subject="{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }}">Tetapkan Lulus</button>
-                        </form>
-                    @endif
-                    <form method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
+                    <form id="form-batalkan-lulus-{{ $pengajuan->id }}" method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
                         @csrf
                         @method('PATCH')
                         <input type="hidden" name="status_kelulusan" value="belum lulus">
-                        <button class="rounded-lg border border-line px-5 py-2 text-ink" type="submit">Batalkan Lulus</button>
+                        <button class="cursor-pointer rounded-lg border border-line px-5 py-2 text-ink"
+                                type="button"
+                                data-notif-open="notif-konfirmasi-batalkan-lulus"
+                                data-notif-target="#form-batalkan-lulus-{{ $pengajuan->id }}"
+                                data-notif-subject="{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }}">Batalkan Lulus</button>
                     </form>
                 </div>
-                @unless ($bolehTetapkanLulus)
-                    <p class="mt-2 text-slate">Status lulus bisa ditetapkan setelah berita acara sidang terbit dan menyatakan lulus.</p>
-                @endunless
-            @elseif ($alurSelesai)
-                <p class="mt-2 text-slate">Alur skripsi sudah selesai. Status kelulusan tidak bisa diubah lagi.</p>
+            @elseif ($bolehTetapkanLulus)
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <form id="form-tetapkan-lulus-{{ $pengajuan->id }}" method="POST" action="{{ route('admin.kelulusan.tetapkan', $pengajuan) }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="status_kelulusan" value="lulus">
+                        <button class="cursor-pointer rounded-lg bg-brand px-5 py-2 font-semibold text-white"
+                                type="button"
+                                data-notif-open="notif-konfirmasi-tetapkan-lulus"
+                                data-notif-target="#form-tetapkan-lulus-{{ $pengajuan->id }}"
+                                data-notif-subject="{{ $pengajuan->mahasiswa?->nama_mahasiswa ?? 'Mahasiswa' }}">Tetapkan Lulus</button>
+                    </form>
+                </div>
             @else
-                <p class="mt-2 text-slate">Status lulus hanya bisa ditetapkan setelah pengajuan disetujui.</p>
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <button class="cursor-not-allowed rounded-lg bg-line px-5 py-2 font-semibold text-slate" type="button" disabled>Tetapkan Lulus</button>
+                </div>
+                <p class="mt-2 text-slate">Status lulus hanya bisa ditetapkan setelah berita acara sidang terbit dengan keputusan lulus atau lulus bersyarat.</p>
             @endif
 
             <h3 class="mt-6 text-base font-semibold text-ink">Dokumen skripsi final</h3>
@@ -181,5 +193,13 @@
     ]">
         <p class="m-0">Mahasiswa <strong data-notif-subject-target></strong> akan ditandai lulus.</p>
         <p class="m-0">Pastikan berita acara sidang sudah terbit sesuai keputusan dewan penguji.</p>
+    </x-notif-dialog>
+
+    <x-notif-dialog id="notif-konfirmasi-batalkan-lulus" title="Batalkan status lulus?" :actions="[
+        ['label' => 'Batal', 'variant' => 'secondary'],
+        ['label' => 'Ya, batalkan lulus', 'act' => 'submit:dynamic'],
+    ]">
+        <p class="m-0">Status kelulusan <strong data-notif-subject-target></strong> akan dikembalikan ke belum lulus.</p>
+        <p class="m-0">Mahasiswa tidak dapat mengunggah skripsi final sampai status lulus ditetapkan kembali.</p>
     </x-notif-dialog>
 @endsection

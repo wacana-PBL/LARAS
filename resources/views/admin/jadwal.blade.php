@@ -103,7 +103,11 @@
                         ? $jadwal->ruangan->kode_ruangan . ($jadwal->ruangan->nama_gedung ? ' (' . $jadwal->ruangan->nama_gedung . ')' : '')
                         : ($jadwal->lokasi_jadwal ?? '-');
 
-                    $pengujiList = $jadwal->pengajuan?->assignedRoles()
+                    $rolesTampil = $jadwal->pengajuan?->assignedRoles() ?? collect();
+                    if ($jadwal->pengajuan && ! $rolesTampil->contains('role', 'penguji 1') && ($fallback = $jadwal->pengajuan->pengujiUtamaFallback())) {
+                        $rolesTampil = $rolesTampil->push($fallback);
+                    }
+                    $pengujiList = $rolesTampil
                         ->map(fn ($p) => ucwords($p->role) . ': ' . ($p->dosen->nama_dosen ?? '-'))
                         ->values();
 

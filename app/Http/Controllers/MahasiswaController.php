@@ -40,7 +40,9 @@ class MahasiswaController extends Controller
             ? $semproSummary['nilai_akhir']
             : $this->nilaiSemproBerbobot($sempro);
 
-        $skripsiPengajuan = $pengajuans->firstWhere('jenis_pengajuan', 'sidang skripsi');
+        $skripsiPengajuan = $pengajuans->first(
+            fn (Pengajuan $item) => $item->jenis_pengajuan === 'sidang skripsi' && $item->status_pengajuan !== 'rejected'
+        ) ?? $pengajuans->firstWhere('jenis_pengajuan', 'sidang skripsi');
         $rincianNilai = array_values(array_filter([
             $semproSummary,
             $this->ringkasanPenilaian($skripsiPengajuan),
@@ -54,6 +56,7 @@ class MahasiswaController extends Controller
         $pengajuanSidang = $pengajuans->first(
             fn (Pengajuan $item) => (bool) $item->is_active && in_array($item->jenis_pengajuan, $sidangJenis, true)
         );
+        $pengajuanKelulusan = $skripsiPengajuan ?? $pengajuan;
 
         $statusAcc = match ($pengajuanSidang?->status_pengajuan) {
             'approved' => 'ACC FULL',
@@ -62,10 +65,14 @@ class MahasiswaController extends Controller
             default => 'BELUM MENDAFTAR',
         };
 
-        $jadwalSidang = $this->jadwalTerdekat($pengajuans)?->tanggal_jadwal
+        $jadwalSidang = $this->jadwalTerdekat($pengajuans, $pengajuanSidang?->jenis_pengajuan === 'sidang skripsi')?->tanggal_jadwal
             ?->locale('id')->translatedFormat('d M Y') ?? 'Belum dijadwalkan';
 
-        $plotting = $pengajuan?->assignedRoles() ?? collect();
+        $pengajuanTampil = $pengajuanSidang ?? $pengajuan;
+        $plotting = $pengajuanTampil?->assignedRoles() ?? collect();
+        if ($pengajuanTampil && ! $plotting->contains('role', 'penguji 1') && ($fallback = $pengajuanTampil->pengujiUtamaFallback())) {
+            $plotting = $plotting->push($fallback);
+        }
 
         $pembimbing = $plotting
             ->where('role', 'pembimbing')
@@ -97,6 +104,7 @@ class MahasiswaController extends Controller
             'penguji',
             'kesiapanSkripsi',
             'pengajuanSidang',
+            'pengajuanKelulusan',
         ));
     }
 
@@ -105,10 +113,22 @@ class MahasiswaController extends Controller
      *
      * @param  EloquentCollection<int, Pengajuan>  $pengajuans
      */
-    private function jadwalTerdekat(EloquentCollection $pengajuans): ?Jadwal
+    private function jadwalTerdekat(EloquentCollection $pengajuans, bool $abaikanBeritaAcaraTerbit = false): ?Jadwal
     {
         $pasangan = $pengajuans
-            ->filter(fn (Pengajuan $pengajuan) => $pengajuan->jadwal !== null)
+            ->filter(function (Pengajuan $pengajuan) use ($abaikanBeritaAcaraTerbit) {
+                if ($pengajuan->jadwal === null) {
+                    return false;
+                }
+
+                if ($abaikanBeritaAcaraTerbit
+                    && $pengajuan->jenis_pengajuan === 'seminar proposal'
+                    && $pengajuan->beritaAcara?->status === 'terbit') {
+                    return false;
+                }
+
+                return true;
+            })
             ->map(fn (Pengajuan $pengajuan) => [
                 'jadwal' => $pengajuan->jadwal,
                 'sidang' => $pengajuan->jenis_pengajuan === 'sidang skripsi',

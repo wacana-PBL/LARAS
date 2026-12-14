@@ -32,7 +32,7 @@ class PenilaianController extends Controller
 
     public function show(Request $request, Pengajuan $pengajuan)
     {
-        $pengajuan->load(PenilaianSidang::RELASI);
+        $pengajuan->load(['jadwal.dosen', ...PenilaianSidang::RELASI]);
         $dosenId = $request->user()->dosen?->id;
         $this->otorisasi($pengajuan, $dosenId);
 
@@ -60,7 +60,7 @@ class PenilaianController extends Controller
         $dosenId = $request->user()->dosen?->id;
         $data = $request->validated();
         $rekap = DB::transaction(function () use ($pengajuan, $dosenId, $data) {
-            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail()->load(PenilaianSidang::RELASI);
+            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail()->load(['jadwal.dosen', ...PenilaianSidang::RELASI]);
             $this->otorisasi($pengajuan, $dosenId);
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Penilaian tidak dapat diubah karena berita acara sudah terbit.');
             if ($pengajuan->Detail_penilaian()->where('id_dosen', $dosenId)->exists()) {
@@ -127,7 +127,7 @@ class PenilaianController extends Controller
         $dosenId = $request->user()?->dosen?->id;
         abort_unless($pengajuan->jenis_pengajuan === 'seminar proposal' && $this->penilaian->bolehMenilai($pengajuan, $dosenId), 404);
 
-        $pengajuan->load(['mahasiswa', 'beritaAcara', 'jadwal.penilaian.details', 'penilaians.details']);
+        $pengajuan->load(['mahasiswa', 'beritaAcara', 'jadwal.dosen', 'jadwal.penilaian.details', 'penilaians.details']);
         $rubrik = $this->penilaian->rubrik($pengajuan);
         $sudahDinilai = $pengajuan->Detail_penilaian()->where('id_dosen', $dosenId)->exists();
 
@@ -153,11 +153,11 @@ class PenilaianController extends Controller
         $dosen = $request->user()->dosen;
         abort_unless($dosen, 403);
 
-        $pengajuan->load(['jadwal.penilaian.details', 'penilaians.details']);
+        $pengajuan->load(['jadwal.dosen', 'jadwal.penilaian.details', 'penilaians.details']);
         $rubrik = $this->penilaian->rubrik($pengajuan);
 
         $result = DB::transaction(function () use ($pengajuan, $dosen, $validated, $rubrik) {
-            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail();
+            $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail()->load(['jadwal.dosen']);
             abort_unless($pengajuan->jenis_pengajuan === 'seminar proposal' && $this->penilaian->bolehMenilai($pengajuan, $dosen->id), 404);
             abort_if($pengajuan->beritaAcara?->status === 'terbit', 409, 'Penilaian tidak dapat diubah karena berita acara sudah terbit.');
             if ($pengajuan->Detail_penilaian()->where('id_dosen', $dosen->id)->exists()) {

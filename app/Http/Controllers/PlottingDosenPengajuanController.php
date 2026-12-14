@@ -28,7 +28,7 @@ class PlottingDosenPengajuanController extends Controller
             })
             ->latest()
             ->paginate(10);
-        $dosens = Dosen::withCount('pengajuanPembimbingAktif')->orderBy('nama_dosen')->get();
+        $dosens = Dosen::withKuotaTerpakai()->orderBy('nama_dosen')->get();
         Pengajuan::muatDosenPeran($pengajuans->getCollection(), $dosens);
 
         return view('admin.plotting', compact('pengajuans', 'dosens', 'roles'));
@@ -37,7 +37,7 @@ class PlottingDosenPengajuanController extends Controller
     public function dosens()
     {
         $roles = ['pembimbing' => 'Pembimbing', 'penguji 1' => 'Penguji 1', 'penguji 2' => 'Penguji 2', 'penguji 3' => 'Penguji 3'];
-        $dosens = Dosen::withCount('pengajuanPembimbingAktif')
+        $dosens = Dosen::withKuotaTerpakai()
             ->with([
                 'pengajuanPembimbing.mahasiswa',
                 'pengajuanPenguji1.mahasiswa',
@@ -99,13 +99,10 @@ class PlottingDosenPengajuanController extends Controller
                     }
 
                     $dosen = Dosen::whereKey($dosenId)->lockForUpdate()->firstOrFail();
+                    $unchanged = (int) ($pengajuan->{$idColumn} ?? 0) === $dosen->id;
 
-                    if ($role === 'pembimbing') {
-                        $used = Pengajuan::where('id_pembimbing', $dosen->id)
-                            ->where('is_active', true)
-                            ->where('id', '!=', $pengajuan->id)
-                            ->where(fn ($q) => $q->whereNull('status_pembimbing')->orWhere('status_pembimbing', '!=', 'ditolak'))
-                            ->count();
+                    if ($role === 'pembimbing' && ! $unchanged) {
+                        $used = $dosen->hitungKuotaTerpakai($pengajuan->id_mahasiswa !== null ? (int) $pengajuan->id_mahasiswa : null);
 
                         if ($used >= $dosen->kuota_bimbingan) {
                             throw ValidationException::withMessages([
@@ -114,7 +111,6 @@ class PlottingDosenPengajuanController extends Controller
                         }
                     }
 
-                    $unchanged = (int) ($pengajuan->{$idColumn} ?? 0) === $dosen->id;
                     $updates[$idColumn] = $dosen->id;
                     $updates[$statusColumn] = ($unchanged && filled($pengajuan->{$statusColumn}))
                         ? $pengajuan->{$statusColumn}

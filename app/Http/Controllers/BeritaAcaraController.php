@@ -109,7 +109,7 @@ class BeritaAcaraController extends Controller
         $path = 'berita-acara/'.Str::uuid().'.pdf';
         try {
             $hasil = DB::transaction(function () use ($pengajuan, $terbit, $disk, $path) {
-                $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail()->load(PenilaianSidang::RELASI);
+                $pengajuan = Pengajuan::whereKey($pengajuan->id)->lockForUpdate()->firstOrFail()->load(['jadwal.dosen', ...PenilaianSidang::RELASI]);
                 abort_unless(in_array($pengajuan->jenis_pengajuan, ['seminar proposal', 'sidang skripsi'], true), 404);
                 $berita = $pengajuan->beritaAcara;
                 if ($berita?->status === 'terbit') {
@@ -129,6 +129,7 @@ class BeritaAcaraController extends Controller
                 $awalan = $sempro ? 'BA-SEMPRO-' : 'BA-SIDANG-';
                 $nomor = $berita?->nomor ?? $awalan.now()->year.'-'.$pengajuan->id;
                 $tanggal = $pengajuan->jadwal?->tanggal_jadwal?->locale('id');
+                $penguji1 = $pengajuan->penguji1 ?? $pengajuan->pengujiUtamaFallback()?->dosen;
                 $data = [
                     'status' => $terbit ? 'terbit' : 'draft',
                     'kode' => $sempro ? 'F3' : 'F5',
@@ -145,13 +146,13 @@ class BeritaAcaraController extends Controller
                     'tahun' => $tanggal?->translatedFormat('Y') ?? '.....',
                     'kota_tanggal' => 'Depok, '.($tanggal?->translatedFormat('j F Y') ?? '........................'),
                     'dewan' => [
-                        ['label' => 'Ketua / Penguji - 1', 'nama' => $pengajuan->penguji1?->nama_dosen],
+                        ['label' => 'Ketua / Penguji - 1', 'nama' => $penguji1?->nama_dosen],
                         ['label' => 'Penguji - 2', 'nama' => $pengajuan->penguji2?->nama_dosen],
                         ['label' => 'Penguji - 3', 'nama' => $pengajuan->penguji3?->nama_dosen],
                         ['label' => $sempro ? 'Pembimbing - 1' : 'Pembimbing', 'nama' => $pengajuan->pembimbing?->nama_dosen],
                     ],
-                    'ketua' => $pengajuan->penguji1?->nama_dosen ?? '-',
-                    'nip_ketua' => $pengajuan->penguji1?->nidn ?? '',
+                    'ketua' => $penguji1?->nama_dosen ?? '-',
+                    'nip_ketua' => $penguji1?->nidn ?? '',
                 ];
 
                 abort_unless($disk->put($path, $this->pdf->render($data)), 500);
