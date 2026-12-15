@@ -20,6 +20,10 @@ Dokumen ini sengaja tidak memuat kredensial; semua rahasia ada di environment Co
   jadi pengguna perlu login ulang setelah deploy.
 - Container **tidak** menjalankan migrasi saat start; migrasi dijalankan manual setelah deploy.
 
+## Email produksi
+
+Integrasi API HTTPS Resend Free, prasyarat DNS/secret, verifikasi satu email uji, dan rollback dijelaskan pada [email-resend-production.md](email-resend-production.md). Default mailer tetap log sampai konfigurasi lengkap.
+
 ## Env penting
 
 | Key | Nilai | Catatan |
